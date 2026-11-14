@@ -39,12 +39,15 @@ def synthesize_event(
     duration: float = 2.0,
     rng: np.random.Generator | None = None,
     noise_std: float = 0.01,
+    frequency_scale: float = 1.0,
 ) -> np.ndarray:
     """Create one event in the first or second half of a short waveform."""
     if event not in EVENTS or rate not in RATES or timing not in TIMINGS:
         raise ValueError("unknown synthetic audio attribute")
     if sample_rate < 8000 or duration != 2.0 or noise_std < 0:
         raise ValueError("requires 2 seconds, at least 8000 Hz and nonnegative noise")
+    if not np.isfinite(frequency_scale) or not 0.8 <= frequency_scale <= 1.2:
+        raise ValueError("frequency_scale must be between 0.8 and 1.2")
 
     sample_count = int(sample_rate * duration)
     time = np.arange(sample_count) / sample_rate
@@ -53,12 +56,14 @@ def synthesize_event(
     active = ((local_time >= 0.0) & (local_time < duration / 2)).astype(float)
 
     if event == "tone":
-        frequency = 440.0 if rate == "low" else 1320.0
+        frequency = (440.0 if rate == "low" else 1320.0) * frequency_scale
         waveform = np.sin(2 * np.pi * frequency * local_time) * active
     elif event == "chirp":
         start_frequency, end_frequency = (
             (300.0, 700.0) if rate == "low" else (1000.0, 1800.0)
         )
+        start_frequency *= frequency_scale
+        end_frequency *= frequency_scale
         slope = (end_frequency - start_frequency) / (duration / 2)
         phase = 2 * np.pi * (
             start_frequency * local_time + 0.5 * slope * local_time**2

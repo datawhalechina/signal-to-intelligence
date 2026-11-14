@@ -7,7 +7,8 @@
         run-exp-ch07 run-exp-ch07-heavy run-exp-ch08 run-project-signal-detection \
         run-project-signal-detection-cnn run-project-vision-detection \
         run-project-spatial-perception run-project-image-text-retrieval \
-        run-project-audio-event-detection run-all-exp \
+        run-project-audio-event-detection run-project-audio-robustness \
+        run-project-audio-compression run-all-exp \
         docker-up docker-up-gpu docker-down docker-logs \
         clean clean-cache
 
@@ -39,6 +40,8 @@ help:
 	@echo "  make run-project-spatial-perception  项目：位姿、三角化与深度敏感性"
 	@echo "  make run-project-image-text-retrieval  项目：离线图文双向检索评价"
 	@echo "  make run-project-audio-event-detection  项目：音频事件表示与文本对齐"
+	@echo "  make run-project-audio-robustness  音频扩展：噪声与频率失配对照"
+	@echo "  make run-project-audio-compression  音频扩展：时间分箱与表示开销"
 	@echo "  make run-all-exp      运行所有离线实验"
 	@echo ""
 	@echo "代码实验（需要 API Key / GPU / 额外依赖）："
@@ -171,6 +174,12 @@ run-project-image-text-retrieval:
 
 run-project-audio-event-detection:
 	python -m projects.audio_event_detection.main
+
+run-project-audio-robustness:
+	python -m projects.audio_event_detection.robustness
+
+run-project-audio-compression:
+	python -m projects.audio_event_detection.compression
 
 # 运行所有离线实验（不需要 API Key，不需要 GPU）
 run-all-exp:

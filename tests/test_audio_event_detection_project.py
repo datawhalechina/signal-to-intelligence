@@ -111,3 +111,67 @@ def test_written_audio_has_correct_pcm_format_and_duration(tmp_path):
         assert audio_file.getnchannels() == 1
         assert audio_file.getsampwidth() == 2
         assert audio_file.getnframes() == 16000
+
+
+def test_noise_has_requested_realized_whole_clip_snr():
+    from projects.audio_event_detection.robustness import add_noise_at_snr
+    from projects.audio_event_detection.data import synthesize_event
+
+    clean = synthesize_event("tone", "low", "early", noise_std=0)
+    for requested in (-10, 0, 20):
+        noisy = add_noise_at_snr(clean, requested, np.random.default_rng(7))
+        actual = 10 * np.log10(np.mean(clean**2) / np.mean((noisy - clean)**2))
+        np.testing.assert_allclose(actual, requested, atol=1e-10)
+
+
+def test_frequency_shift_preserves_timing_and_does_not_change_pulses():
+    from projects.audio_event_detection.data import synthesize_event
+
+    for event in ("tone", "pulse"):
+        clean = synthesize_event(event, "low", "early", noise_std=0)
+        shifted = synthesize_event(event, "low", "early", noise_std=0, frequency_scale=1.1)
+        assert np.sum(shifted[:8000] ** 2) > np.sum(shifted[8000:] ** 2)
+        if event == "pulse":
+            np.testing.assert_array_equal(clean, shifted)
+        else:
+            peak = np.argmax(np.abs(np.fft.rfft(shifted))) / 2
+            assert peak == 484
+
+
+def test_robustness_keeps_candidates_fixed_and_exposes_mismatch_failures():
+    from projects.audio_event_detection.robustness import run_robustness
+
+    result = run_robustness(seeds=(42,), snrs=(0,), scales=(1.0, 1.1))
+    nominal = result["rows"][1]
+    shifted = result["rows"][2]
+    assert nominal["attribute_accuracy"] == 1.0
+    assert shifted["attribute_accuracy"] < nominal["attribute_accuracy"]
+    assert shifted["errors"]
+    for row in result["rows"]:
+        assert row["metrics"]["audio_to_text"]["candidate_count"] == 24
+        assert row["metrics"]["text_to_audio"]["candidate_count"] == 12
+
+
+def test_temporal_pooling_preserves_full_frames_and_averages_single_bin():
+    from projects.audio_event_detection.compression import pool_time
+
+    magnitude = np.arange(24, dtype=float).reshape(3, 8)
+    np.testing.assert_array_equal(pool_time(magnitude, 8), magnitude)
+    np.testing.assert_allclose(pool_time(magnitude, 1), magnitude.mean(axis=1, keepdims=True))
+    for invalid in (0, 9):
+        with np.testing.assert_raises(ValueError):
+            pool_time(magnitude, invalid)
+
+
+def test_compression_measures_array_storage_and_keeps_retrieval_candidates_fixed():
+    from projects.audio_event_detection.compression import run_compression
+
+    result = run_compression(bins=(124, 1), repeats=1)
+    full, pooled = result["rows"]
+    assert full["attribute_accuracy"] == 1.0
+    assert pooled["attribute_accuracy"] < full["attribute_accuracy"]
+    for row in result["rows"]:
+        assert row["feature_bytes_per_clip"] == 129 * row["time_bins"] * 8
+        assert row["template_bank_bytes"] == 12 * row["feature_bytes_per_clip"]
+        assert row["metrics"]["audio_to_text"]["candidate_count"] == 24
+        assert row["metrics"]["text_to_audio"]["candidate_count"] == 12
