@@ -50,3 +50,38 @@ class TestAdamOptimizer:
 
         # Adam should converge to lower loss than LMS (100 epochs vs 50 epochs)
         assert losses_adam[-1] <= losses_lms[-1]
+
+
+class TestSignalPatternMining:
+    """Test the label-isolated synthetic data-mining experiment."""
+
+    def test_feature_pipeline_is_finite_and_reproducible(self, load_code_module):
+        mining = load_code_module("code/ch02_optimization/data_mining_patterns.py")
+        first = mining.run_experiment(seed=17)
+        second = mining.run_experiment(seed=17)
+
+        assert first["data_kind"] == "synthetic_signal_windows"
+        assert first["features"].shape == (108, 8)
+        assert np.isfinite(first["features"]).all()
+        assert np.allclose(first["features"], second["features"])
+        assert np.array_equal(first["cluster_labels"], second["cluster_labels"])
+
+    def test_hidden_labels_only_audit_unsupervised_outputs(self, load_code_module):
+        mining = load_code_module("code/ch02_optimization/data_mining_patterns.py")
+        result = mining.run_experiment(seed=42)
+        metrics = result["metrics"]
+
+        assert metrics["sample_count"] == 108
+        assert metrics["feature_count"] == len(mining.FEATURE_NAMES)
+        assert sum(metrics["pca_explained_variance_ratio"]) > 0.6
+        assert 0.0 <= metrics["raw_feature_cluster_purity"] <= 1.0
+        assert (
+            metrics["raw_feature_cluster_purity"]
+            > metrics["standardized_feature_cluster_purity"] + 0.2
+        )
+        expected_review_count = int(
+            np.ceil(metrics["sample_count"] * metrics["anomaly_review_fraction"])
+        )
+        assert np.count_nonzero(result["flagged_anomalies"]) == expected_review_count
+        assert 0.0 < metrics["anomaly_precision"] < 1.0
+        assert 0.0 < metrics["anomaly_recall"] < 1.0

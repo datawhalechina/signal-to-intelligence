@@ -19,6 +19,7 @@
 | [2.5 线性与逻辑回归](05_linear_logistic_regression.md) | 连续值预测与二分类 | 拟合和决策边界 |
 | [2.6 SVM 与核方法](06_svm_kernel_methods.md) | 间隔、Hinge 损失、核函数 | 线性核与 RBF 核 |
 | [2.7 决策树与随机森林](07_decision_trees_random_forest.md) | 递归分裂、随机化与聚合 | 单树与随机森林 |
+| [2.8 从数据中发现结构](08_data_mining_patterns.md) | 特征尺度、PCA、聚类与异常检测 | 信号模式挖掘 |
 
 ## 与后续章节的连接
 
@@ -33,6 +34,8 @@
 第 3 章把模型换成多层神经网络，第 4 章换成 Transformer，第 5 章把训练目标扩展到大规模 token 预测。这条训练闭环不变，但模型规模、数据与系统约束会增加。
 
 线性模型、核方法和树模型不是 Transformer 的早期版本。它们使用不同假设和训练机制，在表格任务、小样本任务或需要简单基线时仍有独立价值。
+
+2.8 节补上无监督视角：当标签不完整时，表示、尺度和相似度共同决定能够发现哪些群组与异常。它连接第 1 章 PCA 和信号检测，也为第 3 章“从固定特征到可学习表示”提供对照；后续的训练数据治理、RAG 检索和多模态 Embedding 会复用这些判断，但不会把成簇直接当成语义正确。
 
 ## 本章学习闭环
 
@@ -74,6 +77,7 @@ make run-project-signal-detection
 | [`linear_logistic_regression.py`](../../code/ch02_optimization/linear_logistic_regression.py) | 回归拟合与分类边界 |
 | [`svm_kernel.py`](../../code/ch02_optimization/svm_kernel.py) | 线性核与 RBF 核边界 |
 | [`decision_tree_random_forest.py`](../../code/ch02_optimization/decision_tree_random_forest.py) | 单树和随机森林的泛化间隙 |
+| [`data_mining_patterns.py`](../../code/ch02_optimization/data_mining_patterns.py) | 标准化、PCA、K-means 与异常审查 |
 | [`convex_analysis_demo.py`](../../code/ch02_optimization/convex_analysis_demo.py) | 凸、非凸与条件数 |
 
 ## 扩展内容
