@@ -2,7 +2,8 @@
 
 `signal-to-intelligence` | 从数字信号处理到大模型与多模态系统的思想连接与代码实践
 
-**版本：** v3.2
+[📖 **在线文档：** https://datawhalechina.github.io/signal-to-intelligence/](https://datawhalechina.github.io/signal-to-intelligence/)
+[🔗 **GitHub 仓库：** https://github.com/datawhalechina/signal-to-intelligence](https://github.com/datawhalechina/signal-to-intelligence)
 
 ## 项目概览
 
@@ -14,18 +15,50 @@
 
 **受众：** 学过 DSP、控制、通信或机器学习基础，希望把已有知识迁移到现代大模型与多模态系统的学习者。
 
-[📖 **在线文档：** https://datawhalechina.github.io/signal-to-intelligence/](https://datawhalechina.github.io/signal-to-intelligence/)
-[🔗 **GitHub 仓库：** https://github.com/datawhalechina/signal-to-intelligence](https://github.com/datawhalechina/signal-to-intelligence)
-
 ## 学习主线
 
 本教程围绕“信息如何被表示、学习、组合、生成、对齐并部署”这条问题链展开：
 
-![从信号表示到智能系统部署的八章学习主线](docs/public/diagrams/tutorial-roadmap.svg)
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/public/diagrams/tutorial-roadmap-mobile.svg">
+  <img src="docs/public/diagrams/tutorial-roadmap.svg" alt="从信号表示到智能系统部署的八章学习主线">
+</picture>
+
+桌面图按上排从左到右、下排从右到左阅读；虚线表示部署与评估结果返回前序阶段，形成下一轮迭代。窄屏设备显示同一主线的单列版本。
 
 第 1—4 章建立从经典信号处理到 Transformer 的思想桥梁；第 5—6 章解释语言模型如何训练，以及 Prompt、微调、RAG、Agent 分别解决什么问题；第 7 章把“表示与对齐”从图文扩展到一般信号；第 8 章用质量、延迟、资源和成本约束检验模型能否落地。
 
-## Quick Start
+## 如何开始
+
+阅读正文不需要配置本地环境。根据目标选择入口：
+
+| 目标 | 入口 |
+|------|------|
+| 系统学习理论主线 | [在线文档](https://datawhalechina.github.io/signal-to-intelligence/) 或 [学习路径](docs/00_introduction/02_learning_paths.md) |
+| 交互式修改参数 | [Notebook 指南](notebooks/README.md) |
+| 在本地运行 CPU 轻量实验 | [本地运行](#本地运行)或参见[代码运行指南](docs/appendix/C_code_guide.md) |
+| 完成章节最低实践或综合项目 | [项目实践说明](projects/README.md) |
+| 配置 Docker、GPU 或 API 实验 | [环境配置](docs/appendix/B_environment_setup.md) 与 [代码运行指南](docs/appendix/C_code_guide.md) |
+
+如果不确定从哪里开始，先阅读[如何使用本教程](docs/00_introduction/05_how_to_use_this_tutorial.md)。当前 Notebook 提供 Google Colab 入口；ModelScope 与 CNB 尚无经过维护者验证的一键入口，因此不列为可用路径。
+
+## 章节导航
+
+| 章节 | 核心问题 |
+|------|----------|
+| [第0章：导论](docs/00_introduction/README.md) | 如何根据已有基础选择学习路径并使用本教程？ |
+| [第1章：DSP基础](docs/01_dsp/README.md) | 如何从时域、频域和状态空间理解信号表示？ |
+| [第2章：优化与机器学习](docs/02_optimization/README.md) | 估计、损失函数和迭代优化如何连接传统机器学习？ |
+| [第3章：深度学习快速通道](docs/03_deep_learning_fast/README.md) | 模型如何从数据中学习可迁移的层级表示？ |
+| [第4章：Transformer详解](docs/04_transformer/README.md) | 注意力如何按内容组织上下文并形成新的信息表示？ |
+| [第 5 章：LLM 原理](docs/05_llm_basics/README.md) | 下一 token 预测如何形成语言生成能力，后训练与评估又分别解决什么问题？ |
+| [第6章：LLM应用](docs/06_llm_applications/README.md) | Prompt、微调、RAG、Agent 分别适合解决什么问题？ |
+| [第7章：多模态LLM](docs/07_multimodal_llm/README.md) | 视觉与非视觉信号如何进入统一表示空间并与语言对齐？ |
+| [第8章：LLM工程实践与部署](docs/08_llm_engineering/README.md) | 如何在质量、延迟、资源和成本约束下完成系统闭环？ |
+
+代码细目和运行方式见 [附录 C：代码运行指南](docs/appendix/C_code_guide.md)，数学前置导航见 [附录 D：数学前置导航](docs/appendix/D_math_quick_reference.md)。章节项目和综合项目见 [`projects/`](projects/README.md)。
+
+## 本地运行
 
 下面的安装过程通常需要网络。安装完成后，默认测试和章节轻量实验只使用 CPU，可离线运行，无需 API Key、GPU 或模型下载。
 
@@ -45,34 +78,7 @@ make test
 make run-exp-ch04
 ```
 
-接下来可按目标选择：
-
-| 目标 | 入口 |
-|------|------|
-| 系统学习理论主线 | [在线文档](https://datawhalechina.github.io/signal-to-intelligence/) 或 [学习路径](docs/00_introduction/02_learning_paths.md) |
-| 运行其他章节的 CPU 轻量实验 | `make help` 或 [代码运行指南](docs/appendix/C_code_guide.md) |
-| 交互式修改参数 | [Notebook 指南](notebooks/README.md) |
-| 完成章节最低实践或综合项目 | [项目实践说明](projects/README.md) |
-| 配置 Docker、GPU 或 API 实验 | [环境配置](docs/appendix/B_environment_setup.md) 与 [代码运行指南](docs/appendix/C_code_guide.md) |
-| 本地预览文档站 | 安装 Node.js 后运行 `npm install && npm run docs:dev` |
-
-如果不确定从哪里开始，先阅读[如何使用本教程](docs/00_introduction/05_how_to_use_this_tutorial.md)。当前 Notebook 提供 Google Colab 入口；ModelScope 与 CNB 尚无经过维护者验证的一键入口，因此不列为可用路径。
-
-## 章节导航
-
-| 章节 | 核心问题 |
-|------|----------|
-| [第0章：导论](docs/00_introduction/README.md) | 如何根据已有基础选择学习路径并使用本教程？ |
-| [第1章：DSP基础](docs/01_dsp/README.md) | 如何从时域、频域和状态空间理解信号表示？ |
-| [第2章：优化与机器学习](docs/02_optimization/README.md) | 估计、损失函数和迭代优化如何连接传统机器学习？ |
-| [第3章：深度学习快速通道](docs/03_deep_learning_fast/README.md) | 模型如何从数据中学习可迁移的层级表示？ |
-| [第4章：Transformer详解](docs/04_transformer/README.md) | 注意力如何按内容组织上下文并形成新的信息表示？ |
-| [第5章：LLM原理](docs/05_llm_basics/README.md) | 下一个 Token 预测如何扩展为生成、涌现能力与对齐？ |
-| [第6章：LLM应用](docs/06_llm_applications/README.md) | Prompt、微调、RAG、Agent 分别适合解决什么问题？ |
-| [第7章：多模态LLM](docs/07_multimodal_llm/README.md) | 视觉与非视觉信号如何进入统一表示空间并与语言对齐？ |
-| [第8章：LLM工程实践与部署](docs/08_llm_engineering/README.md) | 如何在质量、延迟、资源和成本约束下完成系统闭环？ |
-
-代码细目和运行方式见 [附录 C：代码运行指南](docs/appendix/C_code_guide.md)，数学前置导航见 [附录 D：数学前置导航](docs/appendix/D_math_quick_reference.md)。章节项目和综合项目见 [`projects/`](projects/README.md)。
+其他章节实验和可选依赖可通过 `make help` 查看。
 
 ## 仓库结构
 
@@ -94,12 +100,16 @@ deploy/     CPU / GPU Docker 环境配置
 > [!NOTE]
 > 教程主体内容和主要工程结构已经完成，当前持续优化概念表达、实验质量与学习导航。
 
+**版本：** v3.2
+
 | 姓名 | 职责 | 简介 |
 | :---- | :---- | :---- |
 | `Datawhale` | 开源社区 | 项目组织、协作与发布支持 |
 | `lynn_jingjing` | 项目负责人 | 仓库维护者，负责教程主线、代码重构、文档整理与发布维护 |
 
 欢迎通过 [Issue](https://github.com/datawhalechina/signal-to-intelligence/issues) 报告概念、公式、代码或文档问题。提交修改前，请先阅读[项目维护说明](docs/appendix/E_project_maintenance.md)，其中包含工程文件、图片同步、测试和 Notebook 复用规则。
+
+如需本地预览文档站，请先安装 Node.js，再运行 `npm install && npm run docs:dev`。
 
 ---
 

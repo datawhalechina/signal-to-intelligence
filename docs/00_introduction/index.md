@@ -23,6 +23,6 @@
 - 有信号、通信或控制背景：从[第1章](../01_dsp/README.md)开始。
 - 熟悉深度学习：读完本章后直接进入[第4章](../04_transformer/README.md)。
 - 准备做 LLM 应用：先读[第5章](../05_llm_basics/README.md)和[第6章](../06_llm_applications/README.md)，缺少前置概念时回查第 4 章。
-- 只想运行代码：从根目录 [Quick Start](../../README.md#quick-start) 和[代码运行指南](../appendix/C_code_guide.md)开始。
+- 只想运行代码：从根目录的[本地运行](../../README.md#本地运行)和[代码运行指南](../appendix/C_code_guide.md)开始。
 
 教程不要求固定进度。每章以完成最低实践并能解释结果为结束条件，详见[全书概览](03_overview.md#完成一章的判断标准)。

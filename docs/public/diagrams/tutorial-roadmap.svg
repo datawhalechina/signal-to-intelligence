@@ -5,12 +5,9 @@
     text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
     .title{font-size:28px;font-weight:700}.subtitle{font-size:17px;fill:#526076}
     .chapter{font-size:16px;font-weight:700;fill:#526076}.name{font-size:21px;font-weight:700}.detail{font-size:16px;fill:#526076}
-    .arrow{stroke:#718096;stroke-width:3;fill:none;marker-end:url(#arrow)}.feedback{stroke:#0f766e;stroke-width:3;fill:none;stroke-dasharray:8 7;marker-end:url(#feedback-arrow)}
+    .arrow{stroke:#475569;stroke-width:4;fill:none;stroke-linecap:round}.arrowhead{fill:#475569}
+    .feedback{stroke:#0f766e;stroke-width:4;fill:none;stroke-linecap:round;stroke-dasharray:9 8}.feedback-head{fill:#0f766e}
   </style>
-  <defs>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#718096"/></marker>
-    <marker id="feedback-arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#0f766e"/></marker>
-  </defs>
 
   <rect width="1360" height="650" rx="26" fill="#f8fafc"/>
   <text x="60" y="58" class="title">从信号到智能：八章共用一条信息处理主线</text>
@@ -37,8 +34,10 @@
     <text x="22" y="105" class="detail">内容寻址 · 位置 · 掩码</text><text x="22" y="130" class="detail">按上下文动态组合信息</text>
   </g>
 
-  <path d="M342 210H370M662 210H690M982 210H1010" class="arrow"/>
-  <path d="M1160 295V325" class="arrow"/>
+  <path d="M344 210 H360" class="arrow"/><polygon points="360,203 374,210 360,217" class="arrowhead"/>
+  <path d="M664 210 H680" class="arrow"/><polygon points="680,203 694,210 680,217" class="arrowhead"/>
+  <path d="M984 210 H1000" class="arrow"/><polygon points="1000,203 1014,210 1000,217" class="arrowhead"/>
+  <path d="M1160 291 V320" class="arrow"/><polygon points="1153,320 1167,320 1160,334" class="arrowhead"/>
 
   <g transform="translate(1020 340)">
     <rect width="280" height="150" rx="18" fill="#ffedd5"/>
@@ -61,7 +60,10 @@
     <text x="22" y="105" class="detail">质量 · 延迟 · 资源 · 成本</text><text x="22" y="130" class="detail">在真实约束下验收闭环</text>
   </g>
 
-  <path d="M1018 415H990M698 415H670M378 415H350" class="arrow"/>
-  <path d="M200 500 C200 560,35 560,35 210 H50" class="feedback"/>
+  <path d="M1016 415 H1000" class="arrow"/><polygon points="1000,408 986,415 1000,422" class="arrowhead"/>
+  <path d="M696 415 H680" class="arrow"/><polygon points="680,408 666,415 680,422" class="arrowhead"/>
+  <path d="M376 415 H360" class="arrow"/><polygon points="360,408 346,415 360,422" class="arrowhead"/>
+  <path d="M200 500 C200 560,35 560,35 210 H40" class="feedback"/>
+  <polygon points="40,203 54,210 40,217" class="feedback-head"/>
   <text x="300" y="555" class="subtitle">部署与评估暴露的问题，回到表示、目标、数据和系统设计中继续迭代</text>
 </svg>
