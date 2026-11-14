@@ -1,10 +1,10 @@
 """
-实验8.2：CLIP相似度
-对应章节：第8章 - 视觉与多模态（ViT）
-目标：计算文本与图像embedding的余弦相似度
+第 7.1 节：模拟随机向量的相似度计算。
+不读取图像、不调用 CLIP、不训练模型；文本相关性不影响随机向量。
 """
 
 from pathlib import Path
+import hashlib
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -61,10 +61,9 @@ unrelated_texts = [
 # ============ 核心逻辑 ============
 def text_to_embedding(text, d_model):
     """
-    简化的文本编码器：将文本转换为embedding
-    实际应用中会使用BERT或其他预训练模型
+    按字符串生成可复现随机向量，不表示文本语义。
     """
-    text_hash = hash(text) % 10000
+    text_hash = int.from_bytes(hashlib.sha256(text.encode("utf-8")).digest()[:4], "little")
     rng = np.random.RandomState(text_hash)
     embedding = rng.randn(d_model) * 0.1
     return embedding / (np.linalg.norm(embedding) + 1e-8)
@@ -72,8 +71,7 @@ def text_to_embedding(text, d_model):
 
 def image_to_embedding(image_id, d_model):
     """
-    简化的图像编码器：将图像转换为embedding
-    实际应用中会使用ViT或其他预训练模型
+    按编号生成随机向量，不读取图像像素。
     """
     rng = np.random.RandomState(image_id)
     embedding = rng.randn(d_model) * 0.1
@@ -127,7 +125,7 @@ def print_summary(result):
     unrelated_similarity = result["unrelated_similarity"]
 
     print("=" * 70)
-    print("CLIP 相似度计算")
+    print("模拟随机向量的余弦相似度（无 CLIP 推理或训练）")
     print("=" * 70)
     print(f"Embedding维度: {result['d_model']}")
     print(f"图像数量: {NUM_IMAGES}")
@@ -171,17 +169,18 @@ def plot_clip_similarity(result, output_path=OUTPUT_PATH):
     fig, axes = plt.subplots(2, 2, figsize=(14, 12))
 
     ax = axes[0, 0]
-    im = ax.imshow(related_similarity, cmap="YlOrRd", aspect="auto", vmin=0, vmax=1)
+    limit = max(np.abs(related_similarity).max(), np.abs(unrelated_similarity).max(), 1e-8)
+    im = ax.imshow(related_similarity, cmap="coolwarm", aspect="auto", vmin=-limit, vmax=limit)
     ax.set_xlabel("Text Index")
     ax.set_ylabel("Image Index")
-    ax.set_title("Related Text-Image Similarity")
+    ax.set_title("Random vectors: related wording only")
     plt.colorbar(im, ax=ax)
 
     ax = axes[0, 1]
-    im = ax.imshow(unrelated_similarity, cmap="YlOrRd", aspect="auto", vmin=0, vmax=1)
+    im = ax.imshow(unrelated_similarity, cmap="coolwarm", aspect="auto", vmin=-limit, vmax=limit)
     ax.set_xlabel("Text Index")
     ax.set_ylabel("Image Index")
-    ax.set_title("Unrelated Text-Image Similarity")
+    ax.set_title("Random vectors: unrelated wording only")
     plt.colorbar(im, ax=ax)
 
     ax = axes[1, 0]
@@ -201,7 +200,7 @@ def plot_clip_similarity(result, output_path=OUTPUT_PATH):
     bp = ax.boxplot(
         data,
         positions=[1, 2],
-        labels=["Diagonal\n(Matched)", "Off-diagonal\n(Mismatched)"],
+        labels=["Diagonal\n(index pairs)", "Off-diagonal\n(other pairs)"],
         patch_artist=True,
     )
 
@@ -209,10 +208,11 @@ def plot_clip_similarity(result, output_path=OUTPUT_PATH):
         patch.set_facecolor(color)
 
     ax.set_ylabel("Cosine Similarity")
-    ax.set_title("Matched vs Mismatched Pairs")
+    ax.set_title("Index pairing does not imply semantic alignment")
     ax.grid(True, alpha=0.3, axis="y")
 
-    plt.tight_layout()
+    fig.suptitle("Cosine similarity of synthetic random vectors (no CLIP model)")
+    plt.tight_layout(rect=(0, 0, 1, 0.97))
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(output_path, dpi=100, bbox_inches="tight")
