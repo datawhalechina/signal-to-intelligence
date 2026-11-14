@@ -167,3 +167,17 @@ def test_image_text_retrieval_project_is_routed_from_tutorial_and_makefile():
     assert "../../projects/image_text_retrieval/README.md" in chapter
     assert "run-project-image-text-retrieval:" in makefile
     assert "lint-project-image-text-retrieval:" in makefile
+
+
+def test_audio_event_project_is_routed_without_expanding_every_sensor_modality():
+    roadmap = (ROOT / "projects/README.md").read_text(encoding="utf-8")
+    chapter = (ROOT / "docs/07_multimodal_llm/02_signal_language_alignment.md").read_text(
+        encoding="utf-8"
+    )
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+
+    assert "`audio_event_detection/` 已完成第一版离线基线" in roadmap
+    assert "IMU 和振动只作为接口迁移说明" in roadmap
+    assert "../../projects/audio_event_detection/README.md" in chapter
+    assert "run-project-audio-event-detection:" in makefile
+    assert "lint-project-audio-event-detection:" in makefile

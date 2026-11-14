@@ -46,10 +46,11 @@ assets/     实验生成的图片
 
 最低实践任务优先复用 `code/` 中的脚本，不需要为每个任务新建文件。需要多个实验、指标、失败分析或完整报告时，再按 [`projects/README.md`](../../projects/README.md) 创建项目目录。
 
-项目通常从仓库根目录运行，例如：
+项目从仓库根目录运行。包含相对导入的项目使用模块入口，例如：
 
 ```bash
-python projects/<project-name>/main.py
+python -m projects.image_text_retrieval.main
+python -m projects.audio_event_detection.main
 ```
 
 项目生成物放在项目自己的 `outputs/` 目录；该目录默认不提交。算法实现发生变化时，优先修改 `code/`，项目只维护编排和评估逻辑。
@@ -373,6 +374,17 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch06_llm_applic
 | `explainer_diagrams.py` | LLaVA vs Qwen2.5-VL 架构、融合策略、动态分辨率 | `assets/ch07_architecture_comparison.png` 等 4 张 | <1s |
 | `multimodal_applications.py` | 应用输入、指标与失败模式 | `assets/ch07_multimodal_applications.png` | <1s |
 | `case_studies.py` | 案例处理流程与验收指标 | `assets/ch07_case_studies.png` | <1s |
+
+#### 离线章节项目：图文检索与音频对齐
+
+两个章节项目可独立运行，不包含在 `make run-exp-ch07` 中：
+
+```bash
+make run-project-image-text-retrieval
+make run-project-audio-event-detection
+```
+
+均只需核心依赖。结果保存在对应项目的 `outputs/`；音频项目还生成时间平移对照图与 `audio/*.wav` 试听文件。完整实验设计与解释见[图文项目](../../projects/image_text_retrieval/README.md)和[音频项目](../../projects/audio_event_detection/README.md)。
 
 #### 重度脚本（`make run-exp-ch07-heavy`，需额外依赖 + 下载模型）
 
