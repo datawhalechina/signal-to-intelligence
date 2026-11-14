@@ -12,15 +12,30 @@
 
 本章主线是跨模态表示设计：**信号表示 → 模态编码 → 跨模态对齐 → 融合与语言接口 → 任务验收**。ViT、CLIP、LLaVA 和 Qwen-VL 用于解释视觉主干；音频、振动和传感器信号用于说明同一套思想如何扩展到非视觉观测。具体模型只用于分析设计取舍，不作为固定推荐列表。
 
+这里继续使用第 1、3 章的编码—解码抽象，但组件职责更细：模态编码器形成视觉、音频或信号表示；投影器只负责维度和接口变换，不能单独保证语义对齐；对齐目标建立跨模态对应关系；语言模型再根据这些表示预测或生成文本。不能把这四步都笼统称为“编码”，也不能因为末端生成文本就把完整多模态系统称为一个解码器。
+
+## 语义对齐不等于空间理解
+
+CLIP 相似度较高或视觉问答回答正确，说明模型在当前数据与任务上建立了某种语义对应，但不能据此推出模型已经获得精确定位、度量深度或跨视图一致性。第 3 章形成的视觉证据在这里承担不同职责：
+
+| 证据或模块 | 主要回答的问题 | 不能单独证明什么 |
+|---|---|---|
+| 检测 | 有什么目标，大致在哪里？ | 像素边界、真实深度和完整三维结构 |
+| 分割 / SAM | 哪些像素属于同一区域？ | 相机位姿、度量尺度和跨帧实例一致性 |
+| 深度与多视图几何 | 点有多远，相机怎样运动，观测是否空间一致？ | 对象类别、语言语义和生成内容是否有依据 |
+| 视觉—语言对齐 | 视觉表示与哪些文本描述相匹配？ | 精确定位、计数和几何关系必然可靠 |
+
+可靠的多模态系统可以按任务组合这些证据：语言模型负责语义接口和生成，检测、分割或几何模块提供结构化观测与校验。它们不是所有 VLM 的固定前处理步骤。跨章节关系见第 3.6 节的[视觉学习主线](../03_deep_learning_fast/06_why_transformer_better.md#从网格特征到视觉-token)。
+
 ## 小节目录
 
 ### 表示与对齐（7.1-7.2）
 
-**7.1 视觉-语言对齐** — [📖 阅读](01_vision_language.md)
-- ViT：图像分块 + Transformer 编码
-- CLIP：对比学习实现图像-文本对齐
-- 对齐的几何直观：相似对靠近，不相似对远离
-- 对齐失败：细粒度文字、空间关系和长尾视觉概念
+**7.1 视觉—语言对齐：从图像 patch 到共享表示与语言接口** — [📖 阅读](01_vision_language.md)
+- ViT 如何把图像分块转换为序列，以及 patch 数量怎样影响计算成本
+- CLIP 如何利用成对图文数据和对称对比目标学习共享表示
+- 检索接口与语言生成接口分别解决什么问题
+- 如何按检索、分类或生成任务选择指标，而不是套用固定相似度阈值
 
 **7.2 非视觉信号—语言对齐** — [📖 阅读](02_signal_language_alignment.md)
 - 从波形、频谱、时频图和传感器窗口得到信号 token
@@ -61,6 +76,7 @@
 4. 双编码器、序列接口和确定性工具分别适合什么任务？
 5. 高分辨率和长信号输入怎样影响表示质量与 token 成本？
 6. 如何同时评估信号保真、跨模态对齐、语言输出和部署资源？
+7. 为什么语义相似或回答正确不能单独证明精确定位与空间理解？
 
 ## 本章学习闭环
 
@@ -83,7 +99,7 @@
 | 7.2 | [`time_freq_analysis.py`](../../code/ch01_dsp/time_freq_analysis.py) | `ch01_time_frequency.png` | 非视觉信号的时频表示与窗口选择 |
 | 7.3/7.4 | [`explainer_diagrams.py`](../../code/ch07_multimodal_llm/explainer_diagrams.py) | `ch07_architecture_comparison.png`<br>`ch07_fusion_strategies.png`<br>`ch07_dynamic_resolution.png`<br>`ch07_image_tiling.png` | LLaVA vs Qwen2.5-VL 对比、融合策略、动态分辨率、分块示意 |
 | 7.1 | [`vit_patches.py`](../../code/ch07_multimodal_llm/vit_patches.py) | `ch07_vit_patches.png` | ViT 图像分块可视化 |
-| 7.1 | [`clip_similarity.py`](../../code/ch07_multimodal_llm/clip_similarity.py) | `ch07_clip_similarity.png` | CLIP 图像-文本相似度矩阵 |
+| 7.1 | [`clip_similarity.py`](../../code/ch07_multimodal_llm/clip_similarity.py) | `ch07_clip_similarity.png` | CLIP 图像—文本相似度矩阵 |
 | 7.1 | [`clip_alignment_demo.py`](../../code/ch07_multimodal_llm/clip_alignment_demo.py) | `ch07_clip_alignment.png` | CLIP 对齐演示（需 `openai-clip`） |
 | 7.3 | [`qwen_vl_analysis.py`](../../code/ch07_multimodal_llm/qwen_vl_analysis.py) | `ch07_qwen_vl_analysis.png` | 图像尺寸与视觉 token 预算 |
 | 7.4 | [`high_resolution_processing.py`](../../code/ch07_multimodal_llm/high_resolution_processing.py) | `ch07_high_resolution_processing.png` | 三种高分辨率方案对比 |
@@ -151,4 +167,4 @@ python code/ch07_multimodal_llm/case_studies.py
 
 ---
 
-**下一步：** 阅读 [7.1 视觉-语言对齐](01_vision_language.md)
+**下一步：** 阅读 [7.1 视觉—语言对齐：从图像 patch 到共享表示与语言接口](01_vision_language.md)

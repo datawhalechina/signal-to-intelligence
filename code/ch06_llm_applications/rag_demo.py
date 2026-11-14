@@ -47,7 +47,11 @@ class SimpleRAG:
             {
                 "id": 1,
                 "title": "什么是Transformer",
-                "content": "Transformer是一种基于自注意力机制的神经网络架构。它由编码器和解码器组成，能够并行处理序列数据。"
+                "content": (
+                    "Transformer 以注意力为核心，可组织为 Encoder-only、Encoder–Decoder "
+                    "或 Decoder-only；并非所有模型都同时具有独立编码器和解码器。"
+                    "已知序列位置的层内计算可以并行，但自回归生成仍需逐步产生 token。"
+                ),
             },
             {
                 "id": 2,

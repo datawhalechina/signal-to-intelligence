@@ -47,6 +47,7 @@ def test_rag_keeps_retrieval_security_and_embedding_boundaries():
     assert "仍需保护索引、日志与检索结果" in rag
     assert "引用存在不代表结论必然正确" in rag
     assert "200-500 tokens" not in rag
+    assert "聚类为样本分组，RAG 检索则针对每个查询排序候选" in rag
 
 
 def test_agent_is_distinguished_from_deterministic_tool_workflows():

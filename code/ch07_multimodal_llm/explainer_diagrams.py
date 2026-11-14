@@ -151,7 +151,7 @@ def build_fusion_strategies_figure():
     arrow(ax, 1.5, 5.35, 1.5, 4.75)
     box(ax, 0.7, 4.1, 1.6, 0.6, "Joint Encoding\n(high dim)", colors["fused"], 8)
     arrow(ax, 1.5, 4.1, 1.5, 3.5)
-    box(ax, 0.7, 2.85, 1.6, 0.6, "LLM Decoder", colors["out"], 9)
+    box(ax, 0.7, 2.85, 1.6, 0.6, "Language Model", colors["out"], 9)
     arrow(ax, 1.5, 2.85, 1.5, 2.25)
     box(ax, 0.7, 1.6, 1.6, 0.55, "Output", colors["out"], 9)
     ax.text(0.1, 0.2, note, fontsize=7.5, color=nc, bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.8))

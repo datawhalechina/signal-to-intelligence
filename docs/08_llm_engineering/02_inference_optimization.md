@@ -13,7 +13,7 @@
 | Prefill | 处理输入 prompt，构建初始 KV cache | 常受矩阵计算、输入长度和排队影响 |
 | Decode | 每次生成一个新 token | 常受权重/KV 读取、批处理和调度影响 |
 
-长 prompt 会让 prefill 变重，长输出会让 decode 持续占用资源。
+长 Prompt 会让 Prefill 变重，长输出会让 Decode 持续占用资源。
 
 ![LLM 推理请求的生命周期](/diagrams/ch08-inference-request-lifecycle.svg)
 
@@ -63,8 +63,8 @@ KV cache 保存历史 token 的 Key/Value，避免每生成一个 token 都重�
 
 上线时至少同时看：
 
-- 首 token 延迟（TTFT）：排队、分词和 prefill 后多久开始返回；
-- token 间延迟（TPOT）或生成速率：decode 阶段的交互体验；
+- 首 token 延迟（TTFT）：排队、分词和 Prefill 后多久开始返回；
+- token 间延迟（TPOT）或生成速率：Decode 阶段的交互体验；
 - 端到端延迟：从请求进入到完成，报告 p50/p95/p99；
 - 吞吐：请求/秒与 token/秒，并注明输入和输出 token 是否分开；
 - 并发、队列长度、峰值显存和 OOM 率；
@@ -78,7 +78,7 @@ KV cache 保存历史 token 的 Key/Value，避免每生成一个 token 都重�
 
 ## 本节小结
 
-- Prefill 主要受输入长度影响，decode 主要受生成长度和调度影响
+- Prefill 主要受输入长度影响，Decode 主要受生成长度和调度影响
 - KV cache 是自回归推理提速的关键，但会显著占用显存
 - 批处理提升吞吐，但会引入延迟和调度复杂度
 - 推理优化必须同时评估吞吐、延迟、显存和稳定性
