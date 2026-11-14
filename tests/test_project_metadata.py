@@ -146,3 +146,11 @@ def test_docs_do_not_duplicate_release_dates():
             dated_pages.append(str(path.relative_to(ROOT)))
 
     assert dated_pages == []
+
+
+def test_project_roadmap_does_not_promote_single_data_mining_demo_too_early():
+    roadmap = (ROOT / "projects/README.md").read_text(encoding="utf-8")
+
+    assert "不立即创建 `signal_pattern_mining/` 项目目录" in roadmap
+    assert "把参考正常数据、阈值选择和最终测试集分开" in roadmap
+    assert "多视图 Bundle Adjustment" in roadmap

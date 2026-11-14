@@ -60,6 +60,23 @@ def test_all_maintained_svg_diagrams_are_accessible_and_scalable():
         assert root.find(f"{SVG_NAMESPACE}desc") is not None
 
 
+def test_tutorial_roadmap_uses_explicit_visible_arrowheads():
+    """Keep the snake-shaped chapter order readable across SVG renderers."""
+    for filename in ("tutorial-roadmap.svg", "tutorial-roadmap-mobile.svg"):
+        root = ElementTree.parse(DIAGRAM_DIR / filename).getroot()
+        arrow_paths = root.findall(f".//{SVG_NAMESPACE}path[@class='arrow']")
+        arrowheads = root.findall(
+            f".//{SVG_NAMESPACE}polygon[@class='arrowhead']"
+        )
+        feedback_heads = root.findall(
+            f".//{SVG_NAMESPACE}polygon[@class='feedback-head']"
+        )
+
+        assert len(arrow_paths) == 7, filename
+        assert len(arrowheads) == 7, filename
+        assert len(feedback_heads) == 1, filename
+
+
 def test_chapters_one_to_eight_connect_diagram_practice_and_code():
     for chapter in LEARNING_LOOP_CHAPTERS:
         content = (DOCS / chapter / "README.md").read_text(encoding="utf-8")
@@ -78,3 +95,47 @@ def test_signal_language_alignment_and_edge_acceptance_are_core_sections():
     assert "06_edge_multimodal_deployment.md" in chapter_eight
     assert "/07_multimodal_llm/02_signal_language_alignment" in vitepress_config
     assert "/08_llm_engineering/06_edge_multimodal_deployment" in vitepress_config
+
+
+def test_segmentation_geometry_bridge_is_accessible_and_explained():
+    section = (DOCS / "03_deep_learning_fast/04_image_segmentation.md").read_text(
+        encoding="utf-8"
+    )
+    diagram = DIAGRAM_DIR / "ch03-segmentation-geometry-bridge.svg"
+
+    assert "/diagrams/ch03-segmentation-geometry-bridge.svg" in section
+    assert "二维掩码不能替代深度与位姿" in section
+    assert diagram.is_file()
+
+
+def test_visual_mainline_connects_signal_geometry_tokens_and_alignment():
+    chapter_three = (DOCS / "03_deep_learning_fast/README.md").read_text(
+        encoding="utf-8"
+    )
+    transformer_bridge = (
+        DOCS / "03_deep_learning_fast/06_why_transformer_better.md"
+    ).read_text(encoding="utf-8")
+    chapter_four = (DOCS / "04_transformer/README.md").read_text(encoding="utf-8")
+    chapter_seven = (DOCS / "07_multimodal_llm/README.md").read_text(
+        encoding="utf-8"
+    )
+    diagram = DIAGRAM_DIR / "ch03-07-visual-mainline.svg"
+
+    assert "## 视觉主线怎样连接到多模态" in chapter_three
+    assert "## 从网格特征到视觉 token" in transformer_bridge
+    assert "/diagrams/ch03-07-visual-mainline.svg" in transformer_bridge
+    assert "## 同一注意力结构怎样处理文本与视觉 token" in chapter_four
+    assert "## 语义对齐不等于空间理解" in chapter_seven
+    assert "不是所有 VLM 的固定前处理步骤" in chapter_seven
+    assert diagram.is_file()
+
+
+def test_data_mining_bridge_connects_fixed_and_learned_representations():
+    section = (DOCS / "02_optimization/08_data_mining_patterns.md").read_text(
+        encoding="utf-8"
+    )
+    diagram = DIAGRAM_DIR / "ch01-07-data-mining-bridge.svg"
+
+    assert "/diagrams/ch01-07-data-mining-bridge.svg" in section
+    assert "不表示聚类是训练 LLM、RAG 或多模态模型的必经步骤" in section
+    assert diagram.is_file()

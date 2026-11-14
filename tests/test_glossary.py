@@ -32,6 +32,14 @@ def test_glossary_covers_the_cross_chapter_core_vocabulary():
         "偏好对齐",
         "融合",
         "信号 token",
+        "相机内参",
+        "相机外参 / 位姿",
+        "PnP",
+        "三角化",
+        "运动恢复结构",
+        "多视图立体",
+        "光束法平差",
+        "提示驱动分割",
         "量化",
         "端侧部署",
     )
@@ -52,6 +60,12 @@ def test_glossary_disambiguates_overloaded_terms():
     assert "一个 token 会对应一个嵌入向量，但 token 本身不是向量" in glossary
     assert "信号检测与目标检测" in glossary
     assert "数学公式仍维护在附录 A" in glossary
+    assert "信源编码 / 译码" in glossary
+    assert "Source coding / decoding" in glossary
+    assert "信道编码 / 译码" in glossary
+    assert "Channel coding / decoding" in glossary
+    assert "Encoder-only、Encoder–Decoder、Decoder-only" in glossary
+    assert "解码器、Decode 阶段与文本解码" in glossary
 
 
 def test_glossary_is_linked_from_tutorial_entrypoints():

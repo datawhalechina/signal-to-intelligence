@@ -119,10 +119,10 @@ export default defineConfig({
         text: '0. 介绍与学习路径',
         link: '/00_introduction/',
         items: [
-          { text: '0.1 为什么是 LLM 时代', link: '/00_introduction/01_why_llm_era' },
+          { text: '0.1 为什么从 LLM 重新理解信息处理', link: '/00_introduction/01_why_llm_era' },
           { text: '0.2 学习路径', link: '/00_introduction/02_learning_paths' },
           { text: '0.3 全书概览', link: '/00_introduction/03_overview' },
-          { text: '0.4 工具与基础设施', link: '/00_introduction/04_tools_and_infrastructure' },
+          { text: '0.4 模型架构与工具链选择', link: '/00_introduction/04_tools_and_infrastructure' },
           { text: '0.5 如何使用本教程', link: '/00_introduction/05_how_to_use_this_tutorial' }
         ]
       },
@@ -130,9 +130,9 @@ export default defineConfig({
         text: '1. 数字信号处理基础',
         link: '/01_dsp/',
         items: [
-          { text: '1.1 信号的本质', link: '/01_dsp/01_signals' },
-          { text: '1.2 傅里叶变换', link: '/01_dsp/02_fourier' },
-          { text: '1.3 滤波器设计', link: '/01_dsp/03_filters' },
+          { text: '1.1 信号的三种视角', link: '/01_dsp/01_signals' },
+          { text: '1.2 傅里叶变换与频谱分析', link: '/01_dsp/02_fourier' },
+          { text: '1.3 滤波器与卷积', link: '/01_dsp/03_filters' },
           { text: '1.4 时频分析', link: '/01_dsp/04_time_freq' },
           { text: '1.5 随机信号', link: '/01_dsp/05_random_signals' },
           { text: '1.6 信号检测', link: '/01_dsp/06_signal_detection' },
@@ -153,12 +153,13 @@ export default defineConfig({
         link: '/02_optimization/',
         items: [
           { text: '2.1 梯度下降', link: '/02_optimization/01_gradient_descent' },
-          { text: '2.2 自适应优化器', link: '/02_optimization/02_adaptive_optimizers' },
-          { text: '2.3 优化算法与传统ML', link: '/02_optimization/03_optimization_and_traditional_ml' },
+          { text: '2.2 动量与自适应优化器', link: '/02_optimization/02_adaptive_optimizers' },
+          { text: '2.3 优化器与模型的分工', link: '/02_optimization/03_optimization_and_traditional_ml' },
           { text: '2.4 数值方法', link: '/02_optimization/04_numerical_methods' },
           { text: '2.5 线性与逻辑回归', link: '/02_optimization/05_linear_logistic_regression' },
-          { text: '2.6 SVM与核方法', link: '/02_optimization/06_svm_kernel_methods' },
+          { text: '2.6 支持向量机与核方法', link: '/02_optimization/06_svm_kernel_methods' },
           { text: '2.7 决策树与随机森林', link: '/02_optimization/07_decision_trees_random_forest' },
+          { text: '2.8 降维、聚类与异常检测', link: '/02_optimization/08_data_mining_patterns' },
           {
             text: '深度阅读 (Extensions)',
             items: [
@@ -171,19 +172,20 @@ export default defineConfig({
         ]
       },
       {
-        text: '3. 深度学习快速入门',
+        text: '3. 深度学习快速通道',
         link: '/03_deep_learning_fast/',
         items: [
           { text: '3.1 为什么需要深度学习', link: '/03_deep_learning_fast/01_why_deep_learning' },
-          { text: '3.2 CNN 的本质', link: '/03_deep_learning_fast/02_cnn_essence' },
-          { text: '3.3 YOLO 目标检测', link: '/03_deep_learning_fast/03_yolo_detection' },
-          { text: '3.4 图像分割', link: '/03_deep_learning_fast/04_image_segmentation' },
-          { text: '3.5 序列模型与1D信号', link: '/03_deep_learning_fast/05_sequence_models_and_1d_signals' },
-          { text: '3.6 为什么Transformer更好', link: '/03_deep_learning_fast/06_why_transformer_better' },
+          { text: '3.2 CNN：局部计算、权重共享与可学习核', link: '/03_deep_learning_fast/02_cnn_essence' },
+          { text: '3.3 从分类到检测', link: '/03_deep_learning_fast/03_yolo_detection' },
+          { text: '3.4 从框到掩码：提示驱动分割', link: '/03_deep_learning_fast/04_image_segmentation' },
+          { text: '3.5 序列建模与一维信号处理', link: '/03_deep_learning_fast/05_sequence_models_and_1d_signals' },
+          { text: '3.6 Transformer 的长依赖路径与规模化条件', link: '/03_deep_learning_fast/06_why_transformer_better' },
           {
             text: '深度阅读 (Extensions)',
             items: [
-              { text: '3.E1 深度学习理论', link: '/03_deep_learning_fast/extensions/deep_learning_theory' }
+              { text: '3.E1 深度学习理论', link: '/03_deep_learning_fast/extensions/deep_learning_theory' },
+              { text: '3.E2 深度、位姿与多视图重建', link: '/03_deep_learning_fast/extensions/vision_geometry_and_3d' }
             ]
           }
         ]
@@ -195,7 +197,7 @@ export default defineConfig({
           { text: '4.1 自注意力机制', link: '/04_transformer/01_attention' },
           { text: '4.2 多头注意力', link: '/04_transformer/02_multihead' },
           { text: '4.3 位置编码', link: '/04_transformer/03_positional_encoding' },
-          { text: '4.4 Transformer 架构', link: '/04_transformer/04_architecture' },
+          { text: '4.4 完整架构', link: '/04_transformer/04_architecture' },
           {
             text: '深度阅读 (Extensions)',
             items: [
@@ -212,9 +214,9 @@ export default defineConfig({
         items: [
           { text: '5.1 预训练', link: '/05_llm_basics/01_pretraining' },
           { text: '5.2 训练数据', link: '/05_llm_basics/02_training_data' },
-          { text: '5.3 模型家族', link: '/05_llm_basics/03_model_families' },
-          { text: '5.4 微调', link: '/05_llm_basics/04_finetuning' },
-          { text: '5.5 RL 与对齐', link: '/05_llm_basics/05_rl_alignment' },
+          { text: '5.3 模型家族与选型', link: '/05_llm_basics/03_model_families' },
+          { text: '5.4 微调与 LoRA', link: '/05_llm_basics/04_finetuning' },
+          { text: '5.5 偏好对齐', link: '/05_llm_basics/05_rl_alignment' },
           { text: '5.6 模型评估', link: '/05_llm_basics/06_evaluation' },
           {
             text: '深度阅读 (Extensions)',
@@ -253,9 +255,9 @@ export default defineConfig({
         text: '7. 多模态大语言模型',
         link: '/07_multimodal_llm/',
         items: [
-          { text: '7.1 视觉语言对齐', link: '/07_multimodal_llm/01_vision_language' },
-          { text: '7.2 信号语言对齐', link: '/07_multimodal_llm/02_signal_language_alignment' },
-          { text: '7.3 多模态架构', link: '/07_multimodal_llm/02_qwen_vl' },
+          { text: '7.1 视觉—语言对齐', link: '/07_multimodal_llm/01_vision_language' },
+          { text: '7.2 从非视觉信号到语言对齐', link: '/07_multimodal_llm/02_signal_language_alignment' },
+          { text: '7.3 高分辨率多模态架构', link: '/07_multimodal_llm/02_qwen_vl' },
           { text: '7.4 高分辨率图像处理', link: '/07_multimodal_llm/03_high_resolution' },
           { text: '7.5 应用与指标', link: '/07_multimodal_llm/04_applications' },
           { text: '7.6 案例与评测', link: '/07_multimodal_llm/05_case_studies' },
@@ -272,7 +274,7 @@ export default defineConfig({
         text: '8. LLM 工程实践与部署',
         link: '/08_llm_engineering/',
         items: [
-          { text: '8.1 模型量化与蒸馏', link: '/08_llm_engineering/01_quantization_distillation' },
+          { text: '8.1 模型压缩：量化、剪枝与蒸馏', link: '/08_llm_engineering/01_quantization_distillation' },
           { text: '8.2 推理优化', link: '/08_llm_engineering/02_inference_optimization' },
           { text: '8.3 成本优化', link: '/08_llm_engineering/03_cost_optimization' },
           { text: '8.4 评估与基准', link: '/08_llm_engineering/04_evaluation_benchmark' },
