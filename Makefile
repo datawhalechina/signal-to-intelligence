@@ -1,9 +1,11 @@
 .PHONY: help install install-ml install-llm install-rag install-hf install-vision install-all \
-        test test-cov lint lint-ch04 lint-project-signal-detection lint-project-vision-detection format \
+        test test-cov lint lint-ch04 lint-project-signal-detection lint-project-vision-detection \
+        lint-project-spatial-perception format \
         run-jupyter run-exp-ch01 run-exp-ch02 run-exp-ch03 run-exp-ch04 \
         run-exp-ch05 run-exp-ch05-api run-exp-ch06 \
         run-exp-ch07 run-exp-ch07-heavy run-exp-ch08 run-project-signal-detection \
-        run-project-signal-detection-cnn run-project-vision-detection run-all-exp \
+        run-project-signal-detection-cnn run-project-vision-detection \
+        run-project-spatial-perception run-all-exp \
         docker-up docker-up-gpu docker-down docker-logs \
         clean clean-cache
 
@@ -32,6 +34,7 @@ help:
 	@echo "  make run-exp-ch08     第8章：压缩、推理、成本与工程配置模拟（4 个）"
 	@echo "  make run-project-signal-detection  项目：信号检测方法对照与失败案例"
 	@echo "  make run-project-vision-detection  项目：YOLO/DETR 对比（需 ANNOTATIONS、IMAGES_DIR）"
+	@echo "  make run-project-spatial-perception  项目：位姿、三角化与深度敏感性"
 	@echo "  make run-all-exp      运行所有离线实验"
 	@echo ""
 	@echo "代码实验（需要 API Key / GPU / 额外依赖）："
@@ -45,6 +48,7 @@ help:
 	@echo "  make lint-ch04        第4章试点代码与测试的静态检查"
 	@echo "  make lint-project-signal-detection  信号检测项目的静态检查"
 	@echo "  make lint-project-vision-detection  视觉检测项目评估层的静态检查"
+	@echo "  make lint-project-spatial-perception  空间感知项目静态检查"
 	@echo ""
 	@echo "Docker（配置文件在 deploy/ 目录）："
 	@echo "  make docker-up        启动 CPU 版 Jupyter（第1-5章）"
@@ -153,6 +157,9 @@ run-project-vision-detection:
 		--annotations "$(ANNOTATIONS)" --images-dir "$(IMAGES_DIR)" \
 		--device "$(or $(DEVICE),cpu)" --limit "$(or $(LIMIT),50)"
 
+run-project-spatial-perception:
+	python -m projects.spatial_perception.main
+
 # 运行所有离线实验（不需要 API Key，不需要 GPU）
 run-all-exp:
 	@echo "运行所有离线实验..."
@@ -191,6 +198,10 @@ lint-project-signal-detection:
 
 lint-project-vision-detection:
 	flake8 projects/vision_detection_comparison tests/test_vision_detection_project.py --max-line-length=100
+
+lint-project-spatial-perception:
+	flake8 projects/spatial_perception tests/test_spatial_perception_project.py \
+		--max-line-length=100
 
 format:
 	black code tests
