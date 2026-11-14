@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 650" role="img" aria-labelledby="title desc">
+  <title id="title">编码器、解码器与任务头的统一关系</title>
+  <desc id="desc">输入经过编码器形成中间表示，表示可以进入任务头得到类别或数值，也可以经过解码器产生重建、分割、翻译或生成结果。下方展示固定变换、可学习网络、Transformer 和多模态系统中的不同实例。</desc>
+  <style>
+    text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
+    .title{font-size:27px;font-weight:700}.node{font-size:21px;font-weight:700}.body{font-size:16px;fill:#526076}.label{font-size:15px;font-weight:700;fill:#475569}
+    .line{stroke:#64748b;stroke-width:3;fill:none}.dash{stroke:#94a3b8;stroke-width:2;stroke-dasharray:8 7;fill:none}
+  </style>
+  <rect width="1440" height="650" rx="24" fill="#f8fafc"/>
+  <text x="60" y="55" class="title">编码—解码：先分清组件职责，再比较不同领域的实现</text>
+
+  <g transform="translate(60 105)">
+    <rect width="180" height="110" rx="18" fill="#dbeafe"/>
+    <text x="24" y="44" class="node">输入 x</text>
+    <text x="24" y="76" class="body">信号、图像、文本</text>
+  </g>
+  <g transform="translate(315 105)">
+    <rect width="230" height="110" rx="18" fill="#e0e7ff"/>
+    <text x="24" y="42" class="node">编码器 E</text>
+    <text x="24" y="74" class="body">形成任务可用表示</text>
+    <text x="24" y="96" class="body">z = E(x)</text>
+  </g>
+  <g transform="translate(620 105)">
+    <rect width="205" height="110" rx="18" fill="#ede9fe"/>
+    <text x="24" y="42" class="node">表示 z</text>
+    <text x="24" y="74" class="body">保留什么、丢失什么</text>
+  </g>
+  <g transform="translate(930 78)">
+    <rect width="300" height="86" rx="18" fill="#dcfce7"/>
+    <text x="24" y="37" class="node">任务头 H</text>
+    <text x="24" y="65" class="body">分类、回归、检测框</text>
+  </g>
+  <g transform="translate(930 178)">
+    <rect width="300" height="86" rx="18" fill="#ffedd5"/>
+    <text x="24" y="37" class="node">解码器 D</text>
+    <text x="24" y="65" class="body">重建、分割、翻译、生成</text>
+  </g>
+  <path d="M240 160H300" class="line"/><polygon points="300,160 286,152 286,168" fill="#64748b"/>
+  <path d="M545 160H605" class="line"/><polygon points="605,160 591,152 591,168" fill="#64748b"/>
+  <path d="M825 160H870V121H915" class="line"/><polygon points="915,121 901,113 901,129" fill="#64748b"/>
+  <path d="M870 160V221H915" class="line"/><polygon points="915,221 901,213 901,229" fill="#64748b"/>
+  <text x="1248" y="126" class="label">ŷ = H(z)</text>
+  <text x="1248" y="226" class="label">ŷ = D(z, c)</text>
+
+  <path d="M60 310H1380" class="dash"/>
+  <text x="60" y="350" class="title">同一抽象在教程中的四个层次</text>
+
+  <g transform="translate(60 385)">
+    <rect width="285" height="190" rx="18" fill="#dbeafe"/>
+    <text x="22" y="40" class="node">第 1 章：固定变换</text>
+    <text x="22" y="74" class="body">分析：傅里叶、STFT、滤波器组</text>
+    <text x="22" y="104" class="body">合成：逆变换或信号恢复</text>
+    <text x="22" y="134" class="body">通信编解码另有明确目标</text>
+    <text x="22" y="164" class="body">不能把所有变换改称编码器</text>
+  </g>
+  <g transform="translate(405 385)">
+    <rect width="285" height="190" rx="18" fill="#e0e7ff"/>
+    <text x="22" y="40" class="node">第 3 章：可学习网络</text>
+    <text x="22" y="74" class="body">编码器：CNN、RNN 等</text>
+    <text x="22" y="104" class="body">解码器：空间或序列输出</text>
+    <text x="22" y="134" class="body">任务头：标签、数值、检测框</text>
+    <text x="22" y="164" class="body">映射由数据与目标共同学习</text>
+  </g>
+  <g transform="translate(750 385)">
+    <rect width="285" height="190" rx="18" fill="#ede9fe"/>
+    <text x="22" y="40" class="node">第 4—5 章：Transformer</text>
+    <text x="22" y="74" class="body">Encoder：双向上下文表示</text>
+    <text x="22" y="104" class="body">Decoder：因果生成路径</text>
+    <text x="22" y="134" class="body">Decoder-only 没有独立 Encoder</text>
+    <text x="22" y="164" class="body">但仍形成上下文表示</text>
+  </g>
+  <g transform="translate(1095 385)">
+    <rect width="285" height="190" rx="18" fill="#ffedd5"/>
+    <text x="22" y="40" class="node">第 7—8 章：多模态</text>
+    <text x="22" y="74" class="body">模态编码器形成信号 token</text>
+    <text x="22" y="104" class="body">投影与对齐建立语言接口</text>
+    <text x="22" y="134" class="body">语言模型生成目标输出</text>
+    <text x="22" y="164" class="body">两端都要评估质量与成本</text>
+  </g>
+  <path d="M345 480H390" class="line"/><polygon points="390,480 376,472 376,488" fill="#64748b"/>
+  <path d="M690 480H735" class="line"/><polygon points="735,480 721,472 721,488" fill="#64748b"/>
+  <path d="M1035 480H1080" class="line"/><polygon points="1080,480 1066,472 1066,488" fill="#64748b"/>
+  <text x="60" y="620" class="body">共同检查项：中间表示保留了什么？输出目标是什么？错误来自编码、接口、解码，还是任务头？</text>
+</svg>

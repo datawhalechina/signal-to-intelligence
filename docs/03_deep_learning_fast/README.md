@@ -2,36 +2,47 @@
 
 ## 章节概览
 
-本章不打算罗列模型名，而是用一条主线说明深度学习为什么会成为“表示学习”的核心框架：模型如何从数据中自动提取特征、如何把视觉任务从分类推进到检测和分割、以及如何把一维序列建模推进到 Transformer。
+本章不按模型出现时间讲“新方法替代旧方法”，而是比较四类信息处理方式：固定表示上的预测、局部卷积、状态递推和注意力聚合。重点是理解它们引入的结构假设、适用条件与计算代价。
 
 ![从 DSP 到 Transformer 的信息处理桥接](/diagrams/ch01-03-information-processing-bridge.svg)
 
-*章节主图：从手工变换到可学习局部特征、递推状态和全局注意力的演化。它说明第 3 章不是孤立的模型速览，而是进入 Transformer 的过渡层。*
+*章节主图：从手工变换到可学习局部特征、递推状态和全局注意力的对照。箭头表示本教程的讲解顺序，不表示这些方法存在单向替代关系。*
 
 ## 本章的过渡作用：从特征工程到动态信息处理
 
 第 1 章中的滤波器和第 2 章中的优化，分别回答了“如何提取结构”和“如何学习参数”。本章进一步说明：模型不必完全依赖人工设计的特征，而可以通过多层变换学习任务相关的表示。
 
 ```text
-DSP：手工设计滤波器，提取已知结构
-  ↓
-CNN：学习局部滤波器，提取空间模式
-  ↓
-RNN：用状态递推保留序列历史
-  ↓
-Transformer：按内容动态选择全局信息
+DSP：用已知结构设计或估计变换
+CNN：用局部连接和权重共享处理网格数据
+RNN：用状态递推处理有顺序的数据
+Transformer：按输入内容聚合可见范围内的信息
 ```
 
 这不是“旧算法被新算法替代”的简单故事。每一步都在改变信息处理的范围、表示方式和计算代价：CNN 偏向局部平移结构，RNN 偏向顺序状态，Transformer 则把关系建模变成可并行的动态加权聚合。第 4 章会把这种聚合机制写成注意力公式，第 5 章再说明它如何通过预测目标学习语言表示。
 
-这一章既是对前面DSP、优化、传统机器学习内容的延伸，也是进入Transformer和LLM之前的重要桥梁。
+这一章把第 1 章的信号变换和第 2 章的参数优化合在同一个模型中，并为第 4 章的注意力计算提供对照基线。
+
+## 视觉主线怎样连接到多模态
+
+视觉内容在本章不是一组孤立任务。学习顺序从图像信号与局部表示出发，经检测和分割认识结构化输出，再用深度、位姿与多视图几何区分语义证据和空间证据。3.6 节进一步把网格特征改写为带位置的视觉 token，第 7 章再讨论这些表示如何与语言对齐。
+
+这条路线的总图见 [3.6 的“从网格特征到视觉 token”](06_why_transformer_better.md#从网格特征到视觉-token)。其中的箭头表示教程推进顺序，不表示每个视觉语言模型都必须先运行检测、分割和三维重建。专用视觉模块可以作为工具或验证证据接入多模态系统，也可以独立使用。
+
+## 本章中的编码器与解码器
+
+第 1 章用 $\mathbf z=E(\mathbf x)$、$\hat{\mathbf y}=D(\mathbf z,\mathbf c)$ 建立了编码—解码的共同抽象。本章把其中的映射改为由数据和目标函数学习的 $E_\theta$ 与 $D_\phi$：CNN、RNN 和 Transformer 都可能承担编码器角色，空间恢复网络或序列生成网络则可能承担解码器角色。
+
+“编码器—解码器”描述的是组件分工，不是固定网络名称。若模型只需输出类别、数值或检测框，编码表示可以直接连接任务头 $H(\mathbf z)$，不必为了形式完整而增加解码器。3.1 节将用一张图统一这三种出口，3.4 节再以图像分割说明为什么像素级输出需要空间解码路径。
 
 本章重点关注：
-- 为什么浅层模型会在复杂任务上遇到表达瓶颈
-- CNN 如何把卷积滤波器变成可学习的特征提取器
-- 目标检测和图像分割如何把视觉任务粒度继续推深
+- 什么时候固定特征足够，什么时候需要联合学习表示
+- CNN 与滤波器组有哪些相似点和差异
+- 分类、检测和分割的输出空间与评价指标如何变化
+- 深度、位姿和三维结构为什么不能由二维语义结果直接替代
 - RNN、1D CNN 和 Transformer 在序列建模上分别解决什么问题
-- 第 3 章如何自然过渡到第 4 章的 Transformer 主线
+- 图像怎样从网格特征变成带位置的视觉 token，并进入跨模态对齐
+- 局部卷积、状态递推和注意力如何形成可比较的建模选择
 
 ## 小节目录
 
@@ -40,47 +51,49 @@ Transformer：按内容动态选择全局信息
 **3.1 为什么需要深度学习** — [📖 阅读](01_why_deep_learning.md)
 - 从手工特征到自动表示学习，浅层模型的表达瓶颈
 
-**3.2 CNN的本质** — [📖 阅读](02_cnn_essence.md)
+**3.2 CNN的局部计算与权重共享** — [📖 阅读](02_cnn_essence.md)
 - 卷积神经网络与 DSP 滤波器的联系，可学习的局部特征提取
 
-**3.3 从分类到检测：YOLO的核心思想** — [📖 阅读](03_yolo_detection.md)
-- CNN 如何同时回答“有什么”和“在哪里”
+**3.3 从分类到检测：类别、目标分数与边界框** — [📖 阅读](03_yolo_detection.md)
+- YOLO 如何联合预测类别、目标分数与边界框，NMS 又如何整理重复候选
 
-**3.4 从检测到像素级理解：图像分割** — [📖 阅读](04_image_segmentation.md)
-- 从边界框走向像素级预测与空间恢复
+**3.4 从框到掩码：像素级预测与提示驱动分割** — [📖 阅读](04_image_segmentation.md)
+- 从语义与实例分割走向 SAM，并区分二维区域与三维空间信息
 
 ### 序列建模（3.5-3.6）
 
 **3.5 序列建模与一维信号处理** — [📖 阅读](05_sequence_models_and_1d_signals.md)
 - RNN、1D CNN 和状态空间模型如何处理时序信号
 
-**3.6 为什么Transformer适合大规模序列建模** — [📖 阅读](06_why_transformer_better.md)
-- Transformer 相比 RNN 的优势，以及它为什么会成为 LLM 的前置主线
+**3.6 Transformer 的长依赖路径与规模化条件** — [📖 阅读](06_why_transformer_better.md)
+- 比较 Transformer、RNN 和 1D CNN 的依赖路径、并行条件与内存代价
 
 ## 核心问题
 
 完成本章后，你应该能回答：
 
 ### 原理理解部分
-1. 为什么浅层模型在复杂任务上会遇到表达瓶颈？
-2. CNN 中的卷积核为什么可以看作可学习的滤波器？
-3. 为什么目标检测和图像分割都比分类更难？
-4. RNN、1D CNN 和 Transformer 分别适合什么样的序列问题？
-5. 为什么 RNN 在长序列上容易遇到训练和并行化瓶颈？
-6. 为什么第 3 章的内容会自然通向 Transformer 和 LLM？
+1. 固定特征上的预测与联合表示学习有什么差异？
+2. 编码器、解码器和任务头分别承担什么职责？
+3. CNN 中的卷积核与 DSP 滤波器有哪些相似和不同？
+4. 分类、目标检测和图像分割的输出及评价方式有什么差异？
+5. 语义分割、深度估计和三维重建分别使用什么证据？
+6. RNN、1D CNN 和 Transformer 分别适合什么样的序列问题？
+7. 为什么 RNN 在长序列上容易遇到训练和并行化瓶颈？
+8. 哪些结构与工程条件使 Transformer 适合规模化训练？
 
 ### 应用实践部分
-7. 如何把手工特征工程切换成表示学习？
-8. CNN 如何从分类扩展到检测与分割？
-9. 如何用深度学习处理音频、传感器和时间序列？
-10. 什么时候该从第 3 章过渡到第 4 章的 Transformer 视角？
+9. 如何把手工特征工程切换成表示学习？
+10. CNN 如何从分类扩展到检测与分割？
+11. 如何用深度学习处理音频、传感器和时间序列？
+12. 什么时候该从第 3 章过渡到第 4 章的 Transformer 视角？
 
 ## 本章学习闭环
 
 1. 用章节主图比较手工变换、局部可学习特征、递推状态和全局注意力的处理范围；
 2. 运行 `detection_segmentation_demo.py` 或 `sequence_models_1d_signal.py`，观察任务输出和建模假设；
 3. 完成最低实践任务，说明模型结构改变了哪一种依赖关系；
-4. 需要进入真实检测比较时，查看 [视觉目标检测方法对比项目](../../projects/vision_detection_comparison/README.md) 的统一评估口径。
+4. 需要进入真实检测比较时，查看 [视觉目标检测方法对比项目](../../projects/vision_detection_comparison/README.md)；需要继续到深度、位姿和三维点时，查看[空间感知项目](../../projects/spatial_perception/README.md)。
 
 ## 最低实践任务
 
@@ -93,7 +106,7 @@ Transformer：按内容动态选择全局信息
 | 小节 | 脚本 | 生成图片 | 文档位置 |
 |------|------|---------|---------|
 | 3.1 为什么需要深度学习 | [`polynomial_vs_mlp.py`](../../code/ch03_deep_learning_fast/polynomial_vs_mlp.py) | `ch03_polynomial_vs_mlp.png` | [3.1](01_why_deep_learning.md) / [README](README.md) |
-| 3.2 CNN的本质 | [`mnist_cnn.py`](../../code/ch03_deep_learning_fast/mnist_cnn.py) | `ch03_mnist_cnn.png` | [3.2](02_cnn_essence.md) / [README](README.md) |
+| 3.2 CNN 局部计算 | [`mnist_cnn.py`](../../code/ch03_deep_learning_fast/mnist_cnn.py) | `ch03_mnist_cnn.png` | [3.2](02_cnn_essence.md) / [README](README.md) |
 | 3.3/3.4 检测与分割 | [`detection_segmentation_demo.py`](../../code/ch03_deep_learning_fast/detection_segmentation_demo.py) | `ch03_yolo_vs_segmentation.png` `ch03_segmentation_mask_overlay.png` | [3.3](03_yolo_detection.md) / [3.4](04_image_segmentation.md) |
 | 3.5 序列建模 | [`rnn_structure.py`](../../code/ch03_deep_learning_fast/rnn_structure.py) | `ch03_rnn_structure.png` | [3.5](05_sequence_models_and_1d_signals.md) / [README](README.md) |
 | 3.5 序列建模 | [`sequence_models_1d_signal.py`](../../code/ch03_deep_learning_fast/sequence_models_1d_signal.py) | `ch03_sequence_models.png` | [3.5](05_sequence_models_and_1d_signals.md) |
@@ -106,20 +119,20 @@ Transformer：按内容动态选择全局信息
 
 ![Polynomial vs MLP](/assets/ch03_polynomial_vs_mlp.png)
 
-*图3.1：多项式拟合与MLP的对比。展示深度学习相比传统方法的表达能力优势。*
+*图3.1：多项式拟合与 MLP 在当前数据和配置下的结果。该图用于比较两种函数表示方式，不代表 MLP 在所有回归问题上都更优。*
 
 **代码文件：** [`code/ch03_deep_learning_fast/polynomial_vs_mlp.py`](../../code/ch03_deep_learning_fast/polynomial_vs_mlp.py)  
 **运行方式：** `python code/ch03_deep_learning_fast/polynomial_vs_mlp.py`
 
 ### 实验2：CNN结构与特征提取
 - **文件：** [`code/ch03_deep_learning_fast/mnist_cnn.py`](../../code/ch03_deep_learning_fast/mnist_cnn.py)
-- **内容：** 展示CNN如何从图像中逐层提取特征并完成分类
+- **内容：** 展示 CNN 如何计算多通道特征图并完成分类
 - **运行：** `python code/ch03_deep_learning_fast/mnist_cnn.py`
 - **输出：** CNN结构图、分类结果、特征提取过程
 
 ![MNIST CNN](/assets/ch03_mnist_cnn.png)
 
-*图3.2：CNN在手写数字识别中的结构示意。展示卷积层如何逐层提取视觉特征。*
+*图3.2：CNN 在手写数字识别中的结构示意，展示局部卷积、特征图与分类输出之间的关系。*
 
 **代码文件：** [`code/ch03_deep_learning_fast/mnist_cnn.py`](../../code/ch03_deep_learning_fast/mnist_cnn.py)  
 **运行方式：** `python code/ch03_deep_learning_fast/mnist_cnn.py`
@@ -132,7 +145,7 @@ Transformer：按内容动态选择全局信息
 
 ![RNN Structure](/assets/ch03_rnn_structure.png)
 
-*图3.5：RNN的结构与序列处理。展示循环连接如何使模型能处理可变长度序列。*
+*图3.5：RNN 的状态递推示意。循环连接使同一更新规则可以逐步处理序列；批处理方式和实现仍会影响可接受的序列长度。*
 
 **代码文件：** [`code/ch03_deep_learning_fast/rnn_structure.py`](../../code/ch03_deep_learning_fast/rnn_structure.py)  
 **运行方式：** `python code/ch03_deep_learning_fast/rnn_structure.py`
@@ -159,55 +172,28 @@ Transformer：按内容动态选择全局信息
 ## 扩展内容
 
 ### 深度学习理论基础 — [📖 阅读](extensions/deep_learning_theory.md)
-- 通用逼近定理：神经网络为什么能拟合任意函数
+- 通用逼近定理：它说明什么，又不保证什么
 - 偏差-方差权衡：过拟合与欠拟合的数学分析
-- 表示学习：深度网络如何逐层抽象特征
+- 表示学习：多层表示如何组合及复用中间计算
 - CNN/RNN 的数学基础与 Transformer 的优势分析
 - 推荐论文（LeNet、AlexNet、LSTM、Transformer、YOLO、U-Net）
 
+### 从二维观测到三维空间 — [📖 阅读](extensions/vision_geometry_and_3d.md)
+- 针孔相机、内外参与极线约束如何定义空间几何问题
+- PnP、三角化、SfM、MVS 与 Bundle Adjustment 分别解决什么
+- 单目、双目、多视图与主动深度使用哪些不同证据
+- SAM 如何辅助对象级重建，以及它不能替代哪些几何模块
+
 ## 关键连接点
 
-### CNN → DSP
-
-```
-DSP中的卷积：y[n] = Σ x[m] * h[n-m]
-                    ↓
-CNN中的卷积核：可学习的滤波器
-```
-
-**启示：** CNN就是让滤波器不再手工设计，而是通过数据自动学习。
-
-### YOLO / 分割 → 视觉理解
-
-```
-分类：图里有什么
-    ↓
-检测：图里有什么 + 在哪里
-    ↓
-分割：每个像素属于什么
-```
-
-**启示：** 视觉模型的发展，可以理解为在不断提升空间理解的粒度。
-
-### RNN / 1D CNN → 时序信号
-
-```
-1D CNN：局部模式检测
-RNN：状态递推记忆
-Transformer：直接建模长距离依赖
-```
-
-**启示：** 处理序列不只有一种方法，不同模型对应不同的依赖结构和计算权衡。
-
-### Transformer → LLM
-
-```
-Transformer：通用序列建模架构
-                    ↓
-LLM：Transformer + 大规模预训练
-```
-
-**启示：** LLM并不是凭空出现的，而是深度学习、序列建模和规模化训练共同演化的结果。
+| 连接 | 可迁移的思想 | 需要保留的边界 |
+|---|---|---|
+| DSP → CNN | 都可用局部加权响应组成滤波器组 | CNN 的核由任务损失和数据共同确定，网络还包含非线性与通道混合 |
+| 分类 / 检测 / 分割 | 都从输入表示产生任务输出 | 输出分别是类别、带位置的实例和像素标签，监督与指标不同 |
+| 二维分割 → 三维重建 | 区域掩码可筛选重建对象和动态干扰 | 掩码不提供相机位姿、度量深度或跨视图对应 |
+| 状态空间模型 → RNN | 都用状态递推描述序列 | 基础 RNN 通常是非线性、数据驱动的更新，不等同于经典线性系统 |
+| CNN / RNN → Transformer | 都能处理序列 | 三者偏向局部邻域、递推状态和内容相关聚合，代价结构不同 |
+| Transformer → LLM | 现代 LLM 多采用 Transformer | 能力还取决于训练目标、数据、优化、推理方式和评测 |
 
 ---
 
