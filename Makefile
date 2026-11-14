@@ -1,11 +1,13 @@
 .PHONY: help install install-ml install-llm install-rag install-hf install-vision install-all \
         test test-cov lint lint-ch04 lint-project-signal-detection lint-project-vision-detection \
-        lint-project-spatial-perception lint-project-image-text-retrieval format \
+        lint-project-spatial-perception lint-project-image-text-retrieval \
+        lint-project-audio-event-detection format \
         run-jupyter run-exp-ch01 run-exp-ch02 run-exp-ch03 run-exp-ch04 \
         run-exp-ch05 run-exp-ch05-api run-exp-ch06 \
         run-exp-ch07 run-exp-ch07-heavy run-exp-ch08 run-project-signal-detection \
         run-project-signal-detection-cnn run-project-vision-detection \
-        run-project-spatial-perception run-project-image-text-retrieval run-all-exp \
+        run-project-spatial-perception run-project-image-text-retrieval \
+        run-project-audio-event-detection run-all-exp \
         docker-up docker-up-gpu docker-down docker-logs \
         clean clean-cache
 
@@ -36,6 +38,7 @@ help:
 	@echo "  make run-project-vision-detection  项目：YOLO/DETR 对比（需 ANNOTATIONS、IMAGES_DIR）"
 	@echo "  make run-project-spatial-perception  项目：位姿、三角化与深度敏感性"
 	@echo "  make run-project-image-text-retrieval  项目：离线图文双向检索评价"
+	@echo "  make run-project-audio-event-detection  项目：音频事件表示与文本对齐"
 	@echo "  make run-all-exp      运行所有离线实验"
 	@echo ""
 	@echo "代码实验（需要 API Key / GPU / 额外依赖）："
@@ -51,6 +54,7 @@ help:
 	@echo "  make lint-project-vision-detection  视觉检测项目评估层的静态检查"
 	@echo "  make lint-project-spatial-perception  空间感知项目静态检查"
 	@echo "  make lint-project-image-text-retrieval  图文检索项目静态检查"
+	@echo "  make lint-project-audio-event-detection  音频事件项目静态检查"
 	@echo ""
 	@echo "Docker（配置文件在 deploy/ 目录）："
 	@echo "  make docker-up        启动 CPU 版 Jupyter（第1-5章）"
@@ -165,6 +169,9 @@ run-project-spatial-perception:
 run-project-image-text-retrieval:
 	python -m projects.image_text_retrieval.main
 
+run-project-audio-event-detection:
+	python -m projects.audio_event_detection.main
+
 # 运行所有离线实验（不需要 API Key，不需要 GPU）
 run-all-exp:
 	@echo "运行所有离线实验..."
@@ -211,6 +218,10 @@ lint-project-spatial-perception:
 lint-project-image-text-retrieval:
 	flake8 projects/image_text_retrieval tests/test_image_text_retrieval_project.py \
 		--max-line-length=100
+
+lint-project-audio-event-detection:
+	flake8 projects/retrieval_metrics.py projects/audio_event_detection \
+		tests/test_audio_event_detection_project.py --max-line-length=100
 
 format:
 	black code tests
