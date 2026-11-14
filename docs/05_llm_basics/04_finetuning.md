@@ -101,7 +101,7 @@ $$
 
 ![LoRA Visualization](/assets/ch05_lora_visualization.png)
 
-*图5.4：冻结原权重并训练低秩矩阵 $A$、$B$。图示只说明参数结构，不代表效果等同于全量微调。*
+*图5.4：LoRA 机制实验。左图说明冻结 $W_0$ 并学习低秩更新 $BA$；中图仅验证一个人为构造的低秩更新可被相应 rank 表示，不模拟真实 LoRA 训练；右图按给定矩阵尺寸计算参数量。*
 
 **代码文件：** [`code/ch05_llm_basics/lora_visualization.py`](../../code/ch05_llm_basics/lora_visualization.py)  
 **运行方式：** `python code/ch05_llm_basics/lora_visualization.py`

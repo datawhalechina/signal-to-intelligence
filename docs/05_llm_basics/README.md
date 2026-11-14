@@ -21,7 +21,7 @@
     ↓
 概率预测：对下一个 token 的可能性进行估计
     ↓
-序列生成：把预测出的 token 放回上下文，重复上述过程
+序列生成：按解码策略选择 token，放回上下文并重复上述过程
 ```
 
 因此，LLM 并不是先“理解”再“生成”两个完全分开的模块。它在每个位置都根据已有上下文形成表示、估计下一个 token 的分布，并在自回归循环中把预测转化为输出。训练时，真实下一个 token 提供监督；生成时，模型自己的输出成为下一步输入。
@@ -35,8 +35,8 @@
 **5.1 预训练** — [📖 阅读](01_pretraining.md)
 - Tokenization 与 BPE：文字如何变成数字
 - Token Embedding：从离散符号到连续向量
-- Decoder-only 架构为什么赢了
-- 预训练目标：下一词预测
+- Decoder-only 架构与因果语言建模的对应关系
+- 预训练目标：下一 token 预测
 - Scaling Laws 与非线性评测变化
 - GPT 系列演化
 
@@ -48,7 +48,7 @@
 ### 基础模型与适配（5.3-5.4）
 
 **5.3 模型家族与选型** — [📖 阅读](03_model_families.md)
-- Decoder-only、Encoder-Decoder、稠密与 MoE 路线
+- Decoder-only、Encoder–Decoder、稠密与 MoE 路线
 - 基础模型、指令模型和专用模型
 - 自部署权重与托管 API 的工程约束
 
@@ -104,11 +104,11 @@
 | 5.1 | [`bpe_tokenization.py`](../../code/ch05_llm_basics/bpe_tokenization.py) | BPE 算法实现，展示词表合并过程 |
 | 5.1 | [`scaling_laws.py`](../../code/ch05_llm_basics/scaling_laws.py) | 幂律拟合与离散指标的阈值现象 |
 | 5.1 | [`autoregressive_generation.py`](../../code/ch05_llm_basics/autoregressive_generation.py) | 5种采样策略对比（temperature/top-k/top-p） |
-| 5.2 | [`training_data_composition.py`](../../code/ch05_llm_basics/training_data_composition.py) | 数据构成饼图、各阶段数据量、Phi 效率对比 |
-| 5.3 | [`model_families_evolution.py`](../../code/ch05_llm_basics/model_families_evolution.py) | 模型家族时间线气泡图、开源 vs 闭源对比 |
+| 5.2 | [`training_data_composition.py`](../../code/ch05_llm_basics/training_data_composition.py) | 示例数据混合、固定预算消融与版本记录 |
+| 5.3 | [`model_families_evolution.py`](../../code/ch05_llm_basics/model_families_evolution.py) | 架构路线、交付方式与选型证据 |
 | 5.4 | [`lora_visualization.py`](../../code/ch05_llm_basics/lora_visualization.py) | LoRA 矩阵分解原理、rank vs 误差、参数量对比 |
-| 5.5 | [`rlhf_pipeline.py`](../../code/ch05_llm_basics/rlhf_pipeline.py) | 对齐前后奖励分布、PPO 训练曲线、RLHF vs DPO |
-| 5.6 | [`benchmark_comparison.py`](../../code/ch05_llm_basics/benchmark_comparison.py) | 主流模型基准对比、Chatbot Arena ELO 排行 |
+| 5.5 | [`rlhf_pipeline.py`](../../code/ch05_llm_basics/rlhf_pipeline.py) | 合成奖励/KL 曲线与 RLHF、DPO 流程边界 |
+| 5.6 | [`benchmark_comparison.py`](../../code/ch05_llm_basics/benchmark_comparison.py) | 合成候选模型的多指标、置信区间与决策权衡 |
 | 5.1-5.5 | [`llm_api_demo.py`](../../code/ch05_llm_basics/llm_api_demo.py) | API 调用、ICL 演示、Prompt 对比（需 API Key） |
 
 ## 扩展内容
@@ -149,14 +149,14 @@
 
 ```
 第4章：Transformer 架构
-    ↓ decoder-only + 因果掩码
+    ↓ Decoder-only + 因果掩码
 预训练（5.1）：在海量文本上预测下一词
     ↓ 数据质量与配比（5.2）+ 计算预算
-基础模型（5.3）：不同训练路线和工程取舍
-    ↓ SFT / LoRA / 任务适配（5.4）
-对齐后的模型
-    ↓ RLHF/DPO（5.5）
-可用的 LLM 助手
+基础模型（5.3）：不同架构、训练路线和交付方式
+    ↓ SFT / 任务微调（5.4，可用全量更新或 LoRA 等 PEFT 实现）
+指令模型
+    ↓ 可选的偏好优化：RLHF / DPO 等（5.5）
+后训练模型
     ↓ 评估（5.6）
 验证效果，指导下一轮训练
 ```

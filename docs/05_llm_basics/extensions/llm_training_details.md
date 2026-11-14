@@ -21,7 +21,7 @@
 
 ## 因果语言建模目标
 
-给定 token 序列 $x_1,\ldots,x_T$，decoder-only 模型最小化：
+给定 token 序列 $x_1,\ldots,x_T$，Decoder-only 模型最小化：
 
 $$
 L=-\sum_{t=1}^{T}\log p_\theta(x_t|x_{<t})

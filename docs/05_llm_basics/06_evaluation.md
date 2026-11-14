@@ -156,7 +156,7 @@ $$
 
 ![Benchmark Comparison](/assets/ch05_benchmark_comparison.png)
 
-*图5.6a：LLM 评估基准对比——MMLU、HumanEval、MT-Bench 等主流基准的覆盖维度与适用场景。*
+*图5.6a：合成评估实验。候选 A/B/C 使用假设分数和置信区间，展示不同指标可能给出不同排序；数值不代表真实模型或公开排行榜。*
 
 **代码文件：** [`code/ch05_llm_basics/benchmark_comparison.py`](../../code/ch05_llm_basics/benchmark_comparison.py)  
 **运行方式：** `python code/ch05_llm_basics/benchmark_comparison.py`

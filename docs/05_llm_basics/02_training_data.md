@@ -58,6 +58,8 @@ SFT：指令 + 参考回答 → 学习任务与输出格式
 
 去重阈值过严可能删除合法的公式、代码模板或固定表达，因此要按数据类型抽样检查。
 
+第 2.8 节中的距离、近邻和聚类可用于发现近似重复、来源群组和分布异常，但它们只提供候选。向量成簇不能证明数据高质量，异常分数也不能替代许可、隐私、评测污染和人工复核。
+
 ### 4. 质量与安全过滤
 
 长度、语言、字符比例和模型评分都可以作为过滤特征，但单一阈值容易误删方言、代码或专业文档。隐私信息、有害内容和凭证泄漏需要单独检测，并保留抽样复核记录。
@@ -119,7 +121,7 @@ SFT：指令 + 参考回答 → 学习任务与输出格式
 
 ![Training Data Composition](/assets/ch05_training_data_composition.png)
 
-*图5.2：示例数据配比与清洗流程。比例用于演示分析方法，不是推荐配方。*
+*图5.2：合成数据治理实验。图中使用假设语料展示 token 配比、固定预算消融和版本记录，不对应任何真实模型的数据配方。*
 
 **代码文件：** [`code/ch05_llm_basics/training_data_composition.py`](../../code/ch05_llm_basics/training_data_composition.py)  
 **运行方式：** `python code/ch05_llm_basics/training_data_composition.py`

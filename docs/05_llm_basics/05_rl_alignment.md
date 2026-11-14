@@ -109,7 +109,7 @@ DPO 流程较短，但不意味着质量一定优于 RLHF。二者都需要独�
 
 ![RLHF Pipeline](/assets/ch05_rlhf_pipeline.png)
 
-*图5.5：SFT、奖励模型、策略优化与 DPO 的数据流。箭头表示训练依赖，不表示质量保证。*
+*图5.5：合成机制实验。奖励与 KL 曲线用于演示需要同时监控的量，流程表比较 RLHF 与 DPO 的训练依赖；数值不代表真实训练结果或方法排名。*
 
 **代码文件：** [`code/ch05_llm_basics/rlhf_pipeline.py`](../../code/ch05_llm_basics/rlhf_pipeline.py)  
 **运行方式：** `python code/ch05_llm_basics/rlhf_pipeline.py`
