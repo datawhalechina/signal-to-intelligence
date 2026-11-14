@@ -4,6 +4,7 @@ const isEdgeOne = process.env.EDGEONE === '1'
 const baseConfig = isEdgeOne ? '/' : '/signal-to-intelligence/'
 const githubRepo = 'https://github.com/datawhalechina/signal-to-intelligence'
 const githubCodeBase = `${githubRepo}/blob/main/code/`
+const githubProjectsBase = `${githubRepo}/blob/main/projects/`
 const notebookMap: Record<string, string> = {
   '01_dsp': 'ch01_dsp_interactive.ipynb',
   '02_optimization': 'ch02_optimization_interactive.ipynb',
@@ -77,6 +78,8 @@ export default defineConfig({
               const href = token.attrGet('href')
               if (href && /^(?:\.\.\/)+code\//.test(href)) {
                 token.attrSet('href', href.replace(/^(?:\.\.\/)+code\//, githubCodeBase))
+              } else if (href && /^(?:\.\.\/)+projects\//.test(href)) {
+                token.attrSet('href', href.replace(/^(?:\.\.\/)+projects\//, githubProjectsBase))
               }
             }
 

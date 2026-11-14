@@ -2,7 +2,7 @@
 
 **阶段：** 第二阶段非视觉信号模板  
 **对应章节：** 1.4 时频分析、3.5 一维信号、7.2 信号—语言对齐  
-**状态：** 离线合成基线与双向检索评价
+**状态：** 离线合成基线、显式公开数据准备与首次真实录音验证
 
 第一次使用先阅读[第 7.2 节的表示对照](../../docs/07_multimodal_llm/02_signal_language_alignment.md#项目实践-用音频检验非视觉对齐链路)，再运行本页基础实验并完成最低任务。之后可选做噪声与频率失配，或直接进入[第 8.6 节的资源取舍实践](../../docs/08_llm_engineering/06_edge_multimodal_deployment.md#最低实践任务)。本页维护运行方式、数据条件和输出；正文负责结果分析与判断练习。
 
@@ -126,6 +126,97 @@ make run-project-audio-compression
 该实验将 124 帧 STFT 分别平均为 124、32、8、1 个时间分箱，查询与固定干净模板使用相同池化。音频输入和候选文本保持不变；默认输出 `outputs/compression_metrics.json`，包含三属性联合准确率、双向检索指标、特征数组与模板库字节数，以及本机预热批次计时和环境信息。
 
 数值对照、计时范围与端侧验收边界统一见[第 8.6 节](../../docs/08_llm_engineering/06_edge_multimodal_deployment.md#音频实践-减少时间分箱会节省什么)。原始 JSON 记录软件环境与计时条件；本机时间值随机器与线程设置变化。
+
+## 从官方固定版本准备四类录音
+
+需要联网；安装好核心依赖后，在仓库根目录显式运行：
+
+```bash
+make prepare-project-audio-data
+```
+
+默认固定上游提交 `33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6`，仅获取元数据、LICENSE 和四类共 160 条 WAV，音频内容约 71 MB。录音放在 `data/external/esc10-four-class/`，该目录已被 Git 忽略。程序通过官方 Git 文件树校验每个文件的 blob 哈希，再执行完整音频与划分校验。
+
+已有文件只有哈希一致才复用；发现内容不同会报错并保留文件。中断后重跑相同命令可复用已校验内容。网络仅由本准备入口使用，默认测试与合成实验不联网。
+
+成功后在 `outputs/` 生成 `esc10_manifest.json` 和 `esc10_preparation.json`，后者保存上游版本及逐文件的 Git blob 校验依据。随后可直接运行：
+
+```bash
+make run-project-audio-real-baseline \
+  ESC_ROOT=data/external/esc10-four-class \
+  ESC_MANIFEST=projects/audio_event_detection/outputs/esc10_manifest.json
+```
+
+如需其他本地位置，使用 `make prepare-project-audio-data ESC_ROOT=/path/to/esc10-four-class`。上游 LICENSE 与逐条署名保留在数据目录；录音不随教程提交或重新许可。
+
+## 本地真实音频清单校验
+
+`esc10.py` 是独立的数据入口，按[真实音频方案](REAL_AUDIO_PLAN.md)筛选 `dog`、`rain`、`clock_tick`、`chainsaw`。它只检查用户提供的本地 ESC-50 目录，保持合成实验的入口独立。目录需包含：
+
+```text
+ESC-50/
+├── meta/esc50.csv
+├── LICENSE
+└── audio/*.wav
+```
+
+将下面的路径与 `COMMIT_ID_40_HEX` 替换为本地目录和该版本的完整上游提交号：
+
+```bash
+python -m projects.audio_event_detection.esc10 \
+  --dataset-root /path/to/ESC-50 \
+  --upstream-revision COMMIT_ID_40_HEX
+```
+
+或运行 `make validate-project-audio-data ESC_ROOT=/path/to/ESC-50 ESC_REVISION=COMMIT_ID_40_HEX`。
+
+默认要求每类每 fold 八条，共 160 条，按 folds 1—3 / 4 / 5 分为训练、验证、测试。校验内容包括类别与数值标签对应、`esc10` 标志、文件名与元数据一致、实际纳入的四类录音来源不跨 fold、音频文件存在及内容不跨 fold 重复。WAV 必须为完整的 44.1 kHz、单声道、五秒 PCM16；当前适配器不重采样。
+
+固定上游版本的完整元数据存在四个跨类别、跨 fold 的同源记录组，其中两组涉及选中的时钟滴答类别，但另一类别为未纳入实验的时钟闹铃。清单的 `full_metadata_source_audit` 保留全表异常；`source_group_scope` 明确硬性来源隔离检查作用于选中子集。若扩展类别，必须重新检查来源分组，不能沿用本次子集结论。
+
+成功后写入 `outputs/esc10_manifest.json`，保存元数据、LICENSE 和每条选中录音的 SHA-256，以及分组、格式和相对路径。上游提交号是用户声明，程序不联网核验其真实性；哈希记录的是当前本地文件。清单不替代原始许可与逐条署名，需保留数据源中的 LICENSE。
+
+使用显式筛选后的元数据与少量录音做检查时，可加 `--allow-incomplete`；它仍要求四类均存在，元数据中列出的选中录音全部可读。若保留完整官方元数据，仍需准备其中全部 160 条选中录音，不会静默略过缺失文件。该模式放宽数量要求，结果标记为 `inspection_only`，不能当作完整验证集或测试集。
+
+冻结第一次完整清单后，复查时指定原清单，并输出到另一文件：
+
+```bash
+python -m projects.audio_event_detection.esc10 \
+  --dataset-root /path/to/ESC-50 \
+  --upstream-revision COMMIT_ID_40_HEX \
+  --expected-manifest projects/audio_event_detection/outputs/esc10_manifest.json \
+  --output projects/audio_event_detection/outputs/esc10_verified.json
+```
+
+文件内容、元数据、许可、划分或声明版本变化都会报错。输出禁止写入原始数据目录，也禁止覆盖待核验的冻结清单。失败时不生成新报告。
+
+## 本地录音的类别原型与检索基线
+
+清单校验完成后运行：
+
+```bash
+python -m projects.audio_event_detection.real_baseline \
+  --dataset-root /path/to/ESC-50 \
+  --manifest projects/audio_event_detection/outputs/esc10_manifest.json
+```
+
+或使用 `make run-project-audio-real-baseline ESC_ROOT=/path/to/ESC-50 ESC_MANIFEST=projects/audio_event_detection/outputs/esc10_manifest.json`。命令会重新校验本地文件与冻结清单；默认只接受完整清单。部分数据仅可显式加 `--allow-inspection` 检查流程，输出保留 `inspection_only` 标记。
+
+预处理使用抗混叠多相重采样，将完整五秒录音从 44.1 kHz 转为 16 kHz。以 25 ms Hann 窗、10 ms 帧移、512 点 FFT 提取功率谱，平均到 32 个等宽频带并取对数。比较全局时间平均与八个相邻时间分箱两种特征；不使用合成事件的模板。
+
+folds 1—3 用于拟合特征均值、标准差与四类原型，fold 4 按宏平均 F1 选择特征配置，并列时优先选全局特征。选定后不重新拟合，只将该配置用于 fold 5。随机类别分数作为独立对照，种子为 42。
+
+输出 `outputs/real_baseline.json`，包含冻结清单哈希、固定文本、各划分文件名、验证集选择依据、标准化参数与原型、测试集原始类别分数、混淆矩阵和错误录音 ID。分类报告准确率与宏平均 F1；检索报告双向 Recall@1/3、MRR、mAP 和显式相关性矩阵。
+
+每类有两条固定文本，得分均来自对应类别原型。Audio→Text 的两个同类文本都是正样本，Text→Audio 的所有同类录音都是正样本；没有自由文本编码器。这里验证的是有监督类别匹配，不能当作零样本或实例描述检索。mAP 使用全部正样本，Recall@K 使用前 K 名至少命中一个正样本的查询命中率，并列分数沿候选原顺序排序。
+
+已完成固定版本四类共 160 条录音的真实运行。验证集选中全局频带特征；32 条测试录音的分类准确率为 23/32，宏平均 F1 为 0.7147，完整指标、失败案例与来源审计见[首次真实结果](REAL_AUDIO_RESULTS.md)。特征数组字节数不等于峰值内存，当前没有端侧硬件验收结果。
+
+结果图可从已有报告生成，不会重新训练或重新评价：
+
+```bash
+python -m projects.audio_event_detection.real_report --output assets/ch07_real_audio_baseline.png
+```
 
 ## IMU 与振动信号怎样迁移
 

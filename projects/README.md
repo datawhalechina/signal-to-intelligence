@@ -93,7 +93,7 @@ projects/
 
 两个项目共享 [`retrieval_metrics.py`](retrieval_metrics.py) 中的多正样本排名评价。图像侧与音频侧使用相同指标，但分别保留空间属性和时间属性，用于区分模态无关的对齐问题与具体信号表示造成的错误。
 
-下一阶段按[真实音频验证方案](audio_event_detection/REAL_AUDIO_PLAN.md)接入 ESC-10 的四类录音：先固定来源分组、文本模板和类别级多正样本评价，再实现信号基线。当前只有方案，尚无真实数据成绩；原有离线合成入口保持可独立运行。
+按[真实音频验证方案](audio_event_detection/REAL_AUDIO_PLAN.md)，已实现显式公开数据准备、清单校验和[信号特征与类别原型基线](audio_event_detection/README.md#本地录音的类别原型与检索基线)，并完成四类共 160 条录音的[首次真实验证](audio_event_detection/REAL_AUDIO_RESULTS.md)。流程包含训练集拟合、验证集选型和测试集多正样本评价；数据准备需显式联网，原有离线合成入口保持可独立运行。后续补充真实录音的时间池化与资源比较。
 
 ### 第三阶段：综合多模态系统与端侧验收
 

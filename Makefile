@@ -8,7 +8,8 @@
         run-project-signal-detection-cnn run-project-vision-detection \
         run-project-spatial-perception run-project-image-text-retrieval \
         run-project-audio-event-detection run-project-audio-robustness \
-        run-project-audio-compression run-all-exp \
+        run-project-audio-compression validate-project-audio-data \
+        run-project-audio-real-baseline prepare-project-audio-data run-all-exp \
         docker-up docker-up-gpu docker-down docker-logs \
         clean clean-cache
 
@@ -42,12 +43,15 @@ help:
 	@echo "  make run-project-audio-event-detection  项目：音频事件表示与文本对齐"
 	@echo "  make run-project-audio-robustness  音频扩展：噪声与频率失配对照"
 	@echo "  make run-project-audio-compression  音频扩展：时间分箱与表示开销"
+	@echo "  make validate-project-audio-data  校验本地 ESC-10（需 ESC_ROOT、ESC_REVISION）"
+	@echo "  make run-project-audio-real-baseline  类别原型基线（需 ESC_ROOT、ESC_MANIFEST）"
 	@echo "  make run-all-exp      运行所有离线实验"
 	@echo ""
-	@echo "代码实验（需要 API Key / GPU / 额外依赖）："
+	@echo "代码实验与数据准备（需要网络 / API Key / GPU / 额外依赖）："
 	@echo "  make run-exp-ch05-api       第5章：LLM API 演示（需要 Ollama 或 API Key）"
 	@echo "  make run-exp-ch07-heavy     第7章：真实 CLIP 对齐演示（需 GPU + openai-clip）"
 	@echo "  make run-project-signal-detection-cnn  项目扩展：轻量 1D CNN（需 torch）"
+	@echo "  make prepare-project-audio-data  联网准备固定版本 ESC-10 四类录音（约71 MB）"
 	@echo ""
 	@echo "测试："
 	@echo "  make test             运行所有测试"
@@ -181,6 +185,23 @@ run-project-audio-robustness:
 run-project-audio-compression:
 	python -m projects.audio_event_detection.compression
 
+validate-project-audio-data:
+	$(if $(strip $(ESC_ROOT)),,$(error Set ESC_ROOT to the local ESC-50 directory))
+	$(if $(strip $(ESC_REVISION)),,$(error Set ESC_REVISION to the full upstream commit ID))
+	python -m projects.audio_event_detection.esc10 \
+		--dataset-root "$(ESC_ROOT)" --upstream-revision "$(ESC_REVISION)"
+
+# 显式联网入口；不包含在 run-all-exp 或默认测试中。
+prepare-project-audio-data:
+	python -u -m projects.audio_event_detection.prepare_data \
+		--dataset-root "$(or $(ESC_ROOT),data/external/esc10-four-class)"
+
+run-project-audio-real-baseline:
+	$(if $(strip $(ESC_ROOT)),,$(error Set ESC_ROOT to the local ESC-50 directory))
+	$(if $(strip $(ESC_MANIFEST)),,$(error Set ESC_MANIFEST to the frozen manifest path))
+	python -m projects.audio_event_detection.real_baseline \
+		--dataset-root "$(ESC_ROOT)" --manifest "$(ESC_MANIFEST)"
+
 # 运行所有离线实验（不需要 API Key，不需要 GPU）
 run-all-exp:
 	@echo "运行所有离线实验..."
@@ -230,7 +251,10 @@ lint-project-image-text-retrieval:
 
 lint-project-audio-event-detection:
 	flake8 projects/retrieval_metrics.py projects/audio_event_detection \
-		tests/test_audio_event_detection_project.py --max-line-length=100
+		tests/test_audio_event_detection_project.py tests/test_esc10_adapter.py \
+		tests/test_real_audio_baseline.py \
+		tests/test_audio_data_preparation.py \
+		--max-line-length=100
 
 format:
 	black code tests

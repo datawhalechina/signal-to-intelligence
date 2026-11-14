@@ -392,6 +392,12 @@ make run-project-audio-compression
 
 `run-project-audio-compression` 比较 STFT 时间分箱，输出 `compression_metrics.json`：记录检索质量、数组字节数和本机预热批次计时。数组存储与算法计时的边界见[第 8.6 节](../08_llm_engineering/06_edge_multimodal_deployment.md#音频实践-减少时间分箱会节省什么)。
 
+本地真实音频的数据检查使用 `make validate-project-audio-data ESC_ROOT=/path/to/ESC-50 ESC_REVISION=COMMIT_ID_40_HEX`，须替换目录与完整提交号。该入口不下载数据，不包含在默认章节实验中；数据格式、冻结清单与部分检查模式见[项目使用说明](../../projects/audio_event_detection/README.md#本地真实音频清单校验)。
+
+尚无本地录音时，可显式运行 `make prepare-project-audio-data` 联网获取官方固定版本的四类子集，约 71 MB；缓存到被 Git 忽略的 `data/external/esc10-four-class/`，生成冻结清单和 Git blob 校验记录。默认测试不会调用这个入口，详见[数据准备说明](../../projects/audio_event_detection/README.md#从官方固定版本准备四类录音)。
+
+清单校验后，可运行 `make run-project-audio-real-baseline ESC_ROOT=/path/to/ESC-50 ESC_MANIFEST=/path/to/esc10_manifest.json`，比较全局与分箱频带特征的类别原型，并输出分类与多正样本检索报告。固定版本四类录音的首次结果已记录，详见[基线说明](../../projects/audio_event_detection/README.md#本地录音的类别原型与检索基线)与[真实结果](../../projects/audio_event_detection/REAL_AUDIO_RESULTS.md)。
+
 #### 重度脚本（`make run-exp-ch07-heavy`，需额外依赖 + 下载模型）
 
 > 该脚本不属于默认实验，会下载 CLIP 权重；实际大小和缓存位置以当前依赖版本为准。

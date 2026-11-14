@@ -94,7 +94,8 @@ CLIP 相似度较高或视觉问答回答正确，说明模型在当前数据与
 1. 图文匹配：[7.1 项目与判断练习](01_vision_language.md#项目实践-先固定图文检索评价契约) → [图文项目](../../projects/image_text_retrieval/README.md)。记录相关性矩阵、双向指标，以及一个形状遗漏或错配案例。
 2. 音频匹配：[7.2 项目与判断练习](02_signal_language_alignment.md#项目实践-用音频检验非视觉对齐链路) → [音频项目](../../projects/audio_event_detection/README.md#运行项目)。记录一个时间信息丢失案例及其指标变化。
 3. 失配检查（可选）：运行[噪声与频率失配实验](../../projects/audio_event_detection/README.md#固定模板在噪声与频率失配下会怎样)，检查条件变化后出现的错误属性。
-4. 资源取舍：进入 [8.6 时间分箱对照](../08_llm_engineering/06_edge_multimodal_deployment.md#音频实践-减少时间分箱会节省什么)，比较质量、数组存储和计时，并列出尚未测量的指标。
+4. 真实录音（可选，需联网准备）：阅读 [7.2 真实验证](02_signal_language_alignment.md#真实录音验证-类别原型能迁移到什么程度)，核对训练、验证和测试的职责，再复现四类公开录音的类别匹配。
+5. 资源取舍：进入 [8.6 时间分箱对照](../08_llm_engineering/06_edge_multimodal_deployment.md#音频实践-减少时间分箱会节省什么)，比较质量、数组存储和计时，并列出尚未测量的指标。
 
 ## 代码实验
 
