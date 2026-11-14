@@ -36,6 +36,11 @@ def evaluate_retrieval(
     ranked = np.argsort(-scores, axis=1, kind="stable")
     ranked_relevance = np.take_along_axis(relevance, ranked, axis=1)
     first_ranks = np.argmax(ranked_relevance, axis=1) + 1
+    cumulative_positives = np.cumsum(ranked_relevance, axis=1)
+    precision_at_rank = cumulative_positives / np.arange(1, scores.shape[1] + 1)
+    average_precision = np.sum(precision_at_rank * ranked_relevance, axis=1) / np.sum(
+        relevance, axis=1
+    )
     metrics = {
         f"recall_at_{k}": float(np.mean(first_ranks <= min(k, scores.shape[1])))
         for k in sorted(set(recall_ks))
@@ -43,6 +48,7 @@ def evaluate_retrieval(
     metrics.update(
         {
             "mrr": float(np.mean(1.0 / first_ranks)),
+            "map": float(np.mean(average_precision)),
             "median_rank": float(np.median(first_ranks)),
             "mean_rank": float(np.mean(first_ranks)),
             "query_count": float(scores.shape[0]),
