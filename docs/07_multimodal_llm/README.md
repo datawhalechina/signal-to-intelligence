@@ -91,6 +91,8 @@ CLIP 相似度较高或视觉问答回答正确，说明模型在当前数据与
 
 本章另有两个离线项目：[图文检索](../../projects/image_text_retrieval/README.md)用于检查空间属性与多描述相关性，[音频事件与语言对齐](../../projects/audio_event_detection/README.md)用于比较波形时间信息、全局幅度谱与 STFT。两者共享双向检索指标。音频是本章重点展开的非视觉模态，IMU 与振动作为迁移示例。
 
+实验按实际执行的操作区分：`clip_similarity.py` 使用模拟随机向量演示相似度计算；两个离线项目使用规则或模板建立属性对应；`clip_alignment_demo.py` 加载预训练 CLIP 做推理。对齐训练的损失与参数更新在正文和扩展阅读中解释，上述实验均不执行对齐训练。
+
 本章复用第 1 章时频实验，并提供 **9 个第 7 章代码脚本**，覆盖 ViT、CLIP、高分辨率处理、多模态应用和案例评测。
 
 | 小节 | 脚本 | 生成图表 | 内容 |
@@ -99,8 +101,8 @@ CLIP 相似度较高或视觉问答回答正确，说明模型在当前数据与
 | 7.2 | [`time_freq_analysis.py`](../../code/ch01_dsp/time_freq_analysis.py) | `ch01_time_frequency.png` | 非视觉信号的时频表示与窗口选择 |
 | 7.3/7.4 | [`explainer_diagrams.py`](../../code/ch07_multimodal_llm/explainer_diagrams.py) | `ch07_architecture_comparison.png`<br>`ch07_fusion_strategies.png`<br>`ch07_dynamic_resolution.png`<br>`ch07_image_tiling.png` | LLaVA vs Qwen2.5-VL 对比、融合策略、动态分辨率、分块示意 |
 | 7.1 | [`vit_patches.py`](../../code/ch07_multimodal_llm/vit_patches.py) | `ch07_vit_patches.png` | ViT 图像分块可视化 |
-| 7.1 | [`clip_similarity.py`](../../code/ch07_multimodal_llm/clip_similarity.py) | `ch07_clip_similarity.png` | CLIP 图像—文本相似度矩阵 |
-| 7.1 | [`clip_alignment_demo.py`](../../code/ch07_multimodal_llm/clip_alignment_demo.py) | `ch07_clip_alignment.png` | CLIP 对齐演示（需 `openai-clip`） |
+| 7.1 | [`clip_similarity.py`](../../code/ch07_multimodal_llm/clip_similarity.py) | `ch07_clip_similarity.png` | 模拟随机向量的余弦相似度计算 |
+| 7.1 | [`clip_alignment_demo.py`](../../code/ch07_multimodal_llm/clip_alignment_demo.py) | `ch07_clip_alignment.png` | 预训练 CLIP 推理与匹配检查（需 `openai-clip`） |
 | 7.3 | [`qwen_vl_analysis.py`](../../code/ch07_multimodal_llm/qwen_vl_analysis.py) | `ch07_qwen_vl_analysis.png` | 图像尺寸与视觉 token 预算 |
 | 7.4 | [`high_resolution_processing.py`](../../code/ch07_multimodal_llm/high_resolution_processing.py) | `ch07_high_resolution_processing.png` | 三种高分辨率方案对比 |
 | 7.5 | [`multimodal_applications.py`](../../code/ch07_multimodal_llm/multimodal_applications.py) | `ch07_multimodal_applications.png` | 应用指标与失败模式 |

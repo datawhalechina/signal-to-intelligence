@@ -382,9 +382,15 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch06_llm_applic
 ```bash
 make run-project-image-text-retrieval
 make run-project-audio-event-detection
+make run-project-audio-robustness
+make run-project-audio-compression
 ```
 
 均只需核心依赖。结果保存在对应项目的 `outputs/`；音频项目还生成时间平移对照图与 `audio/*.wav` 试听文件。完整实验设计与解释见[图文项目](../../projects/image_text_retrieval/README.md)和[音频项目](../../projects/audio_event_detection/README.md)。
+
+`run-project-audio-robustness` 单独运行固定模板的噪声与频率失配对照，输出 `robustness_metrics.json` 和 `audio_robustness.png`；它不改变默认音频实验或下载模型。
+
+`run-project-audio-compression` 比较 STFT 时间分箱，输出 `compression_metrics.json`：记录检索质量、数组字节数和本机预热批次计时。数组存储与算法计时的边界见[第 8.6 节](../08_llm_engineering/06_edge_multimodal_deployment.md#音频实践减少时间分箱会节省什么)。
 
 #### 重度脚本（`make run-exp-ch07-heavy`，需额外依赖 + 下载模型）
 
@@ -405,7 +411,7 @@ pip install openai-clip  # clip_alignment_demo 额外需要
 | 测试类 | 覆盖内容 |
 |-------|---------|
 | `TestVisionTransformer` | 图像分块逻辑、patch embedding |
-| `TestCLIPModel` | 图文对齐、对比学习损失 |
+| `TestSimilarityCalculation` | 余弦分数、温度缩放 logits 与模拟向量可复现性 |
 | `TestHighResolutionProcessing` | 动态分块方法、分辨率自适应 |
 | `TestChapter7Demos` | 第 7 章离线实验入口与结果结构 |
 
