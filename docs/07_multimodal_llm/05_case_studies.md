@@ -111,4 +111,8 @@
 
 ---
 
+**下一章：** [第 8 章：LLM 工程实践与部署](../08_llm_engineering/README.md)
+
+**音频项目实践：** [8.6 表示压缩与资源取舍](../08_llm_engineering/06_edge_multimodal_deployment.md#音频实践-减少时间分箱会节省什么)
+
 **返回：** [第 7 章：多模态 LLM](README.md)

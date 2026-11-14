@@ -390,7 +390,7 @@ make run-project-audio-compression
 
 `run-project-audio-robustness` 单独运行固定模板的噪声与频率失配对照，输出 `robustness_metrics.json` 和 `audio_robustness.png`；它不改变默认音频实验或下载模型。
 
-`run-project-audio-compression` 比较 STFT 时间分箱，输出 `compression_metrics.json`：记录检索质量、数组字节数和本机预热批次计时。数组存储与算法计时的边界见[第 8.6 节](../08_llm_engineering/06_edge_multimodal_deployment.md#音频实践减少时间分箱会节省什么)。
+`run-project-audio-compression` 比较 STFT 时间分箱，输出 `compression_metrics.json`：记录检索质量、数组字节数和本机预热批次计时。数组存储与算法计时的边界见[第 8.6 节](../08_llm_engineering/06_edge_multimodal_deployment.md#音频实践-减少时间分箱会节省什么)。
 
 #### 重度脚本（`make run-exp-ch07-heavy`，需额外依赖 + 下载模型）
 

@@ -7,6 +7,17 @@
   --vp-layout-top-height: 40px;
 }
 
+@media (max-width: 640px) {
+  :root {
+    --vp-layout-top-height: 64px;
+  }
+}
+
+/* 标题跳转须避开公告、站点导航和窄屏页内导航。 */
+.vp-doc :is(h2, h3, h4) {
+  scroll-margin-top: calc(var(--vp-layout-top-height) + var(--vp-nav-height) + 64px);
+}
+
 .announcement-banner {
   background: linear-gradient(90deg, #ffdfae 0%, #ffbd53 100%);
   color: #fff;

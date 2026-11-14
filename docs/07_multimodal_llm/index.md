@@ -83,11 +83,20 @@ CLIP 相似度较高或视觉问答回答正确，说明模型在当前数据与
 1. 先根据章节主图定位观测、表示、编码、对齐和语言接口；
 2. 用 ViT patch 或第 1 章时频实验比较视觉与非视觉信号怎样形成表示单元；
 3. 完成最低实践任务，记录表示数量、保留的信息、对齐目标和计算代价；
-4. 根据实验结果说明输入细节、对齐质量与端侧资源之间的取舍。
+4. 需要综合实践时，进入图文或音频项目，检查错误样本；完成音频项目后，可沿第 8.6 节比较表示质量与资源开销。
 
 ## 最低实践任务
 
-从图像 patch 或一维信号时频窗口中任选一种表示，改变 patch / 窗口大小，比较表示单元数量和信息损失；再为输入定义文本标签或事实描述，并给出信号侧、对齐侧和系统侧各一个指标。完成标准：能说明观测如何变成 token、怎样与语言对齐，以及压缩表示会牺牲什么。
+从图像 patch 或一维信号时频窗口中任选一种表示，改变 patch / 窗口大小，比较表示单元数量和信息损失；再为输入定义文本标签或事实描述，并提出信号侧、对齐侧和系统侧各一个指标。完成标准：说明保留了什么信息、还需什么配对数据才能学习对应关系，以及压缩可能牺牲什么。此任务只要求表示实验与评价设计，不要求训练模型或完成端侧部署。
+
+## 综合实践的阅读顺序
+
+完成上述最低任务后，按需要选择项目；无需一次运行所有扩展：
+
+1. 图文匹配：[7.1 项目与判断练习](01_vision_language.md#项目实践-先固定图文检索评价契约) → [图文项目](../../projects/image_text_retrieval/README.md)。记录相关性矩阵、双向指标，以及一个形状遗漏或错配案例。
+2. 音频匹配：[7.2 项目与判断练习](02_signal_language_alignment.md#项目实践-用音频检验非视觉对齐链路) → [音频项目](../../projects/audio_event_detection/README.md#运行项目)。记录一个时间信息丢失案例及其指标变化。
+3. 失配检查（可选）：运行[噪声与频率失配实验](../../projects/audio_event_detection/README.md#固定模板在噪声与频率失配下会怎样)，检查条件变化后出现的错误属性。
+4. 资源取舍：进入 [8.6 时间分箱对照](../08_llm_engineering/06_edge_multimodal_deployment.md#音频实践-减少时间分箱会节省什么)，比较质量、数组存储和计时，并列出尚未测量的指标。
 
 ## 代码实验
 
@@ -100,7 +109,7 @@ CLIP 相似度较高或视觉问答回答正确，说明模型在当前数据与
 | 小节 | 脚本 | 生成图表 | 内容 |
 |------|------|---------|------|
 | 7.1 | [`architecture_diagrams.py`](../../code/ch07_multimodal_llm/architecture_diagrams.py) | `ch07_vit_cnn_comparison.png`<br>`ch07_temperature_effect.png` | CNN vs ViT 感受野对比、温度参数效果 |
-| 7.2 | [`time_freq_analysis.py`](../../code/ch01_dsp/time_freq_analysis.py) | `ch01_time_frequency.png` | 非视觉信号的时频表示与窗口选择 |
+| 7.2 | [`time_freq_analysis.py`](../../code/ch01_dsp/time_freq_analysis.py) | `ch01_time_freq_music.png`<br>`ch01_time_freq_comparison.png` | 非视觉信号的时频表示与窗口选择 |
 | 7.3/7.4 | [`explainer_diagrams.py`](../../code/ch07_multimodal_llm/explainer_diagrams.py) | `ch07_architecture_comparison.png`<br>`ch07_fusion_strategies.png`<br>`ch07_dynamic_resolution.png`<br>`ch07_image_tiling.png` | LLaVA vs Qwen2.5-VL 对比、融合策略、动态分辨率、分块示意 |
 | 7.1 | [`vit_patches.py`](../../code/ch07_multimodal_llm/vit_patches.py) | `ch07_vit_patches.png` | ViT 图像分块可视化 |
 | 7.1 | [`clip_similarity.py`](../../code/ch07_multimodal_llm/clip_similarity.py) | `ch07_clip_similarity.png` | 模拟随机向量的余弦相似度计算 |
