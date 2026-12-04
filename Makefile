@@ -3,11 +3,13 @@
         lint-project-spatial-perception lint-project-image-text-retrieval \
         lint-project-audio-event-detection format \
         run-jupyter run-exp-ch01 run-exp-ch02 run-exp-ch03 run-exp-ch04 \
-        run-exp-ch05 run-exp-ch05-api run-exp-ch06 \
+        run-exp-ch05 run-exp-ch05-api run-exp-ch06 run-project-prompt-comparison \
         run-exp-ch07 run-exp-ch07-heavy run-exp-ch08 run-project-signal-detection \
         run-project-signal-detection-cnn run-project-vision-detection \
         run-project-spatial-perception run-project-image-text-retrieval \
         run-project-audio-event-detection run-project-audio-robustness \
+        run-project-alignment-training run-project-retrieval-comparison \
+        prepare-project-image-text-data run-project-image-text-real \
         run-project-audio-compression validate-project-audio-data \
         run-project-audio-real-baseline prepare-project-audio-data run-all-exp \
         docker-up docker-up-gpu docker-down docker-logs \
@@ -29,10 +31,10 @@ help:
 	@echo ""
 	@echo "代码实验（离线，无需 API Key / GPU）："
 	@echo "  make run-exp-ch01     第1章：FFT、位置编码（主力 2 个）"
-	@echo "  make run-exp-ch02     第2章：LMS vs Adam、MMSE（主力 2 个）"
+	@echo "  make run-exp-ch02     第2章：训练流程、LMS vs Adam、MMSE（主力 3 个）"
 	@echo "  make run-exp-ch03     第3章：MLP、CNN、RNN（主力 3 个）"
 	@echo "  make run-exp-ch04     第4章：自注意力（主力 1 个）"
-	@echo "  make run-exp-ch05     第5章：全部离线实验（8 个）"
+	@echo "  make run-exp-ch05     第5章：全部离线实验（9 个）"
 	@echo "  make run-exp-ch06     第6章：Prompt、微调、RAG、Agent 与系统选型（5 个）"
 	@echo "  make run-exp-ch07     第7章：ViT、CLIP、高分辨率与评测图（8 个）"
 	@echo "  make run-exp-ch08     第8章：压缩、推理、成本与工程配置模拟（4 个）"
@@ -40,6 +42,8 @@ help:
 	@echo "  make run-project-vision-detection  项目：YOLO/DETR 对比（需 ANNOTATIONS、IMAGES_DIR）"
 	@echo "  make run-project-spatial-perception  项目：位姿、三角化与深度敏感性"
 	@echo "  make run-project-image-text-retrieval  项目：离线图文双向检索评价"
+	@echo "  make prepare-project-image-text-data  校验本地 COCO 描述与图片，冻结清单"
+	@echo "  make run-project-image-text-real  固定 CLIP + COCO 检索（默认仅用模型缓存）"
 	@echo "  make run-project-audio-event-detection  项目：音频事件表示与文本对齐"
 	@echo "  make run-project-audio-robustness  音频扩展：噪声与频率失配对照"
 	@echo "  make run-project-audio-compression  音频扩展：时间分箱与表示开销"
@@ -104,6 +108,7 @@ run-exp-ch01:
 	python code/ch01_dsp/positional_encoding.py
 
 run-exp-ch02:
+	python code/ch02_optimization/linear_logistic_regression.py --workflow
 	python code/ch02_optimization/lms_vs_adam.py
 	python code/ch02_optimization/mmse_vs_nn.py
 
@@ -117,6 +122,7 @@ run-exp-ch04:
 
 # 第5章：全部离线实验（不需要 API Key，不需要 GPU）
 run-exp-ch05:
+	python code/ch05_llm_basics/tiny_attention_lm.py
 	python code/ch05_llm_basics/bpe_tokenization.py
 	python code/ch05_llm_basics/scaling_laws.py
 	python code/ch05_llm_basics/autoregressive_generation.py
@@ -124,6 +130,7 @@ run-exp-ch05:
 	python code/ch05_llm_basics/model_families_evolution.py
 	python code/ch05_llm_basics/lora_visualization.py
 	python code/ch05_llm_basics/rlhf_pipeline.py
+	python code/ch05_llm_basics/grpo_math.py
 	python code/ch05_llm_basics/benchmark_comparison.py
 
 # 第5章：API 演示（需要本地 Ollama 或任一受支持 API Key）
@@ -136,6 +143,12 @@ run-exp-ch06:
 	python code/ch06_llm_applications/rag_demo.py
 	python code/ch06_llm_applications/agent_demo.py
 	python code/ch06_llm_applications/system_design_demo.py
+
+# 第 6 章最低实践：复算保存结果、运行只读流程，不加载模型。
+run-project-prompt-comparison:
+	python -m projects.prompt_comparison.main
+	python -m projects.prompt_comparison.tool_workflow
+	python -m projects.prompt_comparison.plot
 
 run-exp-ch07:
 	python code/ch07_multimodal_llm/vit_patches.py
@@ -175,6 +188,24 @@ run-project-spatial-perception:
 
 run-project-image-text-retrieval:
 	python -m projects.image_text_retrieval.main
+
+prepare-project-image-text-data:
+	@test -n "$(COCO_CAPTIONS)" -a -n "$(COCO_IMAGES)" -a -n "$(COCO_MANIFEST)" || \
+		(echo "Set COCO_CAPTIONS, COCO_IMAGES and COCO_MANIFEST; downloads use the documented explicit CLI."; exit 1)
+	python -m projects.image_text_retrieval.prepare_coco \
+		--annotations "$(COCO_CAPTIONS)" --images-dir "$(COCO_IMAGES)" --manifest "$(COCO_MANIFEST)"
+
+run-project-image-text-real:
+	@test -n "$(COCO_IMAGES)" -a -n "$(COCO_MANIFEST)" -a -n "$(COCO_OUTPUT)" || \
+		(echo "Set COCO_IMAGES, COCO_MANIFEST and a new COCO_OUTPUT directory."; exit 1)
+	python -m projects.image_text_retrieval.real_retrieval \
+		--images-dir "$(COCO_IMAGES)" --manifest "$(COCO_MANIFEST)" --output-dir "$(COCO_OUTPUT)"
+
+run-project-alignment-training:
+	python -m projects.image_text_retrieval.alignment_training
+
+run-project-retrieval-comparison:
+	python -m projects.image_text_retrieval.system_comparison
 
 run-project-audio-event-detection:
 	python -m projects.audio_event_detection.main
@@ -247,6 +278,7 @@ lint-project-spatial-perception:
 
 lint-project-image-text-retrieval:
 	flake8 projects/image_text_retrieval tests/test_image_text_retrieval_project.py \
+		tests/test_coco_retrieval.py \
 		--max-line-length=100
 
 lint-project-audio-event-detection:
