@@ -15,6 +15,7 @@ import operator
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
 import numpy as np
 
 plt.rcParams["font.family"] = "sans-serif"
@@ -36,8 +37,8 @@ KNOWLEDGE_BASE = {
         "不能用固定百分比代替计算。"
     ),
     "scaling": (
-        "Chinchilla 缩放律表明：模型参数量和训练数据量应同步增长，"
-        "最优比例约为 20 tokens/参数。"
+        "Chinchilla 在其模型、数据与预算实验中比较参数和训练量的分配，"
+        "其中约 20 tokens/参数的量级不是跨模型固定规则。"
     ),
 }
 
@@ -45,7 +46,7 @@ TOOLS = {}
 
 
 def search_knowledge(query: str) -> str:
-    """在知识库中搜索相关信息（模拟语义检索）"""
+    """按关键词匹配固定知识表，不运行语义编码器。"""
     query_lower = query.lower()
     for key, value in KNOWLEDGE_BASE.items():
         if key in query_lower:
@@ -231,7 +232,7 @@ def plot_results(result, output_path=OUTPUT_PATH):
 
     fig, ax = plt.subplots(figsize=(8, 5))
     colors = ["#e74c3c", "#f39c12", "#27ae60"]
-    labels = ["80% per step", "90% per step", "95% per step"]
+    labels = ["单步成功率 80%", "单步成功率 90%", "单步成功率 95%"]
 
     for rate, color, label in zip(chart["rates"], colors, labels):
         ax.plot(
@@ -246,12 +247,12 @@ def plot_results(result, output_path=OUTPUT_PATH):
 
     ax.axhline(y=50, color="gray", linestyle="--", linewidth=1, alpha=0.6)
     ax.text(10.1, 50, "50%", va="center", fontsize=9, color="gray")
-    ax.set_xlabel("Number of Steps", fontsize=12)
-    ax.set_ylabel("Overall Success Rate (%)", fontsize=12)
-    ax.set_title("Independent-Step Reliability Illustration", fontsize=13, fontweight="bold")
+    ax.set_xlabel("步骤数", fontsize=12)
+    ax.set_ylabel("整体成功率（%）", fontsize=12)
+    ax.set_title("独立、同成功率且全部步骤成功的可靠性示意", fontsize=13, fontweight="bold")
     ax.set_xticks(chart["steps"])
     ax.set_ylim(0, 105)
-    ax.legend(title="Per-step success rate", fontsize=10)
+    ax.legend(title="单步成功率", fontsize=10)
     ax.grid(axis="y", alpha=0.3)
 
     plt.tight_layout()

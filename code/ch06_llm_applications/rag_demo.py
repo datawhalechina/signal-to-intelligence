@@ -4,14 +4,15 @@
 本实验演示如何构建一个简单的RAG系统，包括：
 1. 构建知识库
 2. 用字符 n-gram 向量建立可离线运行的词法检索基线
-3. 生成增强的回答
-4. 可视化向量检索的语义空间
+3. 组装增强提示（不调用生成模型）
+4. 用手工向量说明余弦排序
 """
 
 from collections import Counter
 from typing import Dict, List
 import numpy as np
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
 import matplotlib.patches as mpatches
 
 plt.rcParams["font.family"] = "sans-serif"
@@ -188,7 +189,7 @@ def visualize_vector_search():
 
     # ── 绘图 ──────────────────────────────────────────────────────────────────
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
-    fig.suptitle("RAG: Illustrative Vector Geometry",
+    fig.suptitle("RAG：手工向量的检索几何示意",
                  fontsize=13, fontweight="bold")
 
     # --- 左图：向量空间 ---
@@ -204,14 +205,12 @@ def visualize_vector_search():
             linewidth=0.8, linestyle="--")
 
     cluster_info = [
-        (docs_refund,   "#e74c3c", "Refund / Payment"),
-        (docs_product,  "#3498db", "Product / Specs"),
-        (docs_shipping, "#27ae60", "Shipping / Logistics"),
+        (docs_refund,   "#e74c3c", "退款／支付"),
+        (docs_product,  "#3498db", "产品／规格"),
+        (docs_shipping, "#27ae60", "配送／物流"),
     ]
 
-    doc_labels = ["Doc A", "Doc B", "Doc C", "Doc D",
-                  "Doc E", "Doc F", "Doc G", "Doc H",
-                  "Doc I", "Doc J", "Doc K"]
+    doc_labels = [f"文档 {letter}" for letter in "ABCDEFGHIJK"]
     label_idx = 0
     for pts, color, _ in cluster_info:
         for i, pt in enumerate(pts):
@@ -222,7 +221,7 @@ def visualize_vector_search():
                        zorder=5, edgecolors="white", linewidths=0.8)
             if is_retrieved:
                 rank = list(top2_idx).index(label_idx)
-                offset = (8, 10) if rank == 0 else (-38, -18)
+                offset = (8, 16) if rank == 0 else (-58, -26)
                 ax.annotate(doc_labels[label_idx], pt,
                             textcoords="offset points", xytext=offset,
                             fontsize=8, color=color, fontweight="bold")
@@ -233,8 +232,8 @@ def visualize_vector_search():
                 arrowprops=dict(arrowstyle="->", color="#e67e22", lw=2.2))
     ax.scatter(*query, color="#e67e22", s=120, zorder=6,
                edgecolors="white", linewidths=1)
-    ax.annotate("Query\n\"refund policy?\"", query,
-                textcoords="offset points", xytext=(8, -18),
+    ax.annotate("查询\n\"refund policy?\"", query,
+                textcoords="offset points", xytext=(18, -32),
                 fontsize=9, color="#e67e22", fontweight="bold")
 
     # 标注 top-2 检索结果的连线
@@ -245,11 +244,11 @@ def visualize_vector_search():
 
     legend_patches = [mpatches.Patch(color=c, label=l)
                       for _, c, l in cluster_info]
-    legend_patches.append(mpatches.Patch(color="#e67e22", label="Query vector"))
+    legend_patches.append(mpatches.Patch(color="#e67e22", label="查询向量"))
     ax.legend(handles=legend_patches, fontsize=8, loc="lower right")
-    ax.set_title("Document Embeddings & Query Vector", fontsize=11)
-    ax.set_xlabel("Embedding Dimension 1", fontsize=10)
-    ax.set_ylabel("Embedding Dimension 2", fontsize=10)
+    ax.set_title("文档向量与查询向量", fontsize=11)
+    ax.set_xlabel("向量维度 1", fontsize=10)
+    ax.set_ylabel("向量维度 2", fontsize=10)
 
     # --- 右图：余弦相似度柱状图 ---
     ax2 = axes[1]
@@ -260,8 +259,8 @@ def visualize_vector_search():
     bars = ax2.barh(doc_labels[::-1], sims[::-1],
                     color=bar_colors[::-1], edgecolor="white", linewidth=0.6)
     ax2.axvline(x=0, color="gray", linewidth=0.8)
-    ax2.set_xlabel("Cosine Similarity to Query", fontsize=10)
-    ax2.set_title("Similarity Scores (Top-2 Retrieved = ★)", fontsize=11)
+    ax2.set_xlabel("与查询的余弦相似度", fontsize=10)
+    ax2.set_title("相似度排序（前两项标为 ★）", fontsize=11)
 
     for i, (bar, sim) in enumerate(zip(bars, sims[::-1])):
         ax2.text(sim + 0.01, bar.get_y() + bar.get_height() / 2,
