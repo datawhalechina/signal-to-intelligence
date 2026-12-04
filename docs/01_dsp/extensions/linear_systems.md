@@ -1,371 +1,128 @@
-# 扩展：线性系统理论
+# 专题：状态递推、稳定性与反馈
 
-**难度：** 高级  
-**前置知识：** 线性代数、微积分、信号处理基础（第1章）
+**从哪里进入：** 读完 [1.3 滤波器与卷积](../03_filters.md)，希望把差分方程写成状态递推，或与 [3.5 RNN](../../03_deep_learning_fast/05_sequence_models_and_1d_signals.md)比较时阅读。
 
----
+本专题沿“当前输入—历史状态—当前输出”分析系统。LTI、冲激响应、卷积和频率响应的主要讲解在 1.3；滤波器参数选择见[窗与滤波器专题](advanced_topics.md)，随机隐状态估计见[随机过程专题](stochastic_processes.md)。
 
-## 为什么需要理解线性系统
+## 用状态保存下一步所需的历史
 
-在信号处理和控制中：
+离散时间线性状态空间模型写为
 
-- **系统稳定性**决定了滤波器是否可用
-- **频率响应**决定了系统对不同频率的处理
-- **状态空间表示**是现代控制理论的基础
-- **RNN 和 LSTM** 可以看作非线性动态系统
+$$
+\begin{aligned}
+s[n+1]&=As[n]+Bu[n],\\
+y[n]&=Cs[n]+Du[n].
+\end{aligned}
+$$
 
----
+状态 $s[n]$ 保存历史，输入 $u[n]$ 驱动状态，$D$ 表示当前输入直接影响输出的通路。零初始状态下，传递函数为
 
-## 线性时不变系统（LTI）
+$$H(z)=C(zI-A)^{-1}B+D.$$
 
-### 定义
+### 差分方程改写时怎样保留输入输出时序
 
-**线性系统**：满足叠加原理
-$$T(a x_1(t) + b x_2(t)) = a T(x_1(t)) + b T(x_2(t))$$
+取 $y[n]=0.5y[n-1]+u[n]$，定义计算当前输出前的状态 $s[n]=y[n-1]$。于是
 
-**时不变系统**：系统特性不随时间变化
-$$y(t - \tau) = T(x(t - \tau))$$
+$$
+\begin{aligned}
+s[n+1]&=0.5s[n]+u[n],\\
+y[n]&=0.5s[n]+u[n].
+\end{aligned}
+$$
 
-### 系统的表示
+这里 $A=0.5,B=1,C=0.5,D=1$。若 $y[-1]=0$、输入为单位冲激，输出依次为 $1,0.5,0.25,\ldots$。保留直接通路后，与原差分方程在同一个时刻产生相同输出。
 
-**差分方程（离散时间）：**
-$$y[n] = \sum_{k=0}^{M} b_k x[n-k] - \sum_{k=1}^{N} a_k y[n-k]$$
+## 区分状态衰减与输入输出稳定性
 
-**微分方程（连续时间）：**
-$$\sum_{k=0}^{N} a_k \frac{d^k y(t)}{dt^k} = \sum_{k=0}^{M} b_k \frac{d^k x(t)}{dt^k}$$
+零输入时，$s[n]=A^ns[0]$。离散时间有限维线性定常系统的零输入状态渐近衰减，当且仅当 $A$ 的所有特征值模小于 1。连续时间模型 $\dot s=As+Bu$ 则检查特征值实部是否小于 0。
 
----
+输入输出的 BIBO 稳定检查冲激响应是否绝对可和。对因果有理离散时间 LTI 系统，它等价于传递函数的所有极点严格位于单位圆内。若状态实现包含不可控或不可观测模态，内部状态稳定性与输入输出稳定性还需分别检查。
 
-## 冲激响应和卷积
+1.3 中的 FIR 在系数有限时冲激响应绝对可和；有反馈的递推结构则要根据具体系数检查极点与数值行为。
 
-### 冲激响应
+## 输入能驱动哪些状态，输出能区分哪些状态
 
-**定义**：系统对单位冲激的响应
-$$h[n] = T(\delta[n])$$
+对 $d$ 维状态，线性定常系统的可控性与可观测性分别用下列矩阵判断：
 
-其中 $\delta[n]$ 是 Kronecker delta 函数。
+$$\mathcal C=[B,AB,\ldots,A^{d-1}B].$$
 
-### 系统的输出
+$$\mathcal O=\begin{bmatrix}C\\CA\\\vdots\\CA^{d-1}\end{bmatrix}.$$
 
-对于 LTI 系统，任意输入的输出可以表示为：
-$$y[n] = \sum_{k=-\infty}^{\infty} x[k] h[n-k] = (x*h)[n]$$
+$\operatorname{rank}(\mathcal C)=d$ 表示可以通过输入在有限步内驱动全部状态方向；$\operatorname{rank}(\mathcal O)=d$ 表示可以从一段输出与已知输入恢复初始状态。比较系统时，应同时写明状态、输入、输出与矩阵维度。
 
-**直观理解**：输出是输入与冲激响应的卷积。
+## 用误差反馈改变后续输入
 
-### 因果性
-
-**因果系统**：输出只依赖于当前和过去的输入
-$$h[n] = 0, \quad n < 0$$
-
----
-
-## 频率响应
-
-### 频率响应函数
-
-**定义**：系统对复指数输入 $e^{j\omega n}$ 的响应
-$$H(e^{j\omega}) = \sum_{n=-\infty}^{\infty} h[n] e^{-j\omega n}$$
-
-**性质：**
-- 幅度响应：$|H(e^{j\omega})|$
-- 相位响应：$\angle H(e^{j\omega})$
-
-### 频率响应与冲激响应的关系
-
-$$H(e^{j\omega}) = \text{DTFT}(h[n])$$
-
-**应用**：通过频率响应设计滤波器。
-
----
-
-## 系统稳定性
-
-### BIBO 稳定性
-
-**定义**：任意一致有界输入都产生一致有界输出
-$$\sup_n|x[n]|<\infty\Rightarrow\sup_n|y[n]|<\infty$$
-
-### 稳定性条件
-
-**充要条件**：冲激响应绝对可和
-$$\sum_{n=-\infty}^{\infty} |h[n]| < \infty$$
-
-### 极点和零点
-
-**传递函数：**
-$$H(z) = \frac{B(z)}{A(z)} = \frac{\sum_{k=0}^{M} b_k z^{-k}}{1 + \sum_{k=1}^{N} a_k z^{-k}}$$
-
-**稳定性条件**：对因果有理离散时间 LTI 系统，BIBO 稳定等价于所有极点严格位于单位圆内
-$$|p_i| < 1$$
-
----
-
-## 状态空间表示
-
-### 状态空间模型
-
-**离散时间：**
-$$\mathbf{x}[n+1] = \mathbf{A}\mathbf{x}[n] + \mathbf{B}\mathbf{u}[n]$$
-$$\mathbf{y}[n] = \mathbf{C}\mathbf{x}[n] + \mathbf{D}\mathbf{u}[n]$$
-
-**连续时间：**
-$$\dot{\mathbf{x}}(t) = \mathbf{A}\mathbf{x}(t) + \mathbf{B}\mathbf{u}(t)$$
-$$\mathbf{y}(t) = \mathbf{C}\mathbf{x}(t) + \mathbf{D}\mathbf{u}(t)$$
-
-其中：
-- $\mathbf{x}$：状态向量
-- $\mathbf{u}$：输入向量
-- $\mathbf{y}$：输出向量
-- $\mathbf{A}, \mathbf{B}, \mathbf{C}, \mathbf{D}$：系统矩阵
-
-### 从差分方程到状态空间
-
-**例子**：$y[n] = 0.5 y[n-1] + x[n]$
-
-**状态空间表示：**
-$$\mathbf{x}[n+1] = \begin{bmatrix} 0.5 \end{bmatrix} \mathbf{x}[n] + \begin{bmatrix} 1 \end{bmatrix} u[n]$$
-$$y[n] = \begin{bmatrix} 1 \end{bmatrix} \mathbf{x}[n]$$
-
-### 传递函数与状态空间的关系
-
-$$H(z) = \mathbf{C}(z\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + \mathbf{D}$$
-
----
-
-## 系统的可控性和可观测性
-
-### 可控性
-
-**定义**：能否通过输入将系统从任意初始状态转移到任意目标状态。
-
-**可控性矩阵：**
-$$\mathcal{C} = [\mathbf{B}, \mathbf{A}\mathbf{B}, \mathbf{A}^2\mathbf{B}, \ldots, \mathbf{A}^{n-1}\mathbf{B}]$$
-
-**条件**：$\text{rank}(\mathcal{C}) = n$（状态维数）
-
-### 可观测性
-
-**定义**：能否从输出推断出系统的初始状态。
-
-**可观测性矩阵：**
-$$\mathcal{O} = \begin{bmatrix} \mathbf{C} \\ \mathbf{C}\mathbf{A} \\ \mathbf{C}\mathbf{A}^2 \\ \vdots \\ \mathbf{C}\mathbf{A}^{n-1} \end{bmatrix}$$
-
-**条件**：$\text{rank}(\mathcal{O}) = n$
-
----
-
-## 系统的特征值和稳定性
-
-### 特征值与稳定性
-
-**离散时间系统稳定**当且仅当：
-$$|\lambda_i| < 1, \quad \forall i$$
-
-其中 $\lambda_i$ 是 $\mathbf{A}$ 的特征值。
-
-**连续时间系统稳定**当且仅当：
-$$\text{Re}(\lambda_i) < 0, \quad \forall i$$
-
-### 特征值与系统响应
-
-**特征值决定了系统的动态特性：**
-- 实特征值：指数衰减或增长
-- 复特征值对：振荡衰减或增长
-
----
-
-## 从线性系统到反馈控制
-
-线性系统理论不仅用于分析信号和滤波器，也可以作为理解反馈控制的入口。本节只保留和后续 LLM 系统设计有关的直觉，不展开完整控制论课程。控制系统关心的不只是“输入经过系统后输出什么”，还关心“能否根据输出误差调整输入，让系统接近目标状态”。
-
-### 开环与闭环
-
-**开环系统**只按预设输入运行，不根据输出结果修正行为：
+开环按预设输入运行；闭环把当前输出与目标比较，再调整输入：
 
 ```text
-目标 → 控制器 → 系统 → 输出
+目标 r → 误差 e → 控制器 → 系统 → 输出 y
+          ↑                         │
+          └──────── 反馈 ────────────┘
 ```
 
-**闭环系统**会把输出反馈回来，与目标比较后继续调整：
+比例控制使用 $e[n]=r[n]-y[n]$、$u[n]=k_pe[n]$。增益改变响应速度，也可能引入振荡；分析时还要计入采样、计算延迟与测量噪声。
 
-```text
-目标 → 控制器 → 系统 → 输出
- ↑                    ↓
- └────── 误差反馈 ←────┘
-```
+若系统含当前输入的直接通路，不能先假设已知当前 $y[n]$ 再顺序计算 $u[n]$。对上述标量模型，当 $1+k_pD\ne0$ 时，同时代入反馈关系可得
 
-闭环控制的核心是误差：
+$$u[n]=\frac{k_p(r[n]-Cs[n])}{1+k_pD}.$$
 
-$$e[n] = r[n] - y[n]$$
+这是同一时刻的代数关系。若控制器实际读取上一时刻输出，则应写成 $u[n]=k_p(r[n]-y[n-1])$，并按含该延迟的闭环模型分析，不能悄悄混用两种时序。
 
-其中 $r[n]$ 是目标，$y[n]$ 是输出，$e[n]$ 是当前偏差。控制器根据误差产生控制输入：
+第 6 章 Agent 同样会根据工具返回调整后续动作。可以比较目标、观测和行动的反馈关系；其离散工具行为和不确定环境，需要单独设置超时、错误检查与停止条件，线性稳定性结论仍按上述模型条件使用。
 
-$$u[n] = K(e[n])$$
+## 与 RNN 对照状态更新和梯度传播
 
-最简单的比例控制可以写成：
+RNN 的隐状态更新为
 
-$$u[n] = k_p e[n]$$
+$$h[n]=\sigma(W_hh[n-1]+W_xx[n]+b).$$
 
-比例增益 $k_p$ 太小，系统响应慢；太大，系统可能振荡甚至不稳定。这就是为什么稳定性分析是控制系统的核心。
+它与状态空间模型都保存历史，但采用可学习参数和非线性更新。训练时，反向传播需要连乘各时间步的 Jacobian；比较其奇异值与激活函数导数，可以分析梯度衰减或放大。
 
-### 反馈的价值和代价
+LSTM 的门逐元素调节旧状态与新候选状态的贡献，它们不等同于线性系统中由秩条件定义的可控性和可观测性。具体门控与序列实验见 3.5。
 
-反馈的价值：
+## 实践：核对冲激响应、状态与输出的时间索引
 
-- 能修正扰动和模型误差
-- 能适应环境变化
-- 能把目标、观测和行动连接成闭环
-
-反馈的代价：
-
-- 会引入延迟
-- 可能放大噪声
-- 控制增益不合适时会造成震荡
-- 若要根据有限观测稳定地修正内部状态，需要分析可观测信息、闭环稳定性和失败回退；具体条件取决于系统模型
-
-### 与 Agent 的连接
-
-第 6 章 Agent 的 ReAct 模式可以看作一种离散反馈闭环：
-
-```text
-Observe → Reason → Act → Observe → ...
-```
-
-它和传统控制系统不是同一个数学对象，但共享同一个工程思想：系统不能只生成一次动作，还要根据反馈修正后续行动。区别在于，Agent 的反馈来自工具调用、外部 API 或用户环境，噪声更大，延迟更高，错误也更难形式化建模。
-
-因此，反馈控制在本教程中的作用不是替代 LLM 应用设计，而是提供一个辅助判断框架：只要系统会根据外部反馈持续调整行为，就需要考虑稳定性、延迟、噪声、可观测性和失败回退。
-
----
-
-## 滤波器设计
-
-### IIR 滤波器
-
-**无限脉冲响应**：冲激响应无限长
-
-**优势：**
-- 用较少的系数实现陡峭的频率响应
-- 计算量小
-
-**劣势：**
-- 可能不稳定
-- 相位响应非线性
-
-### FIR 滤波器
-
-**有限脉冲响应**：冲激响应有限长
-
-**优势：**
-- 系数有限时冲激响应绝对可和，因此满足 BIBO 稳定
-- 可以设计线性相位
-
-**劣势：**
-- 需要更多系数
-- 计算量大
-
-### 滤波器设计方法
-
-1. **模拟滤波器设计**（Butterworth、Chebyshev）
-2. **双线性变换**：将模拟滤波器转换为数字滤波器
-3. **窗函数法**：设计 FIR 滤波器
-4. **等波纹 FIR 设计**：Remez 算法在给定频带与权重设置下求解 minimax 近似
-
----
-
-## 系统识别
-
-### 参数估计
-
-**问题**：给定输入输出数据，估计系统参数。
-
-**最小二乘法：**
-$$\hat{\boldsymbol{\theta}} = \arg\min_{\boldsymbol{\theta}} \sum_{n=1}^{N} (y[n] - \hat{y}[n|\boldsymbol{\theta}])^2$$
-
-### 递归最小二乘（RLS）
-
-**优势：**
-- 在线学习
-- 适应时变系统
-
-**算法：**
-$$\hat{\boldsymbol{\theta}}[n] = \hat{\boldsymbol{\theta}}[n-1] + \mathbf{K}[n] (y[n] - \hat{y}[n])$$
-
-其中 $\mathbf{K}[n]$ 是由当前协方差或信息矩阵计算的 RLS 增益向量；其递推形式与 Kalman 滤波有联系，但这里不直接把它当作状态估计中的 Kalman 增益。
-
----
-
-## 与深度学习的连接
-
-### RNN 作为动态系统
-
-**RNN 的隐状态更新：**
-$$\mathbf{h}[n] = \sigma(\mathbf{W}_h \mathbf{h}[n-1] + \mathbf{W}_x \mathbf{x}[n])$$
-
-**类似于非线性状态空间模型：**
-$$\mathbf{x}[n+1] = f(\mathbf{A}\mathbf{x}[n] + \mathbf{B}\mathbf{u}[n])$$
-
-### LSTM 和门控机制
-
-遗忘门和输入门逐元素调节旧状态与新候选状态对记忆的贡献，输出门调节当前记忆暴露给隐状态的比例。这些门是数据依赖的更新系数；它们不等同于线性系统中由秩条件定义的可控性和可观测性。
-
-### 梯度消失问题
-
-**机制：** 反向传播需要连乘各时间步的 Jacobian。权重矩阵、激活函数导数和当前状态共同决定其奇异值；连乘长期小于 1 的方向会造成梯度消失，长期大于 1 的方向会造成梯度爆炸。
-
-**常见缓解方法**：
-- 门控更新和近似恒等的状态通路，减少长期 Jacobian 连乘的衰减
-- 合适初始化、归一化和梯度裁剪
-- 残差连接，为深层或跨步信息提供更短的传播路径
-
----
-
-## 实践建议
-
-### 系统分析步骤
-
-1. **获取系统模型**：差分方程或状态空间
-2. **计算冲激响应**：理解系统的时域特性
-3. **计算频率响应**：理解系统的频域特性
-4. **检查稳定性**：极点位置或特征值
-5. **设计控制器**（如需要），并检查反馈是否稳定
-
-### Python 实现
+下面是可直接运行的 NumPy 例子，比较原差分方程与改写后的状态模型：
 
 ```python
 import numpy as np
-from scipy import signal
 
-# 定义系统：H(z) = 1 / (1 - 0.5*z^-1)
-b = [1]
-a = [1, -0.5]
+def compare_recursions(inputs, coefficient=0.5, initial_output=0.0):
+    previous_y = state = float(initial_output)  # y[-1]，不是 y[0]。
+    direct, state_output, before, delayed = [], [], [], []
+    for current_u in inputs:
+        before.append(state)
+        direct_y = coefficient * previous_y + current_u
+        state_y = coefficient * state + current_u
+        delayed.append(state)  # 错写成 y[n]=s[n] 会延迟一拍。
+        direct.append(direct_y)
+        state_output.append(state_y)
+        previous_y = direct_y
+        state = coefficient * state + current_u
+    return {"direct": np.array(direct), "state": np.array(state_output),
+            "before": np.array(before), "delayed": np.array(delayed)}
 
-# 计算冲激响应
-h = signal.impulse((b, a, 1))[1]
+u = np.zeros(8)
+u[0] = 1
+records = {a: compare_recursions(u, a) for a in (0.5, 0.9, 1.1)}
+for coefficient, record in records.items():
+    assert np.allclose(record["direct"], record["state"])
+    assert np.allclose(record["delayed"][1:], record["direct"][:-1])
+    print(coefficient, record["state"])
 
-# 计算频率响应
-w, H = signal.freqz(b, a)
+def same_time_control(state, target, gain):
+    if np.isclose(1 + gain, 0):
+        raise ValueError("singular same-time feedback")
+    return gain * (target - 0.5 * state) / (1 + gain)
 
-# 检查稳定性
-poles = np.roots(a)
-print(f"极点：{poles}")
-print(f"稳定：{np.all(np.abs(poles) < 1)}")
+control_u = same_time_control(state=0, target=1, gain=1)
+control_y = control_u  # C*s + D*u，此处 s=0、D=1。
+assert np.isclose(control_u, 1 * (1 - control_y))
+print("同一时刻闭环输入与输出", control_u, control_y)
 ```
 
----
+系数 0.5、0.9 的冲激输出分别衰减，1.1 则增长；错误地把状态直接当当前输出时，第一项从 1 变为 0，后续整体延迟一拍。同一时刻反馈算例的输入与输出均为 0.5。
 
-## 关键要点
+最低实践：将初始输出改为 2，并换成含多个非零值的输入，核对两种递推。保存系数、更新前状态、当前输出与极点，区分“内部状态怎样保存历史”和“输出在什么时候产生”。RNN 的隐状态没有天然的 $y[n-1]$ 含义，需要按其实际更新与输出映射检查。
 
-1. **LTI 系统可以用冲激响应或频率响应完全描述**
-2. **稳定性由极点位置决定**
-3. **状态空间表示是现代控制理论的基础**
-4. **可控性和可观测性决定了系统的可设计性**
-5. **反馈控制把目标、观测和行动连接成闭环，但必须考虑稳定性、延迟和噪声**
-6. **RNN 可以看作非线性动态系统**
-
----
-
-## 进一步阅读
-
-- Oppenheim & Schafer, "Discrete-Time Signal Processing"
-- Kailath, "Linear Systems"
-- Ljung, "System Identification: Theory for the User"
+**返回：** [第 1 章](../README.md) · **继续：** [随机状态估计](stochastic_processes.md)或 [RNN 与序列模型](../../03_deep_learning_fast/05_sequence_models_and_1d_signals.md)

@@ -2,9 +2,8 @@
 Feature Extraction Comparison
 Chapter 1: Digital Signal Processing
 
-Compares traditional handcrafted features (PCA components)
-with learned features (simulated CNN filters), illustrating
-the shift from manual design to automatic learning.
+Compares PCA components estimated from synthetic image patches
+with formula-generated Gabor filters. This script does not train a CNN.
 """
 
 import numpy as np
@@ -45,7 +44,7 @@ eigenvalues = eigenvalues[idx]
 eigenvectors = eigenvectors[:, idx]
 pca_components = eigenvectors[:, :8].T.reshape(8, PATCH_SIZE, PATCH_SIZE)
 
-# ============ Simulated CNN filters ============
+# ============ Formula-generated Gabor filters ============
 def gabor_filter(size, freq, angle, sigma=2.5):
     x = np.linspace(-size // 2, size // 2, size)
     y = np.linspace(-size // 2, size // 2, size)
@@ -77,7 +76,7 @@ for i in range(8):
     var_pct = eigenvalues[i] / eigenvalues.sum() * 100
     ax.set_xlabel(f'{var_pct:.1f}%', fontsize=7)
 
-# Row 1: CNN filters
+# Row 1: Gabor filters
 for i in range(8):
     ax = axes[1, i]
     f = cnn_filters[i]
@@ -85,7 +84,7 @@ for i in range(8):
     ax.imshow(f, cmap='RdBu_r', vmin=-vmax, vmax=vmax)
     ax.axis('off')
     if i == 0:
-        ax.set_title('CNN filter\n(Gabor-like)', fontsize=8, loc='left', pad=2)
+        ax.set_title('Gabor filter\n(formula)', fontsize=8, loc='left', pad=2)
     ax.set_xlabel(f'{int(np.degrees(angles[i]))}°', fontsize=7)
 
 # Row 2: Variance explained by PCA
@@ -108,16 +107,16 @@ for i in range(1, 8):
     axes[2, i].remove()
 
 # Row labels
-fig.text(0.01, 0.82, 'Handcrafted\n(PCA)', va='center', ha='left',
+fig.text(0.01, 0.82, 'From data\n(PCA)', va='center', ha='left',
          fontsize=9, fontweight='bold', color='steelblue',
          bbox=dict(boxstyle='round', facecolor='lightblue', alpha=0.4))
-fig.text(0.01, 0.60, 'Auto-learned\n(CNN)', va='center', ha='left',
+fig.text(0.01, 0.60, 'Formula\n(Gabor)', va='center', ha='left',
          fontsize=9, fontweight='bold', color='tomato',
          bbox=dict(boxstyle='round', facecolor='mistyrose', alpha=0.4))
 
 plt.suptitle(
-    'Traditional Feature Extraction vs Learned Features\n'
-    'PCA finds principal directions; CNN learns task-specific filters automatically',
+    'PCA Components and Formula-Generated Gabor Filters\n'
+    'PCA directions come from synthetic patches; Gabor filters use prescribed angles and frequency',
     fontsize=12, fontweight='bold'
 )
 plt.tight_layout(rect=[0.06, 0, 1, 0.95])
