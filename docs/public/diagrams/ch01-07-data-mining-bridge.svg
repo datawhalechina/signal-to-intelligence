@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 690" role="img" aria-labelledby="title desc">
   <title id="title">从信号特征到数据结构发现、学习表示和跨模态验收</title>
-  <desc id="desc">第1章形成固定信号表示，第2章用尺度、距离、聚类和异常分数发现结构，第3章学习任务相关表示，第5章用于数据治理，第6章用于查询检索，第7章用于跨模态对齐。底部强调成簇需要稳定性、外部证据和下游任务共同验收。</desc>
+  <desc id="desc">第1章介绍信号变换、参数与子空间估计，第2章用尺度、距离、聚类和异常分数发现结构，第3章联合学习任务相关表示，第5章用于数据治理，第6章用于查询检索，第7章用于跨模态对齐。底部强调成簇需要稳定性、外部证据和下游任务共同验收。</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #172033; }
     .title { font-size: 28px; font-weight: 700; }
@@ -14,7 +14,7 @@
   </style>
 
   <rect width="1440" height="690" rx="24" fill="#f8fafc"/>
-  <text x="55" y="58" class="title">数据结构主线：表示决定距离，距离影响发现，任务负责验收</text>
+  <text x="55" y="58" class="title">从信号特征计算距离，再检查聚类、检索与跨模态匹配</text>
 
   <text x="70" y="118" class="chapter">第 1 章</text>
   <text x="300" y="118" class="chapter">第 2 章</text>
@@ -61,16 +61,16 @@
   <polygon points="1190,217 1175,208 1175,226" fill="#64748b"/>
 
   <rect x="110" y="365" width="1220" height="185" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-  <text x="150" y="408" class="check">同一个簇或异常分数，必须经过三层验收</text>
+  <text x="150" y="408" class="check">用稳定性、外部记录和任务指标检查分组与异常分数</text>
   <rect x="150" y="442" width="315" height="72" rx="14" fill="#eff6ff"/>
-  <text x="180" y="476" class="node">稳定性</text>
-  <text x="265" y="476" class="detail">种子、样本、参数是否敏感</text>
+  <text x="175" y="468" class="node">稳定性</text>
+  <text x="175" y="497" class="detail">更换种子、样本或参数，比较分组</text>
   <rect x="562" y="442" width="315" height="72" rx="14" fill="#f0fdf4"/>
-  <text x="592" y="476" class="node">外部证据</text>
-  <text x="697" y="476" class="detail">标签、事件、人工复核</text>
+  <text x="587" y="468" class="node">外部证据</text>
+  <text x="587" y="497" class="detail">核对设备标签、事件与人工记录</text>
   <rect x="974" y="442" width="315" height="72" rx="14" fill="#fff7ed"/>
-  <text x="1004" y="476" class="node">下游任务</text>
-  <text x="1109" y="476" class="detail">检索、诊断、告警是否改善</text>
+  <text x="999" y="468" class="node">下游任务</text>
+  <text x="999" y="497" class="detail">比较检索排名、诊断与告警结果</text>
 
   <path d="M375 290C375 338 720 322 720 432" class="feedback"/>
   <polygon points="720,432 711,417 729,417" fill="#0f766e"/>
@@ -79,5 +79,5 @@
   <polygon points="1180,432 1171,417 1189,417" fill="#0f766e"/>
 
   <rect x="110" y="590" width="1220" height="58" rx="15" fill="#ffedd5"/>
-  <text x="150" y="626" class="boundary">边界：降维图分开、样本成簇或向量相近，都不自动证明类别真实、检索相关或跨模态语义已经对齐。</text>
+  <text x="150" y="626" class="boundary">阅读顺序：上排沿箭头查看各章复用的表示与距离计算，下排查看这些结果分别怎样验证。</text>
 </svg>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 860" role="img" aria-labelledby="title desc">
+<title id="title">从误差反馈到示范、偏好与奖励驱动的参数更新</title>
+<desc id="desc">三行分别展示示范监督、偏好对和采样奖励怎样构成训练信号。下方以 LMS 的残差和梯度更新作思想对照，说明反馈角色可迁移，数学量不等同。图不表示三种方法必须依次执行。</desc>
+<style>text{font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}.title{font-size:27px;font-weight:700}.row{font-size:21px;font-weight:700}.body{font-size:20px;font-weight:600}.note{font-size:17px;fill:#475569}.edge{font-size:16px;text-anchor:middle;fill:#475569}.flow{fill:none;stroke:#475569;stroke-width:2.5}.head{fill:#475569}</style>
+<rect width="1120" height="860" rx="20" fill="#f8fafc"/>
+<text x="40" y="48" class="title">先说明反馈来自哪里，再说明参数怎样更新</text>
+<text x="40" y="85" class="note">按行阅读：监督证据 → 构造训练信号 → 更新与检查；三条路径不是固定先后阶段。</text>
+<text x="40" y="132" class="row">示范监督：已知希望生成什么</text>
+<rect x="40" y="150" width="280" height="126" rx="12" fill="#dbeafe"/>
+<text x="56" y="184" class="body">指令与示范回答</text>
+<text x="56" y="216" class="note">保留回答 token 的监督位置</text>
+<text x="56" y="248" class="note">数据提供逐位置目标</text>
+<rect x="420" y="150" width="280" height="126" rx="12" fill="#dbeafe"/>
+<text x="436" y="184" class="body">计算预测损失</text>
+<text x="436" y="216" class="note">回答 token 的交叉熵</text>
+<text x="436" y="248" class="note">误差经反向传播形成梯度</text>
+<rect x="800" y="150" width="280" height="126" rx="12" fill="#dbeafe"/>
+<text x="816" y="184" class="body">更新选定参数</text>
+<text x="816" y="216" class="note">全量权重或 LoRA 参数</text>
+<text x="816" y="248" class="note">独立任务检查输出变化</text>
+<path d="M320 215H410" class="flow"/><polygon points="410,215 400,209 400,221" class="head"/><text x="368" y="200" class="edge">对照目标</text>
+<path d="M700 215H790" class="flow"/><polygon points="790,215 780,209 780,221" class="head"/><text x="748" y="200" class="edge">优化损失</text>
+<text x="40" y="332" class="row">偏好对：已知两个回答怎样排序</text>
+<rect x="40" y="350" width="280" height="126" rx="12" fill="#ede9fe"/>
+<text x="56" y="384" class="body">同一提示的偏好对</text>
+<text x="56" y="416" class="note">chosen 与 rejected 回答</text>
+<text x="56" y="448" class="note">排序不等于逐 token 答案</text>
+<rect x="420" y="350" width="280" height="126" rx="12" fill="#ede9fe"/>
+<text x="436" y="384" class="body">直接构造偏好目标</text>
+<text x="436" y="416" class="note">DPO：相对参考模型的概率比</text>
+<text x="436" y="448" class="note">不另运行在线奖励采样循环</text>
+<rect x="800" y="350" width="280" height="126" rx="12" fill="#ede9fe"/>
+<text x="816" y="384" class="body">更新策略参数</text>
+<text x="816" y="416" class="note">检查独立偏好与任务结果</text>
+<text x="816" y="448" class="note">同时保留原有任务的回归</text>
+<path d="M320 415H410" class="flow"/><polygon points="410,415 400,409 400,421" class="head"/><text x="368" y="400" class="edge">比较概率</text>
+<path d="M700 415H790" class="flow"/><polygon points="790,415 780,409 780,421" class="head"/><text x="748" y="400" class="edge">优化目标</text>
+<text x="40" y="532" class="row">奖励反馈：先生成候选，再评分</text>
+<rect x="40" y="550" width="280" height="126" rx="12" fill="#dcfce7"/>
+<text x="56" y="584" class="body">旧策略采样与评分</text>
+<text x="56" y="616" class="note">同一问题生成多个回答</text>
+<text x="56" y="648" class="note">奖励来自程序或奖励模型</text>
+<rect x="420" y="550" width="280" height="126" rx="12" fill="#dcfce7"/>
+<text x="436" y="584" class="body">组内比较与代理目标</text>
+<text x="436" y="616" class="note">GRPO：相对优势、概率比</text>
+<text x="436" y="648" class="note">裁剪项与参考 KL 分开记录</text>
+<rect x="800" y="550" width="280" height="126" rx="12" fill="#dcfce7"/>
+<text x="816" y="584" class="body">更新当前策略</text>
+<text x="816" y="616" class="note">训练后重新采样并独立评价</text>
+<text x="816" y="648" class="note">旧策略与参考策略用途不同</text>
+<path d="M320 615H410" class="flow"/><polygon points="410,615 400,609 400,621" class="head"/><text x="368" y="600" class="edge">构造反馈</text>
+<path d="M700 615H790" class="flow"/><polygon points="790,615 780,609 780,621" class="head"/><text x="748" y="600" class="edge">优化目标</text>
+<rect x="40" y="725" width="1040" height="100" rx="12" fill="#fff7ed"/>
+<text x="60" y="758" class="body">思想迁移：LMS 用期望输出与滤波输出的残差构造更新；策略学习先定义回答或行动的反馈。</text>
+<text x="60" y="790" class="note">残差、偏好排序和奖励不是同一数学量。训练目标、数据来源与独立评价随任务分别确定。</text>
+</svg>

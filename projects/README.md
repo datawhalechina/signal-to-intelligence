@@ -52,7 +52,18 @@ projects/<project-name>/
 
 ## 项目路线图
 
-项目按模态和系统复杂度分阶段建设：
+当前已有六个项目目录。下面先列完成状态，再说明后续路线；“入口已实现”与“真实权重已实测”分别记录。
+
+| 项目 | 已完成的实验 | 真实数据与后续任务 |
+|---|---|---|
+| [提示、低秩更新与只读工具流程](prompt_comparison/README.md) | BGL 提示对照、真实 q/v LoRA 更新与独立重载、串行 CPU 测量，以及合成工具执行检查 | 提示测试 13/16→11/16；LoRA 测试 13/16→12/16，更新与重载通过但任务收益未通过；96 次预热后调用保留原输出。schema 强约束与真实模型工具选择未执行 |
+| [信号检测](signal_detection/README.md) | 传统检测、时频检测、失配与轻量 CNN 对照 | 合成数据；真实传感器数据未建立 |
+| [视觉检测](vision_detection_comparison/README.md) | YOLO/DETR 统一评价与错误分析 | 已有真实权重 smoke test 和固定 50 张 COCO 图片结果 |
+| [空间感知](spatial_perception/README.md) | 位姿、三角化、深度敏感性、多视图 BA | 合成相机与三维点；真实图像管线待建设 |
+| [图文检索](image_text_retrieval/README.md) | 配对、投影训练、资源与输入预算；复用数据做描述生成 | 真实 CLIP 四组输入预算已测，联合报告50／26／10／50编码位置、质量、CPU耗时与RSS；未据此选择部署配置。BLIP 10图／20条生成，前 3 图经助手检查，独立人工事实复核待做；投影训练未显示测试检索收益 |
+| [音频事件](audio_event_detection/README.md) | 合成事件、时频匹配、失配与压缩对照 | 已有 ESC-10 四类原型基线与冻结 CLAP 的同批 32 条测试对照；不作为开放词汇泛化成绩 |
+
+`signal_pattern_mining/` 与 `multimodal_system/` 是候选或规划目录，目前没有独立项目实现。项目按模态和系统复杂度继续深化：
 
 ### 第一阶段：检测与识别基线
 
@@ -89,11 +100,11 @@ projects/
 
 `audio_event_detection/` 已完成第一版离线基线。它是第一个非视觉信号与文本匹配项目：使用可控的稳态音、扫频和脉冲事件，比较能量位置、整段幅度谱模板匹配和 STFT 模板匹配；将识别的属性与规则文本向量进行双向检索，并检查噪声与频率失配。`event_tokens` 基线实际使用七维属性向量，尚未构造 token 序列或训练编码器。IMU 和振动只作为接口迁移说明，不在当前阶段扩成并行项目。
 
-`image_text_retrieval/` 已完成第一版离线基线：使用合成颜色—形状图像固定一图多文本相关性，统一计算 Image→Text 与 Text→Image 的 Recall@K、MRR 和排名，并用遗漏形状的粗粒度表示及图文配对错误验证失败模式。后续接入真实 CLIP 时保留同一评价契约。
+`image_text_retrieval/` 已完成合成配对基线、冻结规则编码器的小投影训练，以及验证质量门槛下的权重存储对照。[COCO + CLIP](image_text_retrieval/COCO_RESULTS.md)沿用同一多正样本评价契约，已完成固定小图库的真实推理与助手错误样本检查；[真实特征训练](image_text_retrieval/REAL_ALIGNMENT.md)另建 60 图数据池，保护原图库，按图分组。验证损失降低而测试排序未改善，不作为微调必然有效的证据。
 
 两个项目共享 [`retrieval_metrics.py`](retrieval_metrics.py) 中的多正样本排名评价。图像侧与音频侧使用相同指标，但分别保留空间属性和时间属性，用于区分模态无关的对齐问题与具体信号表示造成的错误。
 
-按[真实音频验证方案](audio_event_detection/REAL_AUDIO_PLAN.md)，已实现显式公开数据准备、清单校验和[信号特征与类别原型基线](audio_event_detection/README.md#本地录音的类别原型与检索基线)，并完成四类共 160 条录音的[首次真实验证](audio_event_detection/REAL_AUDIO_RESULTS.md)。流程包含训练集拟合、验证集选型和测试集多正样本评价；数据准备需显式联网，原有离线合成入口保持可独立运行。后续补充真实录音的时间池化与资源比较。
+按[真实音频验证方案](audio_event_detection/REAL_AUDIO_PLAN.md)，已实现显式公开数据准备、清单校验和[信号特征与类别原型基线](audio_event_detection/README.md#本地录音的类别原型与检索基线)，并完成四类共 160 条录音的[首次真实验证](audio_event_detection/REAL_AUDIO_RESULTS.md)。流程包含训练集拟合、验证集选型和测试集多正样本评价；数据准备需显式联网，原有离线合成入口保持可独立运行。后续补充真实录音的时间池化与资源比较。[冻结 CLAP 对照](audio_event_detection/REAL_ENCODER_COMPARISON.md)已复用相同测试录音与八条文本完成真实推理及离线复跑，不重拟合原型基线，不按测试成绩选择模板。
 
 ### 第三阶段：综合多模态系统与端侧验收
 
@@ -102,4 +113,6 @@ projects/
 └── multimodal_system/
 ```
 
-综合多个章节，增加外部信息或工具接入，并设置一个明确的端侧配置作为验收环境。项目同时记录信号保真、跨模态对齐、任务输出、峰值内存、延迟和功耗；端侧不是单独的部署演示，而是检验表示效率的约束条件。
+综合多个章节，增加外部信息或工具接入，并设置一个明确的端侧配置作为验收环境。项目同时记录信号保真、跨模态对齐、任务输出、峰值内存、延迟和功耗；设备验收同时检查模型、运行时和硬件配置；表示质量用独立任务指标评价，运行速度与内存不能单独归因于表示效率。
+
+这是后续规划，不是已有完整系统。当前 `image_text_retrieval/system_comparison.py` 只完成合成检索流程的质量与存储对照，不含 LLM 生成、真实设备峰值内存或功耗测量。具体子任务与验收条件见[维护清单](../docs/appendix/E_project_maintenance.md#多模态增强与遗留任务拆分)。

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 800" role="img" aria-labelledby="title desc">
+  <title id="title">从正文、代码或 Notebook 到最低实践和项目</title>
+  <desc id="desc">先读当前章节的概念和例子，再选择代码或 Notebook 运行实验，修改一个参数并解释结果，最后按目标选择更完整的项目。无法解释结果时回查正文和前置知识。实线表示学习步骤，虚线表示回查。</desc>
+  <style>
+    text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
+    .title{font-size:28px;font-weight:700}.subtitle{font-size:18px;fill:#526076}.heading{font-size:25px;font-weight:700}.body{font-size:21px}
+    .num{font-size:24px;font-weight:700;fill:#fff;text-anchor:middle}
+    .arrow{stroke:#475569;stroke-width:4;fill:none}.head{fill:#475569}
+    .back{stroke:#0f766e;stroke-width:3;fill:none;stroke-dasharray:8 7}.backhead{fill:#0f766e}
+  </style>
+  <rect width="760" height="800" rx="24" fill="#f8fafc"/>
+  <text x="40" y="48" class="title">读一节，运行一次，再解释一个变化</text>
+  <text x="40" y="80" class="subtitle">先完成单章练习，需要更多方法和数据时选择项目。</text>
+
+  <g transform="translate(60 110)">
+    <rect width="620" height="120" rx="16" fill="#dbeafe"/>
+    <circle cx="36" cy="34" r="18" fill="#2563eb"/><text x="36" y="42" class="num">1</text>
+    <text x="70" y="43" class="heading">读正文：docs/ 当前章节</text>
+    <text x="24" y="83" class="body">看输入、公式和例子，确认要观察什么。</text>
+  </g>
+  <g transform="translate(60 280)">
+    <rect width="620" height="120" rx="16" fill="#ede9fe"/>
+    <circle cx="36" cy="34" r="18" fill="#7c3aed"/><text x="36" y="42" class="num">2</text>
+    <text x="70" y="43" class="heading">选代码或 Notebook，运行默认实验</text>
+    <text x="24" y="83" class="body">code/ 运行脚本；notebooks/ 分步执行与调参。</text>
+  </g>
+  <g transform="translate(60 450)">
+    <rect width="620" height="120" rx="16" fill="#ffedd5"/>
+    <circle cx="36" cy="34" r="18" fill="#ea580c"/><text x="36" y="42" class="num">3</text>
+    <text x="70" y="43" class="heading">完成章节中的最低实践任务</text>
+    <text x="24" y="83" class="body">只改一个参数，保存图表，解释结果变化。</text>
+  </g>
+  <g transform="translate(60 620)">
+    <rect width="620" height="120" rx="16" fill="#dcfce7"/>
+    <circle cx="36" cy="34" r="18" fill="#16a34a"/><text x="36" y="42" class="num">4</text>
+    <text x="70" y="43" class="heading">按目标选择 projects/ 中的项目</text>
+    <text x="24" y="83" class="body">比较基线与数据，计算指标，分析失败样本。</text>
+  </g>
+
+  <path d="M370 236 V259 M370 406 V429 M370 576 V599" class="arrow"/>
+  <polygon points="362,259 378,259 370,274" class="head"/>
+  <polygon points="362,429 378,429 370,444" class="head"/>
+  <polygon points="362,599 378,599 370,614" class="head"/>
+  <path d="M686 510 H718 V170 H706" class="back"/>
+  <polygon points="706,162 706,178 690,170" class="backhead"/>
+  <text x="60" y="778" class="subtitle">虚线：解释不清时，回查当前正文、前置章节或数学附录。</text>
+</svg>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 650" role="img" aria-labelledby="title desc">
   <title id="title">从信号表示到智能系统部署的八章学习主线</title>
-  <desc id="desc">教程从第1章信号表示出发，依次经过优化、可学习表示、注意力、预测生成、应用选型、多模态对齐和系统部署，并通过工程反馈形成闭环。</desc>
+  <desc id="desc">教程从第1章信号表示出发，依次经过优化、可学习表示、注意力、预测生成、应用选型、多模态对齐和系统部署，并根据部署结果回查数据、表示和模型配置。</desc>
   <style>
     text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
     .title{font-size:28px;font-weight:700}.subtitle{font-size:17px;fill:#526076}
@@ -10,28 +10,28 @@
   </style>
 
   <rect width="1360" height="650" rx="26" fill="#f8fafc"/>
-  <text x="60" y="58" class="title">从信号到智能：八章共用一条信息处理主线</text>
-  <text x="60" y="90" class="subtitle">每一章引入新的建模能力，同时保留“表示—目标—约束—验证”的工程视角</text>
+  <text x="60" y="58" class="title">从信号到智能：八章学习顺序</text>
+  <text x="60" y="90" class="subtitle">第 1—4 章比较表示与聚合，第 5—8 章继续学习训练、应用、对齐和部署</text>
 
   <g transform="translate(60 135)">
     <rect width="280" height="150" rx="18" fill="#dbeafe"/>
     <text x="22" y="36" class="chapter">第 1 章</text><text x="22" y="72" class="name">信号表示与变换</text>
-    <text x="22" y="105" class="detail">时域 · 频域 · 状态空间</text><text x="22" y="130" class="detail">先回答“信息是什么”</text>
+    <text x="22" y="105" class="detail">波形 · 频谱 · 检测与估计</text><text x="22" y="130" class="detail">分析观测并估计未知参数</text>
   </g>
   <g transform="translate(380 135)">
     <rect width="280" height="150" rx="18" fill="#e0e7ff"/>
     <text x="22" y="36" class="chapter">第 2 章</text><text x="22" y="72" class="name">估计、损失与优化</text>
-    <text x="22" y="105" class="detail">统计估计 · 迭代更新</text><text x="22" y="130" class="detail">明确目标与误差</text>
+    <text x="22" y="105" class="detail">统计估计 · 迭代更新</text><text x="22" y="130" class="detail">定义误差，按梯度更新参数</text>
   </g>
   <g transform="translate(700 135)">
     <rect width="280" height="150" rx="18" fill="#ede9fe"/>
-    <text x="22" y="36" class="chapter">第 3 章</text><text x="22" y="72" class="name">可学习表示</text>
-    <text x="22" y="105" class="detail">MLP · CNN · RNN</text><text x="22" y="130" class="detail">从人工特征到层级特征</text>
+    <text x="22" y="36" class="chapter">第 3 章</text><text x="22" y="72" class="name">从数据学习特征</text>
+    <text x="22" y="105" class="detail">MLP · CNN · 序列模型</text><text x="22" y="130" class="detail">学习卷积核与递推状态</text>
   </g>
   <g transform="translate(1020 135)">
     <rect width="280" height="150" rx="18" fill="#fae8ff"/>
     <text x="22" y="36" class="chapter">第 4 章</text><text x="22" y="72" class="name">注意力与 Transformer</text>
-    <text x="22" y="105" class="detail">内容寻址 · 位置 · 掩码</text><text x="22" y="130" class="detail">按上下文动态组合信息</text>
+    <text x="22" y="105" class="detail">Q/K/V · 位置 · 掩码</text><text x="22" y="130" class="detail">按内容计算聚合权重</text>
   </g>
 
   <path d="M344 210 H360" class="arrow"/><polygon points="360,203 374,210 360,217" class="arrowhead"/>
@@ -42,28 +42,28 @@
   <g transform="translate(1020 340)">
     <rect width="280" height="150" rx="18" fill="#ffedd5"/>
     <text x="22" y="36" class="chapter">第 5 章</text><text x="22" y="72" class="name">预测与生成</text>
-    <text x="22" y="105" class="detail">Token 概率 · 采样 · 对齐</text><text x="22" y="130" class="detail">从预测目标到生成能力</text>
+    <text x="22" y="105" class="detail">预训练 · 微调 · 偏好优化</text><text x="22" y="130" class="detail">用预测目标训练，逐步生成</text>
   </g>
   <g transform="translate(700 340)">
     <rect width="280" height="150" rx="18" fill="#fef3c7"/>
     <text x="22" y="36" class="chapter">第 6 章</text><text x="22" y="72" class="name">LLM 应用选型</text>
-    <text x="22" y="105" class="detail">Prompt · 微调 · RAG · Agent</text><text x="22" y="130" class="detail">按问题选择系统能力</text>
+    <text x="22" y="105" class="detail">Prompt · 微调 · RAG · Agent</text><text x="22" y="130" class="detail">修改输入、参数或工具流程</text>
   </g>
   <g transform="translate(380 340)">
     <rect width="280" height="150" rx="18" fill="#dcfce7"/>
-    <text x="22" y="36" class="chapter">第 7 章</text><text x="22" y="72" class="name">多模态表示对齐</text>
-    <text x="22" y="105" class="detail">视觉 · 非视觉信号 · 语言</text><text x="22" y="130" class="detail">把不同观测映射到共同语义</text>
+    <text x="22" y="36" class="chapter">第 7 章</text><text x="22" y="72" class="name">图像、音频与语言</text>
+    <text x="22" y="105" class="detail">图文检索 · 音文匹配</text><text x="22" y="130" class="detail">学习或检验跨模态对应关系</text>
   </g>
   <g transform="translate(60 340)">
     <rect width="280" height="150" rx="18" fill="#ccfbf1"/>
     <text x="22" y="36" class="chapter">第 8 章</text><text x="22" y="72" class="name">系统评估与部署</text>
-    <text x="22" y="105" class="detail">质量 · 延迟 · 资源 · 成本</text><text x="22" y="130" class="detail">在真实约束下验收闭环</text>
+    <text x="22" y="105" class="detail">质量 · 延迟 · 资源 · 成本</text><text x="22" y="130" class="detail">测量质量、内存、延迟和费用</text>
   </g>
 
   <path d="M1016 415 H1000" class="arrow"/><polygon points="1000,408 986,415 1000,422" class="arrowhead"/>
   <path d="M696 415 H680" class="arrow"/><polygon points="680,408 666,415 680,422" class="arrowhead"/>
   <path d="M376 415 H360" class="arrow"/><polygon points="360,408 346,415 360,422" class="arrowhead"/>
-  <path d="M200 500 C200 560,35 560,35 210 H40" class="feedback"/>
+  <path d="M200 500 V540 H25 V210 H40" class="feedback"/>
   <polygon points="40,203 54,210 40,217" class="feedback-head"/>
-  <text x="300" y="555" class="subtitle">部署与评估暴露的问题，回到表示、目标、数据和系统设计中继续迭代</text>
+  <text x="300" y="555" class="subtitle">根据检测、检索或生成错误，回查输入表示、训练数据与模型配置</text>
 </svg>

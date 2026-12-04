@@ -10,14 +10,14 @@
     .arrow{stroke:#64748b;stroke-width:3;fill:none;marker-end:url(#arrow)}.risk{stroke:#dc2626;stroke-width:2;stroke-dasharray:7 6;fill:none}
   </style>
   <rect width="1440" height="720" rx="24" fill="#f8fafc"/>
-  <text x="56" y="54" class="title">模型压缩不是固定套餐：先定位瓶颈，再验证收益能否在目标系统兑现</text>
+  <text x="56" y="54" class="title">按内存、带宽和计算瓶颈选择压缩方法，再测量任务质量与速度</text>
 
   <g transform="translate(55 245)">
     <rect width="230" height="150" rx="16" fill="#dbeafe"/>
     <text x="24" y="42" class="label">先定义部署约束</text>
     <text x="24" y="76" class="body">显存 / 带宽 / 延迟</text>
     <text x="24" y="103" class="body">硬件 / 框架 / 任务边界</text>
-    <text x="24" y="130" class="note">不要只看模型文件大小</text>
+    <text x="24" y="130" class="note">记录峰值内存与运行时间</text>
   </g>
 
   <g transform="translate(385 90)">
@@ -25,7 +25,7 @@
     <text x="24" y="42" class="label">量化</text>
     <text x="24" y="76" class="body">降低权重或激活精度</text>
     <text x="24" y="106" class="body">优先解决：显存、带宽</text>
-    <text x="24" y="139" class="note">收益较易兑现，常作首选</text>
+    <text x="24" y="139" class="note">先检查后端支持的数值精度</text>
     <text x="24" y="166" class="note">风险：长尾能力与低 bit 退化</text>
   </g>
   <g transform="translate(385 330)">
@@ -33,7 +33,7 @@
     <text x="24" y="42" class="label">剪枝 / 稀疏化</text>
     <text x="24" y="76" class="body">删除权重或网络结构</text>
     <text x="24" y="106" class="body">前提：硬件支持稀疏加速</text>
-    <text x="24" y="139" class="note">模型变稀疏不等于延迟下降</text>
+    <text x="24" y="139" class="note">记录稀疏内核与实测延迟</text>
     <text x="24" y="166" class="note">风险：结构能力与校准成本</text>
   </g>
   <g transform="translate(385 570)">
@@ -64,7 +64,7 @@
   <g transform="translate(1160 245)">
     <rect width="225" height="150" rx="16" fill="#dcfce7"/>
     <text x="24" y="42" class="label">部署决策</text>
-    <text x="24" y="76" class="body">收益满足 SLO</text>
+    <text x="24" y="76" class="body">内存与延迟达到目标</text>
     <text x="24" y="103" class="body">质量回退可接受</text>
     <text x="24" y="130" class="note">否则换方法或保留基线</text>
   </g>

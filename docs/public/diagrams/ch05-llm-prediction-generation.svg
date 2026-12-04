@@ -1,7 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 470" role="img" aria-labelledby="title desc">
-<title id="title">LLM 从表示到生成的统一链路</title><desc id="desc">文本经分词、嵌入和注意力形成上下文表示，输出下一 token 的概率；训练使用真实答案，生成使用采样结果循环。</desc>
-<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;fill:#172033}.t{font-size:25px;font-weight:700}.n{font-size:20px;font-weight:700}.s{font-size:15px;fill:#526076}.a{stroke:#7b879d;stroke-width:3;fill:none;marker-end:url(#arrow)}</style><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3z" fill="#7b879d"/></marker></defs>
-<rect width="1440" height="470" rx="24" fill="#f8fafc"/><text x="60" y="60" class="t">LLM：同一条链路同时解释预训练与逐 token 生成</text>
-<g transform="translate(60 150)"><rect width="190" height="126" rx="16" fill="#dbeafe"/><text x="24" y="48" class="n">文本 → Token</text><text x="24" y="78" class="s">把符号切成可处理单位</text></g><g transform="translate(305 150)"><rect width="190" height="126" rx="16" fill="#e0e7ff"/><text x="24" y="48" class="n">Embedding</text><text x="24" y="78" class="s">离散 token → 向量表示</text></g><g transform="translate(550 150)"><rect width="200" height="126" rx="16" fill="#ede9fe"/><text x="24" y="48" class="n">Attention</text><text x="24" y="78" class="s">聚合历史上下文</text></g><g transform="translate(805 150)"><rect width="200" height="126" rx="16" fill="#ffedd5"/><text x="24" y="48" class="n">概率预测</text><text x="24" y="78" class="s">下一个 token 的分布</text></g><g transform="translate(1060 150)"><rect width="200" height="126" rx="16" fill="#dcfce7"/><text x="24" y="48" class="n">采样与输出</text><text x="24" y="78" class="s">temperature / top-p</text></g>
-<path d="M251 213H296M496 213H541M751 213H796M1006 213H1051" class="a"/><path d="M1160 277 C1160 364,400 364,400 287" class="a"/><text x="64" y="338" class="n">训练：</text><text x="128" y="338" class="s">真实下一个 token 提供监督，更新参数。</text><text x="64" y="382" class="n">生成：</text><text x="128" y="382" class="s">采样出的 token 写回上下文，循环直到结束。</text><text x="780" y="382" class="s">Prompt 改输入；微调改参数；RAG 改上下文；Agent 改多步执行。</text><text x="780" y="414" class="s">边界：下一个 token 概率不是事实验证结果，事实敏感任务还需要外部证据与评测。</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 920" role="img" aria-labelledby="title desc">
+<title id="title">因果语言模型的表示、预测、训练与生成关系</title>
+<desc id="desc">共享前向计算从 token 嵌入和位置信息，经因果 Transformer 得到上下文表示，再由词表输出层得到下一 token 分布。训练分支用真实后继计算交叉熵并通过梯度更新参数；生成分支固定参数，选择 token 并追加到前缀。实线是计算或数据关系，虚线是参数更新。</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
+.title{font-size:27px;font-weight:700}.topic{font-size:20px;font-weight:700}.body{font-size:20px}.note{font-size:17px;fill:#526076}
+.edge-label{font-size:16px;text-anchor:middle;fill:#475569}
+.arrow{stroke:#475569;stroke-width:2.5;fill:none}.update{stroke:#7c3aed;stroke-width:2.5;stroke-dasharray:7 5;fill:none}
+.arrowhead{fill:#475569}.update-head{fill:#7c3aed}
+</style>
+<rect width="1120" height="920" rx="24" fill="#f8fafc"/>
+<text x="40" y="48" class="title">同一前向计算：训练用来更新参数，生成用来选择下一个 token</text>
+<text x="40" y="82" class="note">以第 5 章因果语言模型为例；实线表示计算或数据关系，虚线表示参数更新。</text>
+
+<rect x="40" y="160" width="280" height="140" rx="14" fill="#dbeafe"/>
+<text x="60" y="194" class="body">输入表示</text>
+<text x="60" y="226" class="note">token ID → 嵌入向量</text>
+<text x="60" y="258" class="note">结合所选架构的位置信息</text>
+<rect x="420" y="160" width="280" height="140" rx="14" fill="#ede9fe"/>
+<text x="440" y="194" class="body">因果 Transformer</text>
+<text x="440" y="226" class="note">注意力 + FFN + 残差与归一化</text>
+<text x="440" y="258" class="note">形成各位置的上下文表示 hₜ</text>
+<rect x="800" y="160" width="280" height="140" rx="14" fill="#ffedd5"/>
+<text x="820" y="194" class="body">下一 token 分布</text>
+<text x="820" y="226" class="note">词表线性层 + softmax</text>
+<text x="820" y="258" class="note">p(xₜ₊₁ | x₁…xₜ)</text>
+<text x="370" y="215" class="edge-label">输入主干</text>
+<path d="M328 235 H402" class="arrow"/><polygon points="402,229 414,235 402,241" class="arrowhead"/>
+<text x="750" y="215" class="edge-label">映射词表</text>
+<path d="M708 235 H782" class="arrow"/><polygon points="782,229 794,235 782,241" class="arrowhead"/>
+
+<text x="40" y="399" class="topic">训练：真实后继提供监督，梯度改变参数</text>
+<rect x="40" y="430" width="280" height="120" rx="14" fill="#dbeafe"/>
+<text x="60" y="464" class="body">真实后继 token</text>
+<text x="60" y="495" class="note">输入：x₁ … xₜ</text>
+<text x="60" y="526" class="note">目标：x₂ … xₜ₊₁</text>
+<rect x="420" y="430" width="280" height="120" rx="14" fill="#fef3c7"/>
+<text x="440" y="464" class="body">交叉熵损失</text>
+<text x="440" y="495" class="note">计算真实后继的负对数概率</text>
+<text x="440" y="526" class="note">按有效位置汇总损失</text>
+<rect x="800" y="430" width="280" height="120" rx="14" fill="#ede9fe"/>
+<text x="820" y="464" class="body">反向传播与优化器</text>
+<text x="820" y="495" class="note">梯度更新可训练参数</text>
+<text x="820" y="526" class="note">嵌入、主干与词表输出层</text>
+<text x="370" y="470" class="edge-label">提供目标</text>
+<path d="M328 490 H402" class="arrow"/><polygon points="402,484 414,490 402,496" class="arrowhead"/>
+<text x="750" y="470" class="edge-label">求导更新</text>
+<path d="M708 490 H782" class="arrow"/><polygon points="782,484 794,490 782,496" class="arrowhead"/>
+<path d="M940 308 V350 H560 V412" class="arrow"/>
+<polygon points="554,412 560,424 566,412" class="arrowhead"/>
+<text x="750" y="337" class="edge-label">提供各位置的预测分布</text>
+<path d="M1088 490 H1100 V120 H560 V142" class="update"/>
+<polygon points="554,142 560,154 566,142" class="update-head"/>
+<text x="820" y="110" class="edge-label">虚线：更新共享前向计算中的参数</text>
+
+<text x="40" y="642" class="topic">生成：参数固定，把选出的 token 追加到前缀</text>
+<rect x="40" y="675" width="280" height="120" rx="14" fill="#dbeafe"/>
+<text x="60" y="709" class="body">当前前缀</text>
+<text x="60" y="740" class="note">提示文本 + 已生成 token</text>
+<text x="60" y="771" class="note">首轮可以只有提示文本</text>
+<rect x="420" y="675" width="280" height="120" rx="14" fill="#ede9fe"/>
+<text x="440" y="709" class="body">运行上方模型</text>
+<text x="440" y="740" class="note">计算末位置的下一 token 分布</text>
+<text x="440" y="771" class="note">本图不展开 KV cache 等实现</text>
+<rect x="800" y="675" width="280" height="120" rx="14" fill="#dcfce7"/>
+<text x="820" y="709" class="body">选取下一 token</text>
+<text x="820" y="740" class="note">贪心选择或按分布采样</text>
+<text x="820" y="771" class="note">检查结束标记与长度上限</text>
+<text x="370" y="715" class="edge-label">前向计算</text>
+<path d="M328 735 H402" class="arrow"/><polygon points="402,729 414,735 402,741" class="arrowhead"/>
+<text x="750" y="715" class="edge-label">按分布选取</text>
+<path d="M708 735 H782" class="arrow"/><polygon points="782,729 794,735 782,741" class="arrowhead"/>
+<path d="M940 803 V848 H180 V813" class="arrow"/>
+<polygon points="174,813 180,801 186,813" class="arrowhead"/>
+<text x="560" y="834" class="edge-label">未结束时：把选出的 token 追加到前缀，再次预测</text>
+<text x="40" y="895" class="note">读图示例：降低训练交叉熵是优化目标；一次生成是否符合事实，还要用任务证据检查。</text>
 </svg>

@@ -14,7 +14,7 @@
   </style>
 
   <rect width="1440" height="720" rx="24" fill="#f8fafc"/>
-  <text x="55" y="58" class="title">视觉学习主线：从二维信号、结构与几何，到可验证的语言接口</text>
+  <text x="55" y="58" class="title">按章节学习图像表示、任务输出、几何与语言对齐</text>
 
   <text x="70" y="115" class="stage">第 1 章 · 信号</text>
   <text x="300" y="115" class="stage">第 3 章 · 表示</text>
@@ -82,5 +82,5 @@
   <polygon points="1298,435 1289,420 1307,420" fill="#0f766e"/>
 
   <rect x="95" y="615" width="1250" height="58" rx="15" fill="#ffedd5"/>
-  <text x="135" y="650" class="boundary">边界：语义对齐不等于精确定位或三维理解；检测、分割和几何模块是可组合证据，不是所有 VLM 的固定前处理步骤。</text>
+  <text x="135" y="650" class="boundary">上排箭头表示阅读顺序；构建系统时，按任务选择视觉编码器、检测、分割或几何模块。</text>
 </svg>

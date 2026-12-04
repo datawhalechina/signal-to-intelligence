@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 650" role="img" aria-labelledby="title desc">
-  <title id="title">编码器、解码器与任务头的统一关系</title>
+  <title id="title">编码器、解码器与任务头的输入输出</title>
   <desc id="desc">输入经过编码器形成中间表示，表示可以进入任务头得到类别或数值，也可以经过解码器产生重建、分割、翻译或生成结果。下方展示固定变换、可学习网络、Transformer 和多模态系统中的不同实例。</desc>
   <style>
     text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
@@ -7,7 +7,7 @@
     .line{stroke:#64748b;stroke-width:3;fill:none}.dash{stroke:#94a3b8;stroke-width:2;stroke-dasharray:8 7;fill:none}
   </style>
   <rect width="1440" height="650" rx="24" fill="#f8fafc"/>
-  <text x="60" y="55" class="title">编码—解码：先分清组件职责，再比较不同领域的实现</text>
+  <text x="60" y="55" class="title">编码器形成中间表示，任务头或解码器产生输出</text>
 
   <g transform="translate(60 105)">
     <rect width="180" height="110" rx="18" fill="#dbeafe"/>
@@ -23,7 +23,7 @@
   <g transform="translate(620 105)">
     <rect width="205" height="110" rx="18" fill="#ede9fe"/>
     <text x="24" y="42" class="node">表示 z</text>
-    <text x="24" y="74" class="body">保留什么、丢失什么</text>
+    <text x="24" y="74" class="body">向量、特征图或序列</text>
   </g>
   <g transform="translate(930 78)">
     <rect width="300" height="86" rx="18" fill="#dcfce7"/>
@@ -43,15 +43,15 @@
   <text x="1248" y="226" class="label">ŷ = D(z, c)</text>
 
   <path d="M60 310H1380" class="dash"/>
-  <text x="60" y="350" class="title">同一抽象在教程中的四个层次</text>
+  <text x="60" y="350" class="title">按章节比较变换、网络结构与输出目标</text>
 
   <g transform="translate(60 385)">
     <rect width="285" height="190" rx="18" fill="#dbeafe"/>
-    <text x="22" y="40" class="node">第 1 章：固定变换</text>
+    <text x="22" y="40" class="node">第 1 章示例：分析与合成</text>
     <text x="22" y="74" class="body">分析：傅里叶、STFT、滤波器组</text>
     <text x="22" y="104" class="body">合成：逆变换或信号恢复</text>
-    <text x="22" y="134" class="body">通信编解码另有明确目标</text>
-    <text x="22" y="164" class="body">不能把所有变换改称编码器</text>
+    <text x="22" y="134" class="body">压缩编码：减少表示长度</text>
+    <text x="22" y="164" class="body">信道编码：增加纠错冗余</text>
   </g>
   <g transform="translate(405 385)">
     <rect width="285" height="190" rx="18" fill="#e0e7ff"/>
@@ -66,16 +66,16 @@
     <text x="22" y="40" class="node">第 4—5 章：Transformer</text>
     <text x="22" y="74" class="body">Encoder：双向上下文表示</text>
     <text x="22" y="104" class="body">Decoder：因果生成路径</text>
-    <text x="22" y="134" class="body">Decoder-only 没有独立 Encoder</text>
-    <text x="22" y="164" class="body">但仍形成上下文表示</text>
+    <text x="22" y="134" class="body">Decoder-only：因果 block 堆叠</text>
+    <text x="22" y="164" class="body">上下文向量 → 下一 token 概率</text>
   </g>
   <g transform="translate(1095 385)">
     <rect width="285" height="190" rx="18" fill="#ffedd5"/>
     <text x="22" y="40" class="node">第 7—8 章：多模态</text>
     <text x="22" y="74" class="body">模态编码器形成信号 token</text>
-    <text x="22" y="104" class="body">投影与对齐建立语言接口</text>
+    <text x="22" y="104" class="body">投影匹配维度，配对数据训练对应</text>
     <text x="22" y="134" class="body">语言模型生成目标输出</text>
-    <text x="22" y="164" class="body">两端都要评估质量与成本</text>
+    <text x="22" y="164" class="body">记录检索质量、内存与延迟</text>
   </g>
   <path d="M345 480H390" class="line"/><polygon points="390,480 376,472 376,488" fill="#64748b"/>
   <path d="M690 480H735" class="line"/><polygon points="735,480 721,472 721,488" fill="#64748b"/>

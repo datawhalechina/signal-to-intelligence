@@ -11,64 +11,64 @@
 
   <rect width="720" height="1550" rx="26" fill="#f8fafc"/>
   <text x="54" y="54" class="title">从信号到智能：八章学习主线</text>
-  <text x="54" y="84" class="subtitle">表示 → 学习 → 组合 → 生成 → 对齐 → 部署</text>
+  <text x="54" y="84" class="subtitle">信号分析 → 参数学习 → 语言生成 → 多模态与部署</text>
 
   <g transform="translate(80 110)">
     <rect width="560" height="130" rx="18" fill="#dbeafe"/>
     <text x="24" y="34" class="chapter">第 1 章</text><text x="24" y="69" class="name">信号表示与变换</text>
-    <text x="24" y="103" class="detail">时域 · 频域 · 状态空间｜先回答“信息是什么”</text>
+    <text x="24" y="103" class="detail">波形 · 频谱 · 检测与估计｜分析观测中的结构</text>
   </g>
   <path d="M360 246 V263" class="arrow"/><polygon points="351,263 369,263 360,281" class="arrowhead"/>
 
   <g transform="translate(80 280)">
     <rect width="560" height="130" rx="18" fill="#e0e7ff"/>
     <text x="24" y="34" class="chapter">第 2 章</text><text x="24" y="69" class="name">估计、损失与优化</text>
-    <text x="24" y="103" class="detail">统计估计 · 迭代更新｜明确目标与误差</text>
+    <text x="24" y="103" class="detail">模型 · 损失 · 梯度｜根据误差更新参数</text>
   </g>
   <path d="M360 416 V433" class="arrow"/><polygon points="351,433 369,433 360,451" class="arrowhead"/>
 
   <g transform="translate(80 450)">
     <rect width="560" height="130" rx="18" fill="#ede9fe"/>
-    <text x="24" y="34" class="chapter">第 3 章</text><text x="24" y="69" class="name">可学习表示</text>
-    <text x="24" y="103" class="detail">MLP · CNN · RNN｜从人工特征到层级特征</text>
+    <text x="24" y="34" class="chapter">第 3 章</text><text x="24" y="69" class="name">从数据学习特征</text>
+    <text x="24" y="103" class="detail">MLP · CNN · 序列模型｜学习卷积核与状态更新</text>
   </g>
   <path d="M360 586 V603" class="arrow"/><polygon points="351,603 369,603 360,621" class="arrowhead"/>
 
   <g transform="translate(80 620)">
     <rect width="560" height="130" rx="18" fill="#fae8ff"/>
     <text x="24" y="34" class="chapter">第 4 章</text><text x="24" y="69" class="name">注意力与 Transformer</text>
-    <text x="24" y="103" class="detail">内容寻址 · 位置 · 掩码｜动态组合上下文</text>
+    <text x="24" y="103" class="detail">Q/K/V · 位置 · 掩码｜按内容计算聚合权重</text>
   </g>
   <path d="M360 756 V773" class="arrow"/><polygon points="351,773 369,773 360,791" class="arrowhead"/>
 
   <g transform="translate(80 790)">
     <rect width="560" height="130" rx="18" fill="#ffedd5"/>
     <text x="24" y="34" class="chapter">第 5 章</text><text x="24" y="69" class="name">预测与生成</text>
-    <text x="24" y="103" class="detail">Token 概率 · 采样 · 对齐｜从预测到生成能力</text>
+    <text x="24" y="103" class="detail">预训练 · 微调 · 偏好优化｜训练预测，逐步生成</text>
   </g>
   <path d="M360 926 V943" class="arrow"/><polygon points="351,943 369,943 360,961" class="arrowhead"/>
 
   <g transform="translate(80 960)">
     <rect width="560" height="130" rx="18" fill="#fef3c7"/>
     <text x="24" y="34" class="chapter">第 6 章</text><text x="24" y="69" class="name">LLM 应用选型</text>
-    <text x="24" y="103" class="detail">Prompt · 微调 · RAG · Agent｜按问题选择能力</text>
+    <text x="24" y="103" class="detail">Prompt · 微调 · RAG · Agent｜按任务选择操作</text>
   </g>
   <path d="M360 1096 V1113" class="arrow"/><polygon points="351,1113 369,1113 360,1131" class="arrowhead"/>
 
   <g transform="translate(80 1130)">
     <rect width="560" height="130" rx="18" fill="#dcfce7"/>
-    <text x="24" y="34" class="chapter">第 7 章</text><text x="24" y="69" class="name">多模态表示对齐</text>
-    <text x="24" y="103" class="detail">视觉 · 非视觉信号 · 语言｜映射到共同语义</text>
+    <text x="24" y="34" class="chapter">第 7 章</text><text x="24" y="69" class="name">图像、音频与语言</text>
+    <text x="24" y="103" class="detail">图文检索 · 音文匹配｜检查跨模态对应关系</text>
   </g>
   <path d="M360 1266 V1283" class="arrow"/><polygon points="351,1283 369,1283 360,1301" class="arrowhead"/>
 
   <g transform="translate(80 1300)">
     <rect width="560" height="130" rx="18" fill="#ccfbf1"/>
     <text x="24" y="34" class="chapter">第 8 章</text><text x="24" y="69" class="name">系统评估与部署</text>
-    <text x="24" y="103" class="detail">质量 · 延迟 · 资源 · 成本｜在真实约束下验收</text>
+    <text x="24" y="103" class="detail">质量 · 内存 · 延迟 · 费用｜在目标设备上测量</text>
   </g>
 
   <path d="M646 1365 H676 V175 H650" class="feedback"/>
   <polygon points="650,166 650,184 632,175" class="feedback-head"/>
-  <text x="80" y="1492" class="subtitle">部署暴露的问题返回表示、目标、数据和系统设计，进入下一轮迭代</text>
+  <text x="80" y="1492" class="subtitle">根据检测、检索或生成错误，回查输入表示、数据与配置</text>
 </svg>
