@@ -20,7 +20,8 @@ def test_prompt_methods_are_routed_by_failure_cause_not_fixed_ladder():
     chapter = read_doc("06_llm_applications/README.md")
     prompt = read_doc("06_llm_applications/01_prompt_engineering.md")
 
-    assert "不应被理解成必须依次升级的四个阶段" in chapter
+    assert "Prompt 调整输入，微调更新参数，RAG 提供外部资料，Agent 动态选择后续行动" in chapter
+    assert "它们可以组合，选择依据是任务瓶颈" in chapter
     assert "缺外部知识 → 评估 RAG" in prompt
     assert "长示例、长上下文和反复调用" in prompt
     assert "完整内部推理过程" in prompt
@@ -47,7 +48,8 @@ def test_rag_keeps_retrieval_security_and_embedding_boundaries():
     assert "仍需保护索引、日志与检索结果" in rag
     assert "引用存在不代表结论必然正确" in rag
     assert "200-500 tokens" not in rag
-    assert "聚类为样本分组，RAG 检索则针对每个查询排序候选" in rag
+    assert "表示与距离给样本分组；RAG则针对每个查询排序候选" in rag
+    assert "查询—相关文档标注计算Recall@K和排序指标" in rag
 
 
 def test_agent_is_distinguished_from_deterministic_tool_workflows():
@@ -63,11 +65,16 @@ def test_agent_is_distinguished_from_deterministic_tool_workflows():
 
 
 def test_deployment_extension_requires_workload_specific_measurement():
-    deployment = read_doc("06_llm_applications/extensions/inference_deployment.md")
+    deployment = read_doc("08_llm_engineering/extensions/inference_deployment.md")
+    old_entry = read_doc("06_llm_applications/extensions/inference_deployment.md")
+    assert "../../08_llm_engineering/extensions/inference_deployment.md" in old_entry
 
-    assert "不提供跨硬件通用的“最佳框架”或固定加速倍数" in deployment
+    assert "为每组实验记录模型、硬件和软件版本" in deployment
+    assert "用同一模型、数据和并发配置运行基准" in deployment
     assert "TTFT / TPOT / 端到端延迟分位数" in deployment
-    assert r"C_{\text{operations}}+C_{\text{failure}}" in deployment
+    assert "../03_cost_optimization.md" in deployment
+    assert "运维和失败处理" in deployment
+    assert "通过任务检查的输出数" in deployment
     assert "50M" not in deployment
     assert "1.5-2" not in deployment
 

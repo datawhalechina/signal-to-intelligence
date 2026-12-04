@@ -47,8 +47,11 @@ def test_estimation_states_rank_and_regular_conditions():
     assert "若 $\\mathbf X$ 满列秩" in estimation
     assert r"\mathbf X^+\mathbf y" in estimation
     assert "模型可辨识" in estimation
-    assert "向量参数" in estimation
-    assert r"\mathbf I(\boldsymbol\theta)" in estimation
+    assert "extensions/estimation_bounds.md" in estimation
+    bounds = read_doc("01_dsp/extensions/estimation_bounds.md")
+    assert "向量参数" in bounds
+    assert "正则" in bounds
+    assert r"\mathbf I(\boldsymbol\theta)" in bounds
 
 
 def test_system_and_filter_claims_are_scoped():
@@ -67,9 +70,10 @@ def test_dsp_bridges_keep_mathematical_boundaries():
     advanced = read_doc("01_dsp/extensions/advanced_topics.md")
     systems = read_doc("01_dsp/extensions/linear_systems.md")
 
-    assert "Token 编号当成信号幅度" in signals
-    assert "注意力权重不是傅里叶系数" in fourier
-    assert "全局语义是低频" in fourier
+    assert "token ID 是查表索引，编号之差没有词义距离的含义" in signals
+    assert "傅里叶系数描述信号在指定频率基上的分量" in fourier
+    assert "注意力权重由输入经投影、匹配和归一化得到" in fourier
+    assert "不存在可直接套用的语言版 Nyquist 定理" in fourier
     assert "PCA 可能删除有用成分" in decomposition
     assert "信号长度是否为 2 的幂" in advanced
     assert "它们不等同于线性系统中由秩条件定义的可控性" in systems
@@ -110,7 +114,8 @@ def test_deep_learning_bridge_uses_structural_claims():
     assert "平移等变性" in cnn
     assert "不能只由卷积运算保证" in cnn
     assert "Jacobian" in sequence
-    assert r"\operatorname{softmax}_{\text{key}}" in transformer
+    assert "../04_transformer/01_attention.md" in transformer
+    assert r"\operatorname{softmax}_{\text{key}}" in read_doc("04_transformer/01_attention.md")
     assert "由注意力 Mask 决定" in transformer
 
 

@@ -25,9 +25,6 @@ CHAPTER_DIRS = (
     "07_multimodal_llm",
     "08_llm_engineering",
 )
-GENERATED_INDEX_HEADER = (
-    "<!-- AUTO-GENERATED from README.md. Do not edit index.md directly. -->\n\n"
-)
 
 
 def project_metadata():
@@ -97,14 +94,15 @@ def test_no_stale_repository_links():
     assert stale_matches == []
 
 
-def test_chapter_indexes_are_synced_from_readmes():
+def test_chapter_homepages_have_one_source_and_site_routes():
+    config = ROOT.joinpath("docs/.vitepress/config.mts").read_text(encoding="utf-8")
     for chapter in CHAPTER_DIRS:
         chapter_dir = ROOT / "docs" / chapter
-        source = chapter_dir.joinpath("README.md").read_text(encoding="utf-8")
-        normalized = "\n".join(line.rstrip() for line in source.splitlines()) + "\n"
-        generated = chapter_dir.joinpath("index.md").read_text(encoding="utf-8")
-
-        assert generated == GENERATED_INDEX_HEADER + normalized
+        assert chapter_dir.joinpath("README.md").is_file()
+        assert not chapter_dir.joinpath("index.md").exists()
+        assert f"'{chapter}'" in config
+    assert "`${chapter}/README.md`, `${chapter}/index.md`" in config
+    assert ROOT.joinpath("docs/index.md").is_file()
 
 
 def test_public_tutorial_has_no_prescriptive_study_time_or_empty_placeholders():
@@ -163,10 +161,39 @@ def test_image_text_retrieval_project_is_routed_from_tutorial_and_makefile():
     )
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
 
-    assert "`image_text_retrieval/` 已完成第一版离线基线" in roadmap
+    assert "`image_text_retrieval/` 已完成合成配对基线" in roadmap
+    assert "已完成固定小图库的真实推理与助手错误样本检查" in roadmap
+    assert "前 3 图经助手检查，独立人工事实复核待做" in roadmap
     assert "../../projects/image_text_retrieval/README.md" in chapter
     assert "run-project-image-text-retrieval:" in makefile
     assert "lint-project-image-text-retrieval:" in makefile
+
+
+def test_public_retrieval_stage_is_explicit_and_remaining_work_is_split():
+    project = (ROOT / "projects/image_text_retrieval/COCO_RETRIEVAL.md").read_text()
+    plan = (ROOT / "docs/appendix/E_project_maintenance.md").read_text()
+    assert "首次真实 CLIP 推理" in project
+    report = (ROOT / "projects/image_text_retrieval/COCO_RESULTS.md").read_text()
+    assert "没有训练或配置选型" in report
+    assert "不能用这 50 张评价图片调参" in report
+    chapter_home = (ROOT / "docs/07_multimodal_llm/README.md").read_text()
+    assert "../../projects/image_text_retrieval/COCO_RESULTS.md" in chapter_home
+    assert "真实权重实测待验证" not in chapter_home
+    assert "下一项实测增量是 P2-D3" not in plan
+    assert "不是官方 COCO 检索基准" in project
+    assert "--download-images" in project and "--allow-model-download" in project
+    for task in ("P1-A1", "P1-A2", "P1-B1", "P1-B2", "P1-B3", "P1-C1", "P1-C2",
+                 "P2-D1", "P2-D2", "P2-D3", "P2-D4", "P2-E1", "P2-E2", "P2-E3",
+                 "P2-E4", "P2-F1", "P2-F2", "P1-G1"):
+        assert task in plan
+    for path in ("README.md", "docs/index.md"):
+        text = (ROOT / path).read_text()
+        assert "GENERATION_BUDGET_RESULTS.md" in text
+        assert "AUTOMATIC_CAPTION_CHECKS.md" in text
+        assert "程序与匹配评分不代替逐条事实验证" in text
+    assert "真实特征训练仍未完成" not in plan
+    assert "reviewer_01引导式人工记录" in plan
+    assert "P2-F4" in plan and "90次计时" in plan
 
 
 def test_audio_event_project_is_routed_without_expanding_every_sensor_modality():

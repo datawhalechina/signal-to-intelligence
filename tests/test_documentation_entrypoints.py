@@ -39,7 +39,7 @@ def local_target_candidates(source: Path, raw_target: str):
 
     candidates = [base]
     if not base.suffix:
-        candidates.extend([base.with_suffix(".md"), base / "index.md"])
+        candidates.extend([base.with_suffix(".md"), base / "index.md", base / "README.md"])
     return candidates
 
 
@@ -73,13 +73,12 @@ def test_quickstart_commands_have_make_targets():
 def test_readme_prioritizes_learning_before_local_setup():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     ordered_sections = (
-        "## 项目概览",
-        "## 学习主线",
         "## 如何开始",
-        "## 章节导航",
         "## 本地运行",
-        "## 仓库结构",
-        "## 维护与贡献",
+        "## 学习主线",
+        "## 章节导航",
+        "## 项目实践",
+        "## 仓库结构与贡献",
         "## LICENSE",
     )
 
@@ -126,8 +125,9 @@ def test_chapter_eight_make_target_runs_all_documented_scripts():
 def test_chapter_eight_practice_distinguishes_simulation_from_measurement():
     chapter = (DOCS / "08_llm_engineering/README.md").read_text(encoding="utf-8")
 
-    assert "成本计算或推理模拟脚本" in chapter
-    assert "模拟结果不能写成硬件实测" in chapter
+    assert "教学价格或预设时延计算估算值" in chapter
+    assert "音频实验测量检索结果、数组存储和本机运行时间" in chapter
+    assert "设备峰值内存与功耗需在目标设备上另行测量" in chapter
     assert "推理基准脚本" not in chapter
 
 
@@ -164,7 +164,7 @@ def test_maintained_core_sections_use_semantic_headings():
     yolo = guarded_paths[0].read_text(encoding="utf-8")
     assert "## YOLO 如何联合产生类别、目标分数与边界框" in yolo
     assert "## NMS 如何把重复候选整理为最终检测框" in yolo
-    assert "## 项目案例：为什么 YOLO 与 DETR 必须使用同一评价契约" in yolo
+    assert "## 项目案例：在相同图片和指标下比较 YOLO 与 DETR" in yolo
 
     vision_language = guarded_paths[1].read_text(encoding="utf-8")
     assert "## 图像和文本为什么不能直接比较" in vision_language
@@ -192,7 +192,7 @@ def test_vision_language_section_avoids_misleading_shortcuts():
     assert "Top-1准确率 > 90%" not in section
     assert "$O(N^2d)$" in section
     assert "图文配对本身就是监督信号" in section
-    assert "## 语义对齐为什么不能替代空间证据" in section
+    assert "## 分别检查图文匹配、区域定位与空间测量" in section
     assert "深度、位姿和跨视图关系" in section
     assert "N=\\left\\lceil" in section
     assert "较小的 $\\tau$" in section
@@ -221,6 +221,6 @@ def test_data_mining_section_keeps_representation_and_validation_boundaries():
     assert "先定义样本、特征与分析粒度" in section
     assert "特征尺度怎样改变距离" in section
     assert "异常分数不是故障概率" in section
-    assert "成簇不等于完成语言对齐" in section
+    assert "用配对文本的排名评价语言对齐" in section
     assert "08_data_mining_patterns.md" in chapter
     assert "/02_optimization/08_data_mining_patterns" in vitepress
