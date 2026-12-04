@@ -84,7 +84,10 @@ def test_documentation_keeps_promises_and_review_status_separate():
     for path in (root / "README.md", root / "docs/index.md"):
         text = path.read_text()
         assert "条件预测" in text and "预测编码" not in text
-        assert "AUTOMATIC_CAPTION_CHECKS.md" in text
-        assert "程序与匹配评分不代替逐条事实验证" in text
+        assert "projects/image_text_retrieval/README.md" in text
+        assert "结果及验证范围" in text
+    project = (root / "projects/image_text_retrieval/README.md").read_text()
+    assert "AUTOMATIC_CAPTION_CHECKS.md" in project
+    assert "未检查事实不自动算通过" in project
     assert "完全独立的人工复核仍待完成" in (root / "projects/image_text_retrieval/CAPTION_REVIEW.md").read_text()
     assert "前 3 图经助手检查，独立人工事实复核待做" in (root / "projects/README.md").read_text()

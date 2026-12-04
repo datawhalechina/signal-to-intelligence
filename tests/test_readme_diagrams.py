@@ -67,8 +67,19 @@ def test_entrypoints_keep_first_run_early_and_project_status_in_reports():
     assert site.index("## 运行第一个实验") < site.index("## 学习主线") < site.index("## 章节目录")
     assert readme.count('<img src="docs/public/diagrams/') == 2
     for text in (readme, site):
-        assert "GENERATION_BUDGET_RESULTS.md" in text
-        assert "AUTOMATIC_CAPTION_CHECKS.md" in text
+        assert "projects/image_text_retrieval/README.md" in text
+        assert "projects/prompt_comparison/README.md" in text
         assert "同一实验已有 Notebook" in text
         assert "可选练习" in text
-        assert "程序与匹配评分不代替逐条事实验证" in text
+        assert "结果及验证范围" in text
+
+
+def test_version_and_entry_details_do_not_create_extra_information_levels():
+    text = (ROOT / "README.md").read_text()
+    assert re.search(r"^\*\*版本：\*\* [^\n]+\n\n---", text, re.MULTILINE)
+    assert "特征训练" not in text
+    assert "选择综合项目" not in text
+    assert "build_synthetic_sequence" not in text
+    chapter = (ROOT / "docs/04_transformer/README.md").read_text()
+    assert "build_synthetic_sequence" in chapter
+    assert "x[0, 0, 1] += 1.0" in chapter

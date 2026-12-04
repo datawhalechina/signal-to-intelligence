@@ -28,6 +28,8 @@ python code/ch04_transformer/causal_mask_demo.py
 
 实验使用合成输入与预设投影展示前向计算。改变一个 token 表示或 Mask，保存修改前后的权重与输出，指出哪些 Key 被屏蔽，以及变化发生在匹配分数还是 Value 聚合。
 
+输入对照：在 `self_attention.py` 的 `build_synthetic_sequence` 函数中，于 `return x` 前加上 `x[0, 0, 1] += 1.0`，重新运行，比较第一个位置的权重与输出。随后恢复输入，再改变Mask，分别观察内容与可见范围的影响。
+
 完成后可运行第 5 章的[微型因果注意力语言模型](../05_llm_basics/01_pretraining.md#tiny-attention-lm)，观察这些计算怎样参与交叉熵训练与逐 token 生成。
 
 ## 代码实验

@@ -188,9 +188,12 @@ def test_public_retrieval_stage_is_explicit_and_remaining_work_is_split():
         assert task in plan
     for path in ("README.md", "docs/index.md"):
         text = (ROOT / path).read_text()
-        assert "GENERATION_BUDGET_RESULTS.md" in text
-        assert "AUTOMATIC_CAPTION_CHECKS.md" in text
-        assert "程序与匹配评分不代替逐条事实验证" in text
+        assert "projects/image_text_retrieval/README.md" in text
+        assert "projects/prompt_comparison/README.md" in text
+        assert "结果及验证范围" in text
+    image_home = (ROOT / "projects/image_text_retrieval/README.md").read_text()
+    assert "GENERATION_BUDGET_RESULTS.md" in image_home
+    assert "AUTOMATIC_CAPTION_CHECKS.md" in image_home
     assert "真实特征训练仍未完成" not in plan
     assert "reviewer_01引导式人工记录" in plan
     assert "P2-F4" in plan and "90次计时" in plan
