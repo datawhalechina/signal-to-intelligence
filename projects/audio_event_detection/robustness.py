@@ -94,28 +94,31 @@ def write_robustness_figure(result: dict, path: Path):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
+    plt.rcParams["axes.unicode_minus"] = False
 
     figure, axes = plt.subplots(1, 2, figsize=(12, 4.5))
     noise_rows = [row for row in result["rows"] if row["factor"] == "noise_snr_db"]
     snrs = sorted({row["value"] for row in noise_rows})
-    for direction, label in zip(DIRECTIONS, ("Audio→Text", "Text→Audio")):
+    for direction, label in zip(DIRECTIONS, ("音频→文本", "文本→音频")):
         values = [[row["metrics"][direction]["recall_at_1"]
                    for row in noise_rows if row["value"] == snr] for snr in snrs]
         axes[0].plot(snrs, [np.mean(x) for x in values], "o-", label=label)
         axes[0].fill_between(snrs, [min(x) for x in values], [max(x) for x in values], alpha=.15)
-    axes[0].set_xlabel("Whole-clip SNR (dB)")
-    axes[0].set_ylabel("Recall@1 (seed mean and min–max)")
-    axes[0].set_title("Noise changes; templates stay fixed")
+    axes[0].set_xlabel("整段信号 SNR（dB）")
+    axes[0].set_ylabel("Recall@1（种子均值与极差）")
+    axes[0].set_title("改变噪声，保持模板不变")
     shifts = sorted(
         [row for row in result["rows"] if row["factor"] == "frequency_scale"],
         key=lambda row: row["value"],
     )
     for event in ("tone", "chirp", "pulse"):
         axes[1].plot([row["value"] for row in shifts],
-                     [row["accuracy_by_event"][event] for row in shifts], "o-", label=event)
-    axes[1].set_xlabel("Tone/chirp frequency multiplier (pulse unchanged)")
-    axes[1].set_ylabel("All three attributes correct")
-    axes[1].set_title("Frequency mismatch: inspect event groups")
+                     [row["accuracy_by_event"][event] for row in shifts], "o-",
+                     label={"tone": "单音（tone）", "chirp": "扫频（chirp）", "pulse": "脉冲（pulse）"}[event])
+    axes[1].set_xlabel("单音／扫频的频率倍数（脉冲不变）")
+    axes[1].set_ylabel("三个属性全部正确的比例")
+    axes[1].set_title("频率失配：按事件类别比较")
     for axis in axes:
         axis.set_ylim(-.03, 1.05)
         axis.grid(alpha=.25)

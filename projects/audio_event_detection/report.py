@@ -3,6 +3,8 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
 import numpy as np
 
 from .encoders import stft_magnitude
@@ -29,12 +31,12 @@ def write_summary_figure(result: dict, output_dir: Path) -> Path:
         magnitude = np.abs(np.fft.rfft(record.waveform))
         axes[0, 1].plot(frequency, magnitude, label=record.audio_id, linewidth=1.1)
     axes[0, 0].set_title("Waveform: event timing remains visible")
-    axes[0, 0].set_xlabel("Time (s)")
-    axes[0, 0].set_ylabel("Amplitude")
+    axes[0, 0].set_xlabel("时间（秒）")
+    axes[0, 0].set_ylabel("幅值")
     axes[0, 0].legend(fontsize=8)
     axes[0, 1].set_title("Global spectrum: timing is discarded")
-    axes[0, 1].set_xlabel("Frequency (Hz)")
-    axes[0, 1].set_ylabel("Magnitude")
+    axes[0, 1].set_xlabel("频率（Hz）")
+    axes[0, 1].set_ylabel("幅度")
     axes[0, 1].legend(fontsize=8)
 
     baseline_order = (
@@ -61,8 +63,8 @@ def write_summary_figure(result: dict, output_dir: Path) -> Path:
         baselines[name]["metrics"]["text_to_audio"]["recall_at_1"]
         for name in baseline_order
     ]
-    axes[0, 2].bar(positions - width / 2, audio_recall, width, label="Audio→Text")
-    axes[0, 2].bar(positions + width / 2, text_recall, width, label="Text→Audio")
+    axes[0, 2].bar(positions - width / 2, audio_recall, width, label="音频→文本")
+    axes[0, 2].bar(positions + width / 2, text_recall, width, label="文本→音频")
     axes[0, 2].set_xticks(positions, labels)
     axes[0, 2].set_ylim(0.0, 1.05)
     axes[0, 2].set_ylabel("Recall@1")
@@ -115,15 +117,15 @@ def write_shift_figure(
     for row, (record, magnitude) in enumerate(zip(pair, magnitudes)):
         time = np.arange(record.waveform.size) / record.sample_rate
         axes[row, 0].plot(time, record.waveform, linewidth=0.5)
-        axes[row, 0].set_title(f"Waveform: {record.timing}")
-        axes[row, 0].set_xlabel("Time (s)")
-        axes[row, 0].set_ylabel("Amplitude")
+        axes[row, 0].set_title(f"波形：{ {'early': '前半段', 'late': '后半段'}[record.timing] }")
+        axes[row, 0].set_xlabel("时间（秒）")
+        axes[row, 0].set_ylabel("幅值")
         frequency = np.fft.rfftfreq(record.waveform.size, 1 / record.sample_rate)
         axes[row, 1].plot(frequency, np.abs(np.fft.rfft(record.waveform)))
         axes[row, 1].set_xlim(0, 2200)
-        axes[row, 1].set_title("Global magnitude spectrum (no whole-clip window)")
-        axes[row, 1].set_xlabel("Frequency (Hz)")
-        axes[row, 1].set_ylabel("Magnitude")
+        axes[row, 1].set_title("全局幅度谱（整段信号未加窗）")
+        axes[row, 1].set_xlabel("频率（Hz）")
+        axes[row, 1].set_ylabel("幅度")
         frame_times = (np.arange(magnitude.shape[1]) * 128 + 127.5) / record.sample_rate
         frame_frequencies = np.fft.rfftfreq(256, 1 / record.sample_rate)
         db = 20 * np.log10(np.maximum(magnitude / maximum, 1e-4))
@@ -132,11 +134,11 @@ def write_shift_figure(
             vmin=-80, vmax=0, cmap="magma",
         )
         axes[row, 2].set_ylim(0, 2200)
-        axes[row, 2].set_title("STFT: frequency and time remain visible")
-        axes[row, 2].set_xlabel("Frame center (s)")
-        axes[row, 2].set_ylabel("Frequency (Hz)")
-        figure.colorbar(image, ax=axes[row, 2], label="dB relative to shared maximum")
-    figure.suptitle("Controlled shift: same event and noise, moved by one second")
+        axes[row, 2].set_title("STFT：同时观察频率与时间")
+        axes[row, 2].set_xlabel("帧中心时刻（秒）")
+        axes[row, 2].set_ylabel("频率（Hz）")
+        figure.colorbar(image, ax=axes[row, 2], label="相对共同最大值（dB）")
+    figure.suptitle("平移对照：同一事件与噪声，循环平移一秒")
     figure.tight_layout()
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / filename
