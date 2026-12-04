@@ -76,15 +76,15 @@ def plot_results(result, output_path=OUTPUT_PATH):
         linestyle="--",
         label="synthetic KL",
     )
-    reward_axis.set_xlabel("Training step")
+    reward_axis.set_xlabel("Illustrative step")
     reward_axis.set_ylabel("Reward (illustrative)", color="#1565C0")
     kl_axis.set_ylabel("KL (illustrative)", color="#E65100")
-    reward_axis.set_title("Reward alone is not an acceptance test")
+    reward_axis.set_title("Synthetic reward and KL trajectories")
     reward_axis.legend([reward_line, kl_line], [reward_line.get_label(), kl_line.get_label()], fontsize=8)
     reward_axis.grid(True, alpha=0.2)
 
     axes[2].axis("off")
-    axes[2].set_title("Independent evaluation still required")
+    axes[2].set_title("Evaluation tasks to record")
     for index, item in enumerate(result["evaluation_checks"], start=1):
         axes[2].text(
             0.08,
@@ -97,7 +97,7 @@ def plot_results(result, output_path=OUTPUT_PATH):
     fig.text(
         0.5,
         0.01,
-        "All curves are synthetic. Higher reward or lower training loss does not prove usefulness, truthfulness, or safety.",
+        "Formula-generated curves; the checklist covers task success, factuality, safety, and capability retention.",
         ha="center",
         fontsize=9,
         color="#526076",

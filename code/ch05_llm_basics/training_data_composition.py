@@ -40,7 +40,7 @@ def run_experiment():
 def plot_results(result, output_path=OUTPUT_PATH):
     fig, axes = plt.subplots(1, 3, figsize=(16, 6))
     fig.suptitle(
-        "Synthetic Data-Mixture Experiment — Fixed Budget",
+        "Illustrative Data-Mixture Plan — Fixed Token Budget",
         fontsize=14,
         fontweight="bold",
     )
@@ -52,7 +52,7 @@ def plot_results(result, output_path=OUTPUT_PATH):
         startangle=120,
         wedgeprops={"edgecolor": "white"},
     )
-    axes[0].set_title("Example sampling shares\n(measured in training tokens)")
+    axes[0].set_title("Assumed sampling shares\n(unit: training tokens)")
 
     x = np.arange(len(result["variants"]))
     width = 0.36
@@ -74,7 +74,7 @@ def plot_results(result, output_path=OUTPUT_PATH):
     axes[1].set_xticklabels(result["variants"], rotation=20, ha="right")
     axes[1].set_ylim(0, 100)
     axes[1].set_ylabel("Synthetic score")
-    axes[1].set_title("One change can help a target\nand hurt a guardrail")
+    axes[1].set_title("Assumed outcomes for four data variants")
     axes[1].legend(fontsize=9)
     axes[1].grid(True, axis="y", alpha=0.2)
 

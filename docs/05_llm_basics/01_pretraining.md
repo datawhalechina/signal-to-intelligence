@@ -1,6 +1,6 @@
 # 5.1 预训练：从 Transformer 到语言模型
 
-**核心问题：** Transformer 如何在因果语言建模目标下训练？下一 token 预测能学到什么，又不能保证什么？
+**核心问题：** 怎样用文本构造下一 token 训练目标，再用训练后的模型逐步生成文本？
 
 **前置章节：** [第4章：Transformer详解](../04_transformer/README.md)
 
@@ -8,7 +8,9 @@
 
 ## 从 Transformer 到语言模型
 
-第4章介绍了 Transformer 的核心机制：自注意力、位置编码、残差连接。但 Transformer 本身只是一个**序列处理架构**，不天然是语言模型。
+第 4 章介绍了自注意力、位置编码和残差连接。构造语言模型时，还要确定文本的输入形式、词表输出层和训练目标。
+
+可以先查看[本章训练与生成关系图](README.md)：上排是共享的前向计算，中排用真实后继产生损失并更新参数，下排在参数固定时选择 token、继续生成。注意力负责聚合可见位置的信息，下一 token 的概率还需要词表输出层与 softmax。
 
 构造自回归语言模型至少需要确定以下部分：
 
@@ -36,7 +38,7 @@ LLM
 
 ### BPE 与其他子词方法
 
-BPE 通过反复合并训练语料中高频的相邻符号来构造词表。不同实现的初始符号可以是字符或字节；现代模型也可能使用 WordPiece、Unigram 等其他方法，不能把所有 tokenizer 都等同为同一种 BPE。
+BPE 通过反复合并训练语料中高频的相邻符号来构造词表，初始符号可以是字符或字节。WordPiece、Unigram 等方法采用其他词表构造策略。
 
 ```
 初始：把文本拆成字符
@@ -57,10 +59,10 @@ BPE 通过反复合并训练语料中高频的相邻符号来构造词表。不�
 实际结果：必须用目标模型对应的 tokenizer 验证
 ```
 
-| 设计选择 | 常见影响 | 不能直接推出 |
+| 设计选择 | 常见影响 | 需要观察 |
 |---------|---------|---------|
-| 较小词表 | 参数较少、序列通常较长 | 覆盖能力一定差 |
-| 较大词表 | 序列可能较短、Embedding 参数更多 | 下游效果一定更好 |
+| 较小词表 | 参数较少、序列通常较长 | 目标文本的切分结果与 token 数 |
+| 较大词表 | 序列可能较短、Embedding 参数更多 | 参数开销与验证集上的任务效果 |
 
 词表大小还会影响多语言公平性、数字和代码切分、上下文占用及模型参数量，应在目标数据上统计 token 数和切分案例。
 
@@ -68,9 +70,9 @@ BPE 通过反复合并训练语料中高频的相邻符号来构造词表。不�
 
 ## Token Embedding：从离散符号到连续向量
 
-Tokenization 把文字变成整数 ID（如 "cat" → 1234），但神经网络需要的是**连续向量**，不是整数。
+Tokenization 把文字变成整数 ID（如 "cat" → 1234），Embedding 层再用 ID 查表，取出对应的连续向量。
 
-### Embedding 层
+### token ID 怎样查表得到嵌入向量
 
 每个 token ID 对应一个可学习的向量，存储在 **Embedding 矩阵** 中：
 
@@ -92,7 +94,7 @@ Embedding 矩阵形状：[50000, 4096]
 
 这种关系取决于 tokenizer、训练目标、数据和所观察的层，不能把单个 embedding 距离直接当作完整语义判断。
 
-### 完整的输入处理流程
+### 从文本切分、向量查表到词表概率
 
 ```
 文本 → Tokenizer → Token IDs → Embedding 层 → Token 向量序列
@@ -102,19 +104,13 @@ Embedding 矩阵形状：[50000, 4096]
                                             输出向量 → 预测下一个 token 的概率
 ```
 
-输出端的投影层可以与 Embedding 矩阵**共享权重**（weight tying），从而减少参数量，并让输入嵌入与输出打分使用同一组参数坐标；它不保证二者学到完全相同的语义结构。
+输出端的投影层可以与 Embedding 矩阵**共享权重**（weight tying），让同一组参数用于输入查表和输出打分，从而减少参数量。
 
 ---
 
 ## Decoder-only 架构
 
-第 4 章提到了三种 Transformer 变体。本节比较 Decoder-only 为何常用于生成式语言模型，而不是把它视为所有语言任务的唯一选择。
-
-| 变体 | 代表模型 | 注意力方向 | 适合任务 |
-|------|---------|-----------|---------|
-| Encoder-only | BERT | 双向（聚合全文） | 分类、NER、表示学习 |
-| Encoder–Decoder | T5、翻译模型 | 编码器双向，解码器因果 | 翻译、摘要 |
-| **Decoder-only** | **GPT 系列** | **因果（只看左边）** | **生成：续写、对话** |
+三种架构的可见范围和输入输出路径见 [4.4 完整架构](../04_transformer/04_architecture.md)。本节选用 Decoder-only：因果自注意力处理已有前缀，词表头为每个位置输出后继概率，不再单独经过编码器与交叉注意力。
 
 **训练目标统一：** 连续文本可以通过移位构造每个位置的下一 token 标签；指令遵循等应用行为仍需要相应数据或运行时设计。
 
@@ -123,11 +119,11 @@ Embedding 矩阵形状：[50000, 4096]
 目标：cat sat on the mat
 ```
 
-一个序列可在多个位置产生训练损失，但相邻样本高度相关，不能仅凭目标数量断言“数据利用率极高”。
+上例在五个位置同时构造预测目标，训练时可以并行计算这些位置的损失。
 
 **与自回归生成对应：** 对话、写作和代码生成可以表示为“给定前缀，预测后续 token”；因果掩码防止训练时读取未来输入。
 
-**block 类型统一：** 不需要独立编码器与 cross-attention 路径，便于复用同一种 block。实际扩展成本仍取决于数据、并行策略、上下文长度和硬件。
+**堆叠同类 block：** Decoder-only 通过因果自注意力处理前缀，各层沿用相同的基本结构，便于组织训练与推理计算。
 
 ---
 
@@ -143,7 +139,7 @@ Embedding 矩阵形状：[50000, 4096]
 
 逐任务标注可能昂贵。经典迁移学习和共享表示也能复用模型；大规模预训练进一步把同一训练目标应用到更广泛的文本数据。
 
-### 预训练的核心思想
+### 用右移一位的文本构造预测目标
 
 用文本自身移位构造监督信号，训练模型预测下一个 token。这通常称为自监督预训练：不需要人工逐条标注，但仍需要数据收集、许可、清洗和治理。
 
@@ -155,9 +151,9 @@ $$\mathcal{L} = -\sum_{t=1}^{T} \log P(w_t \mid w_1, w_2, \ldots, w_{t-1})$$
 - **事实关联**：训练文本中哪些实体和属性经常共同出现
 - **任务模式**：示例、问题和答案通常如何组织
 
-**关键点：** 下一 token 预测提供了统一训练目标。为了降低预测误差，模型会学习语法、语义和训练数据中的统计关联；这些表示能否迁移到具体任务，仍需单独评估。
+训练后，可以通过问答、代码补全等任务检查这些模式的使用效果。
 
-### 自回归生成
+### 选取下一 token 并追加到输入前缀
 
 训练好的模型如何生成文字？
 
@@ -181,7 +177,7 @@ $$\mathcal{L} = -\sum_{t=1}^{T} \log P(w_t \mid w_1, w_2, \ldots, w_{t-1})$$
 | Top-k | 只从概率最高的 k 个中采样 | 避免低概率词 |
 | Top-p (nucleus) | 从累积概率达到 p 的最小候选集合中采样 | 候选数随分布变化 |
 
-表中“效果”只是常见倾向，不是保证。Greedy 不一定重复，Top-k/Top-p 也不保证输出自然或正确；应在固定任务、随机种子和评价指标下比较。
+比较采样策略时，固定模型、任务与随机种子，同时记录重复、事实错误和任务完成情况。
 
 ---
 
@@ -203,80 +199,6 @@ $$\mathcal{L} = -\sum_{t=1}^{T} \log P(w_t \mid w_1, w_2, \ldots, w_{t-1})$$
 
 ---
 
-## Scaling Laws：规模与训练损失的经验关系
-
-### 幂律关系
-
-一些规模化实验在给定数据、架构和预算范围内观察到训练或验证损失近似满足幂律关系：
-
-$$L(N) \propto N^{-\alpha}, \quad L(D) \propto D^{-\beta}, \quad L(C) \propto C^{-\gamma}$$
-
-其中 $N$ 是参数量，$D$ 是数据量，$C$ 是计算量；指数和常数是特定数据、架构、预算范围与拟合方法下的经验结果，不能作为跨模型固定常数。
-
-**含义：** 在研究覆盖的规模范围内，损失通常会随模型、数据和计算量增加而下降。但规模不是唯一变量，数据质量、训练配比、架构和优化稳定性都会影响最终效果。
-
-### 最优计算分配：Chinchilla 定律
-
-给定固定的计算预算，应该用大模型+少数据，还是小模型+多数据？
-
-**Chinchilla（2022）的结论：** 在其研究设置和计算预算范围内，模型大小与训练 token 数需要共同扩展。常被引用的“每个参数约 20 个训练 token”是该研究设置下的经验量级，不是所有数据与架构的固定定律。
-
-```
-GPT-3：更大的参数规模、相对较少的训练 token
-Chinchilla：更小的参数规模、更多训练 token
-
-比较结论依赖固定计算预算和研究中的评测设置
-```
-
-**实践影响：** 后续许多模型更重视数据量和数据质量，而不是只扩大参数量。
-
-### 指标上的非线性变化
-
-当模型规模、数据量和训练质量变化时，有些离散评测会呈现跃迁：
-
-```
-In-Context Learning：
-  模型对示例格式和任务规律的利用能力随训练条件变化
-
-Chain-of-Thought：
-  分步提示可能改变部分任务的准确率，但效果依赖模型和题型
-```
-
-连续能力被通过率等离散指标测量时，也可能看起来像突然出现。因此不能只凭参数阈值判断“涌现”，还要检查数据、提示和指标定义。
-
----
-
-## GPT 系列演化：作为训练路线案例
-
-下面用 GPT 系列作为案例，理解 Decoder-only、规模化、指令对齐和多模态如何逐步组合成现代 LLM。重点是演化逻辑，不是记住每个版本名。
-
-```
-2017  Transformer 论文（Attention is All You Need）
-      — 提出 Encoder–Decoder 架构，用于机器翻译
-
-2018  GPT-1（1.17 亿参数）
-      — 早期采用 Decoder-only 生成式预训练的代表工作
-      — 展示预训练后进行任务微调的路线
-
-2019  GPT-2（15 亿参数）
-      — 规模扩大 10 倍
-      — 展示 zero-shot 任务迁移
-
-2020  GPT-3（1750 亿参数）
-      — 规模再扩大 100 倍
-      — 展示 few-shot in-context learning
-
-2022  InstructGPT / ChatGPT
-      — 指令示范与人类偏好后训练成为重要路线
-      — 调整输出行为，不改变语言模型仍按 token 生成这一事实
-
-2023+ 多个模型系列继续扩展多模态、上下文和任务适配能力
-```
-
-GPT-1 到 GPT-3 保持了相近的 Decoder-only 主干，同时扩大参数、数据和计算预算。实验结果不能只归因于参数量，因为数据组成和训练配置也在变化。
-
----
-
 ## 与第4章的连接
 
 | 第4章概念 | 在 LLM 中的体现 |
@@ -288,38 +210,106 @@ GPT-1 到 GPT-3 保持了相近的 Decoder-only 主干，同时扩大参数、�
 
 ---
 
-## 代码实验
+## 实验：分词、训练与逐步生成
 
-![BPE Tokenization](/assets/ch05_bpe_tokenization.png)
+### 观察 BPE 合并后的词表变化
+
+![BPE Tokenization](../public/assets/ch05_bpe_tokenization.png)
 
 *图5.1a：BPE 分词算法演示——词表构建过程与常见 token 的合并规则。*
 
-**代码文件：** [`code/ch05_llm_basics/bpe_tokenization.py`](../../code/ch05_llm_basics/bpe_tokenization.py)  
+**代码文件：** [`code/ch05_llm_basics/bpe_tokenization.py`](../../code/ch05_llm_basics/bpe_tokenization.py)
+
 **运行方式：** `python code/ch05_llm_basics/bpe_tokenization.py`
 
-![Scaling Laws](/assets/ch05_scaling_laws.png)
+### 固定 logits，比较温度、top-k 与 top-p
 
-*图5.1b：合成机制实验。左图展示带不可约项的幂律损失示例；右图展示连续能力经过离散评分后如何显得突然跃迁。数值不代表任何真实模型或论文复现。*
+![Autoregressive Generation](../public/assets/ch05_autoregressive_generation.png)
 
-**代码文件：** [`code/ch05_llm_basics/scaling_laws.py`](../../code/ch05_llm_basics/scaling_laws.py)  
-**运行方式：** `python code/ch05_llm_basics/scaling_laws.py`
+*图5.1c：同一组手工 logits 经过 temperature、top-k、top-p 后的单步概率分布；右下示意生成循环的操作顺序。*
 
-![Autoregressive Generation](/assets/ch05_autoregressive_generation.png)
+**代码文件：** [`code/ch05_llm_basics/autoregressive_generation.py`](../../code/ch05_llm_basics/autoregressive_generation.py)
 
-*图5.1c：自回归生成过程——每步预测下一个 token 的概率分布，以及 temperature/top-p 采样对输出多样性的影响。*
-
-**代码文件：** [`code/ch05_llm_basics/autoregressive_generation.py`](../../code/ch05_llm_basics/autoregressive_generation.py)  
 **运行方式：** `python code/ch05_llm_basics/autoregressive_generation.py`
 
+### 实验：从因果注意力训练到逐步生成 {#tiny-attention-lm}
+
+```bash
+python code/ch05_llm_basics/tiny_attention_lm.py
+```
+
+实验条件如下：
+
+| 项目 | 设置 |
+|---|---|
+| 数据 | `red/blue`、`signal/tone/wave` 和 `rises/falls` 组成的六个人工句子；训练与结果展示使用同一语料 |
+| 词表 | 按空格切分，加入 `<bos>` 与 `<eos>` |
+| 模型 | 单头因果注意力、残差连接与词表投影；省略 FFN、LayerNorm 和多层堆叠，是完整 Transformer 的简化实验 |
+| 运行 | NumPy 与 Matplotlib，CPU 离线运行 |
+| 观察内容 | 训练语料上的交叉熵、注意力权重与生成步骤 |
+
+计算分为三步：
+
+1. **表示与聚合**：token ID 查嵌入表，加固定正弦位置表示，经过单头 Q/K/V 因果注意力并与输入相加。
+2. **预测与训练**：输入 `<bos> red signal rises`，目标右移为 `red signal rises <eos>`。每个位置只能读取自身及左侧输入；词表投影加 softmax 后计算平均交叉熵。嵌入、Q/K/V 投影和词表投影都参与梯度更新。
+3. **生成与停止**：给定 `<bos> red`，仅取最后位置的 logits，选择下一 token、追加到前缀、重新前向计算，遇到 `<eos>` 或长度上限停止。默认图使用贪心选择；`generate(greedy=False, temperature=..., seed=...)` 才执行随机采样。
+
+### 逐张量核对注意力、词表概率与一次参数更新
+
+同一命令还输出 `data/generated/ch05_learning_trace/trace.json`。先检查 `learning_trace.before`；默认输入四个位置、隐藏维度 12、词表大小 9：
+
+| 记录字段 | 形状 | 核对方法 |
+|---|---|---|
+| `input_ids`、`target_ids` | 各 4 | 输入与下一 token 标签移位一格 |
+| `embedding`、`position_added` | 4×12 | 查表向量与加入固定位置后的表示 |
+| `q`、`k`、`v` | 各 4×12 | 对同一输入进行三个参数投影 |
+| `attention_weights` | 4×4 | 对 $QK^T/\sqrt{12}$ 加因果 Mask，沿 Key 轴 softmax |
+| `attention_output`、`hidden` | 各 4×12 | $AV$ 与残差 $X+AV$ |
+| `logits`、`probabilities` | 各 4×9 | 词表投影与沿词表轴的 softmax |
+| `token_losses` | 4 | 各位置真实后继的 $-\log p$，平均后得到训练目标 |
+
+`learning_trace.parameter_updates` 保存每组参数的更新前值、梯度与更新后值，可逐项核对 $\theta'=\theta-\eta\nabla L$。这里用独立初始化模型对一个句子更新一步，学习率为 0.05；它用于核对计算，与随后六句语料的整批训练分开。`learning_trace.after` 是这一步更新后的前向记录。
+
+再检查 `trained_forward` 和 `generation`：前者是完整训练后的四位置预测，后者每次只取增长前缀的最后一行 logits。比较两者可区分“已知输入位置批量计算”和“尚未生成的 token 必须逐步产生”。本模型省略 FFN、LayerNorm 和多层堆叠；第 4.4 节解释完整 block 的组成，本实验追踪其中的注意力—预测路径。
+
+![微型因果注意力模型的训练与生成](../public/assets/ch05_tiny_attention_lm.png)
+
+*图5.1d：左侧为训练交叉熵，中间为因果注意力权重，右侧记录每步前缀、选中 token 及其概率。*
+
+训练损失为何停在约 0.45？六个句子共享 `<bos>`，其后两种颜色各占一半；每种颜色后三种名词各占三分之一。模型根据当前前缀给这些后继分配概率。按每句四个预测位置平均，最优经验交叉熵为 $(\ln 2+\ln 3)/4\approx0.4479$ nats。曲线接近这个值，说明模型拟合了这些条件分布。
+
+先将前缀改为 `<bos> blue`，比较 `signal` 之后的预测；再固定模型改变温度，区分参数学习与采样选择。要直接检查分布，可在仓库根目录运行：
+
+```python
+import numpy as np
+from notebooks.bootstrap import load_code_module
+demo = load_code_module("code/ch05_llm_basics/tiny_attention_lm.py")
+result = demo.run_experiment()
+model = result["model"]
+for prefix in ["<bos> red signal", "<bos> blue signal"]:
+    ids = model.encode(prefix)
+    logits, weights, _ = model.forward(ids)
+    probabilities = np.exp(logits[-1] - logits[-1].max())
+    probabilities /= probabilities.sum()
+    print(prefix, dict(zip(model.tokens, probabilities)))
+```
+
 ---
+
+## 选读：规模规律与训练路线
+
+<span id="scaling-laws-规模与训练损失的经验关系"></span>
+<span id="gpt-系列演化-作为训练路线案例"></span>
+
+完成微型训练后，可在[训练专题](extensions/llm_training_details.md)继续比较模型规模、数据与计算预算，以及 GPT 系列的训练路线案例。Scaling Laws 是特定实验范围内的经验关系，不能直接从这个六句语料实验外推到大型模型。
 
 ## 本节小结
 
 - **Tokenization（BPE）** 解决了文字到数字的转换，在序列长度和词表覆盖之间取得平衡
 - **Decoder-only** 与因果语言建模和自回归生成直接对应，是生成式 LLM 的常见架构之一
 - **预训练** 用下一 token 预测学习文本中的语法、语义和任务模式，迁移效果需要按任务验证
-- **Scaling Laws** 描述特定实验范围内规模与训练损失的经验关系，计算最优配置还取决于数据和训练方案
-- **非线性评测变化** 可能来自模型能力，也可能来自提示、数据和指标离散化，需要对照实验
+- **训练与生成** 共享模型计算；前者用真实后继计算损失并更新参数，后者选出新 token 后继续预测
+- **微型实验的损失** 反映对六句语料条件分布的拟合，不能据此判断未见文本的泛化能力
 - **事实正确性** 不是下一 token 损失自动保证的属性，需要证据、工具和专门评测补充
 
 ---

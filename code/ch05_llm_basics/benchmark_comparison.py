@@ -36,7 +36,7 @@ def run_experiment():
 def plot_results(result, output_path=OUTPUT_PATH):
     fig, axes = plt.subplots(1, 3, figsize=(17, 6))
     fig.suptitle(
-        "Synthetic Evaluation Example — Not a Model Leaderboard",
+        "Illustrative Comparison — Quality, Uncertainty, Latency, and Cost",
         fontsize=14,
         fontweight="bold",
     )

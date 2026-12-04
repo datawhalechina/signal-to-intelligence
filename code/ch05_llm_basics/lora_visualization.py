@@ -68,7 +68,7 @@ def plot_results(result, output_path=OUTPUT_PATH):
     axes[1].axvline(result["true_rank"], color="#2E7D32", linestyle="--", label="constructed rank")
     axes[1].set_xlabel("Allowed rank")
     axes[1].set_ylabel("Best SVD approximation error (%)")
-    axes[1].set_title("Toy update only — not a training curve")
+    axes[1].set_title("Best rank-r approximation\nof a constructed update")
     axes[1].grid(True, alpha=0.25)
     axes[1].legend(fontsize=9)
 
