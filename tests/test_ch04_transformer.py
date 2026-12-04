@@ -89,6 +89,26 @@ class TestSelfAttention:
 class TestTransformerBlock:
     """Test Transformer block"""
 
+    def test_layer_norm_matches_formula_for_near_constant_features(self, load_code_module):
+        core = load_code_module("code/ch04_transformer/attention_core.py")
+        values = np.array([[[1., 1. + 1e-8], [7., 7.]],
+                           [[0., 2.], [-3., 9.]]])
+        epsilon = 1e-6
+        expected = (values - values.mean(axis=-1, keepdims=True)) / np.sqrt(
+            values.var(axis=-1, keepdims=True) + epsilon
+        )
+        actual = core.layer_norm(values, epsilon)
+        np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-12)
+        np.testing.assert_array_equal(actual[0, 1], np.zeros(2))
+        assert np.max(np.abs(actual[0, 0])) < 1e-5
+        assert actual.shape == values.shape
+
+    def test_layer_norm_rejects_nonpositive_epsilon(self, load_code_module):
+        core = load_code_module("code/ch04_transformer/attention_core.py")
+        for epsilon in (0., -1., np.nan, np.inf):
+            with np.testing.assert_raises(ValueError):
+                core.layer_norm(np.ones((2, 3)), epsilon)
+
     def test_layer_norm_stability(self, seed, load_code_module):
         """Test layer normalization stability"""
         self_attention = load_code_module("code/ch04_transformer/self_attention.py")

@@ -123,7 +123,7 @@ def run_experiment(seed=42):
     for i in range(attention["seq_len"]):
         for j in range(attention["seq_len"]):
             if attention["attention_weights"][i, j] > 0.1:
-                G_attention.add_edge(i, j, weight=float(attention["attention_weights"][i, j]))
+                G_attention.add_edge(j, i, weight=float(attention["attention_weights"][i, j]))
 
     return {
         **graph,
