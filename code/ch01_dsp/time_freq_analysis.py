@@ -82,7 +82,7 @@ ax.grid(True, alpha=0.3)
 for freq, label in [(262, 'C4'), (294, 'D4'), (330, 'E4'), (392, 'G4')]:
     ax.axvline(x=freq, color='steelblue', linestyle=':', alpha=0.6, linewidth=1)
     ax.text(freq + 4, spectrum.max() * 0.7, label, fontsize=7, color='steelblue')
-ax.text(0.98, 0.92, 'FFT loses time info:\ncannot tell when each note plays',
+ax.text(0.98, 0.92, 'Magnitude spectrum:\nfrequency content of the whole clip',
         transform=ax.transAxes, ha='right', va='top', fontsize=8, color='gray',
         bbox=dict(boxstyle='round', facecolor='lightyellow', alpha=0.8))
 

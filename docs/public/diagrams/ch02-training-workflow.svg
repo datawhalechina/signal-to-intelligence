@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 430" role="img" aria-labelledby="title desc">
+  <title id="title">先用训练集更新参数，再由验证集选学习率，最后评价测试集</title>
+  <desc id="desc">上排从训练样本经过预测和损失计算梯度，再更新参数并返回预测；下排比较预先指定学习率的验证误差，选定一个模型后才评价测试集。验证和测试不参与梯度计算。</desc>
+  <style>
+    text { font-family: sans-serif; fill: #172033; }
+    .heading { font-size: 24px; font-weight: 700; }
+    .label { font-size: 19px; font-weight: 600; }
+    .detail { font-size: 16px; fill: #475569; }
+    .line { fill: none; stroke: #475569; stroke-width: 2.5; }
+    .head { fill: #475569; }
+  </style>
+  <rect width="1040" height="430" rx="18" fill="#f8fafc"/>
+  <text x="30" y="42" class="heading">同一线性模型：更新参数、选择配置与独立评价</text>
+  <rect x="30" y="80" width="205" height="100" rx="12" fill="#dbeafe"/>
+  <text x="48" y="114" class="label">训练样本</text>
+  <text x="48" y="145" class="detail">144 个 (x, y)</text>
+  <rect x="285" y="80" width="205" height="100" rx="12" fill="#e0e7ff"/>
+  <text x="303" y="114" class="label">预测与损失</text>
+  <text x="303" y="145" class="detail">ŷ = wx + b；MSE</text>
+  <rect x="540" y="80" width="205" height="100" rx="12" fill="#ede9fe"/>
+  <text x="558" y="114" class="label">计算梯度</text>
+  <text x="558" y="145" class="detail">∂L/∂w，∂L/∂b</text>
+  <rect x="795" y="80" width="215" height="100" rx="12" fill="#dcfce7"/>
+  <text x="813" y="114" class="label">更新 w、b</text>
+  <text x="813" y="145" class="detail">θ ← θ − η∇L</text>
+  <path class="line" d="M235 130 H271"/><polygon class="head" points="270,124 282,130 270,136"/>
+  <path class="line" d="M490 130 H526"/><polygon class="head" points="525,124 537,130 525,136"/>
+  <path class="line" d="M745 130 H781"/><polygon class="head" points="780,124 792,130 780,136"/>
+  <path class="line" d="M902 180 V215 H387 V193"/><polygon class="head" points="381,194 387,182 393,194"/>
+  <text x="470" y="207" class="detail">每个候选从零参数更新 100 次</text>
+  <rect x="30" y="275" width="280" height="100" rx="12" fill="#e0f2fe"/>
+  <text x="48" y="309" class="label">预先指定候选学习率</text>
+  <text x="48" y="342" class="detail">0.001 / 0.01 / 0.1</text>
+  <rect x="375" y="275" width="280" height="100" rx="12" fill="#ffedd5"/>
+  <text x="393" y="309" class="label">验证集：比较候选</text>
+  <text x="393" y="342" class="detail">48 个样本；取最低验证 MSE</text>
+  <rect x="720" y="275" width="290" height="100" rx="12" fill="#dcfce7"/>
+  <text x="738" y="309" class="label">测试集：评价选定模型</text>
+  <text x="738" y="342" class="detail">48 个样本；报告测试 MSE</text>
+  <path class="line" d="M310 325 H361"/><polygon class="head" points="360,319 372,325 360,331"/>
+  <path class="line" d="M655 325 H706"/><polygon class="head" points="705,319 717,325 705,331"/>
+  <text x="30" y="410" class="detail">下排比较上排训练得到的候选；验证与测试误差不用于计算参数梯度。</text>
+</svg>

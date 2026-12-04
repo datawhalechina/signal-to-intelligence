@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 620" role="img" aria-labelledby="title desc">
   <title id="title">多头注意力的投影、并行聚合与融合过程</title>
-  <desc id="desc">同一输入经过各自独立的查询、键和值投影进入多个注意力头，每个头学习不同关系，结果拼接后通过输出投影形成新的上下文表示。</desc>
+  <desc id="desc">同一输入经过多组查询、键和值投影进入多个注意力头，各头分别计算聚合结果，再拼接并通过输出投影混合。</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
       <path d="M0,0 L0,6 L9,3z" fill="#64748b"/>
@@ -12,7 +12,7 @@
     .arrow{stroke:#64748b;stroke-width:3;fill:none;marker-end:url(#arrow)}.dash{stroke:#94a3b8;stroke-width:2;stroke-dasharray:7 6;fill:none}
   </style>
   <rect width="1440" height="620" rx="24" fill="#f8fafc"/>
-  <text x="56" y="54" class="title">多头注意力：在不同表示子空间中并行学习关系，再统一融合</text>
+  <text x="56" y="54" class="title">多头注意力：多组投影并行聚合，再由输出投影混合</text>
 
   <g transform="translate(55 245)">
     <rect width="190" height="125" rx="16" fill="#dbeafe"/>
@@ -23,7 +23,7 @@
 
   <g transform="translate(350 100)">
     <rect width="495" height="130" rx="16" fill="#ede9fe"/>
-    <text x="22" y="37" class="label">Head 1：局部关系示意</text>
+    <text x="22" y="37" class="label">Head 1：投影与聚合</text>
     <rect x="22" y="53" width="178" height="54" rx="10" fill="#ddd6fe"/>
     <text x="38" y="86" class="body">Q₁ / K₁ / V₁ 投影</text>
     <path d="M212 80H260" class="arrow"/>
@@ -32,7 +32,7 @@
   </g>
   <g transform="translate(350 245)">
     <rect width="495" height="130" rx="16" fill="#e0e7ff"/>
-    <text x="22" y="37" class="label">Head 2：长距离关系示意</text>
+    <text x="22" y="37" class="label">Head 2：投影与聚合</text>
     <rect x="22" y="53" width="178" height="54" rx="10" fill="#c7d2fe"/>
     <text x="38" y="86" class="body">Q₂ / K₂ / V₂ 投影</text>
     <path d="M212 80H260" class="arrow"/>
@@ -41,7 +41,7 @@
   </g>
   <g transform="translate(350 390)">
     <rect width="495" height="130" rx="16" fill="#fce7f3"/>
-    <text x="22" y="37" class="label">Head h：其他关系子空间</text>
+    <text x="22" y="37" class="label">Head h：投影与聚合</text>
     <rect x="22" y="53" width="178" height="54" rx="10" fill="#fbcfe8"/>
     <text x="38" y="86" class="body">Qₕ / Kₕ / Vₕ 投影</text>
     <path d="M212 80H260" class="arrow"/>
@@ -59,7 +59,7 @@
     <text x="29" y="80" class="body">[head₁; head₂; …]</text>
     <line x1="29" y1="104" x2="156" y2="104" class="dash"/>
     <text x="29" y="139" class="label">输出投影 Wᴼ</text>
-    <text x="29" y="171" class="note">融合不同关系摘要</text>
+    <text x="29" y="171" class="note">混合各头输出通道</text>
   </g>
   <path d="M845 165C890 165 890 267 920 267" class="arrow"/>
   <path d="M845 310H920" class="arrow"/>
@@ -73,5 +73,5 @@
   </g>
   <path d="M1115 307H1190" class="arrow"/>
 
-  <text x="350" y="572" class="note">关键判断：多个头不是复制同一张注意力图；独立的 Q/K/V 投影让每个头能在不同子空间定义“什么叫相关”。</text>
+  <text x="350" y="572" class="note">关键边界：各头参数不同，但输出可能冗余；是否形成不同模式需要通过训练后分析与消融验证。</text>
 </svg>

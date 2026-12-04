@@ -4,6 +4,15 @@
 # notebooks. It does not contain downloaded data.
 
 datasets:
+  bgl_prompt_comparison:
+    access: external_optional
+    chapters: ["06"]
+    required: false
+    source: "https://github.com/logpai/loghub/tree/dd61d0952749ee7963bde24220d1be5ede023033/BGL"
+    license: "Loghub research/academic terms; include upstream notice and attribution."
+    setup_docs:
+      - projects/prompt_comparison/README.md
+    notes: "Pinned 2k CSV, template-held-out examples/development/test; selected real outputs are replayable offline."
   generated_toy_signals:
     access: generated
     chapters: ["01", "02", "03", "04"]

@@ -29,11 +29,11 @@ class TestVisionTransformer:
         assert embeddings.shape == (n_patches, embedding_dim)
 
 
-class TestCLIPModel:
-    """Test CLIP model"""
+class TestSimilarityCalculation:
+    """Test vector arithmetic; these tests do not run a CLIP model."""
 
-    def test_image_text_alignment(self, seed, load_code_module):
-        """Test image-text alignment"""
+    def test_cosine_score_range(self, seed, load_code_module):
+        """Random vectors produce valid cosine scores, not semantic alignment."""
         clip = load_code_module("code/ch07_multimodal_llm/clip_similarity.py")
         batch_size = 32
         embedding_dim = 512
@@ -53,8 +53,8 @@ class TestCLIPModel:
         assert similarity.shape == (batch_size, batch_size)
         assert np.all(similarity >= -1) and np.all(similarity <= 1)
 
-    def test_contrastive_loss(self, seed, load_code_module):
-        """Test contrastive loss"""
+    def test_temperature_scaled_logits(self, seed, load_code_module):
+        """Check scaled scores; no loss or parameter update is performed."""
         clip = load_code_module("code/ch07_multimodal_llm/clip_similarity.py")
         batch_size = 32
         embedding_dim = 512
@@ -72,8 +72,26 @@ class TestCLIPModel:
 
         logits = clip.compute_similarity_matrix(image_embeddings, text_embeddings) / temperature
 
-        # Loss should be positive
+        # These are logits, which can be negative.
         assert np.all(logits > -100) and np.all(logits < 100)
+
+    def test_random_text_vectors_are_stable_across_python_hash_seeds(self):
+        import os
+        from pathlib import Path
+        import subprocess
+        import sys
+
+        root = Path(__file__).resolve().parents[1]
+        script = (
+            "import runpy; "
+            "m=runpy.run_path('code/ch07_multimodal_llm/clip_similarity.py'); "
+            "print(m['text_to_embedding']('a dog playing outside', 16).tobytes().hex())"
+        )
+        outputs = [subprocess.check_output(
+            [sys.executable, "-c", script], cwd=root,
+            env={**os.environ, "PYTHONHASHSEED": hash_seed}, text=True,
+        ) for hash_seed in ("1", "2")]
+        assert outputs[0] == outputs[1]
 
 
 class TestHighResolutionProcessing:

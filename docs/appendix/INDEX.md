@@ -153,10 +153,10 @@
 | 如何配置 DeepSeek API？ | [API 配置指南](B_api_configuration.md#获取-api-密钥) |
 | 如何安装 GPU 版本 PyTorch？ | [本地推理指南 — GPU 加速](B_local_inference.md#gpu-加速-可选) |
 | 如何使用 Ollama？ | [本地推理指南 — Ollama](B_local_inference.md#ollama-最简单的本地推理) |
-| 如何下载模型？ | [模型获取指南 — 快速开始](B_model_sources.md#快速开始下载模型) |
+| 如何下载模型？ | [模型获取指南 — 快速开始](B_model_sources.md#快速开始-下载模型) |
 | 如何使用 Hugging Face？ | [模型获取指南 — Hugging Face](B_model_sources.md#hugging-face) |
 | 如何获取数据集？ | [模型获取指南 — 数据集获取](B_model_sources.md#数据集获取) |
-| 如何容器化我的应用？ | [Docker/CNB 部署指南 — 快速开始](B_docker_cnb.md#快速开始docker-化-llm-应用) |
+| 如何容器化我的应用？ | [Docker/CNB 部署指南 — 快速开始](B_docker_cnb.md#llm-应用-docker-化实例) |
 | Docker 还是 CNB？ | [Docker/CNB 部署指南 — 对比](B_docker_cnb.md#docker-vs-cnb-对比) |
 | 如何部署到云平台？ | [Docker/CNB 部署指南 — 云平台部署](B_docker_cnb.md#云平台部署) |
 | 如何同步图片并发布文档站？ | [项目维护说明 — 图片资产同步](E_project_maintenance.md#图片资产同步) |

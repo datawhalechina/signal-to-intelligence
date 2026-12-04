@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 880" role="img" aria-labelledby="title desc">
+<title id="title">时间同步、空间配准与语义对齐分别建立什么对应</title><desc id="desc">三行分别连接观测对象、要建立的对应和验证证据：时间同步比较同一时刻的观测，空间配准比较同一参考系的坐标，语义对齐连接信号内容与文本。实线箭头标注具体操作，三行是不同问题，不是必须依次执行的三个阶段。</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
+.title{font-size:27px;font-weight:700}.topic{font-size:20px;font-weight:700}.body{font-size:20px}.note{font-size:17px;fill:#526076}
+.edge-label{font-size:16px;text-anchor:middle;fill:#475569}.arrow{stroke:#475569;stroke-width:2.5;fill:none}.analogy{stroke:#475569;stroke-width:2.5;stroke-dasharray:7 5;fill:none}.arrowhead{fill:#475569}
+</style>
+<rect width="1120" height="880" rx="24" fill="#f8fafc"/>
+<text x="40" y="48" class="title">“对齐”之前，先说明要对应什么</text>
+<text x="40" y="82" class="note">每行是一个独立问题；具体任务可以组合使用，不要求依次完成三种对齐。</text>
+<text x="40" y="136" class="topic">时间同步：哪些观测来自同一时刻？</text>
+<rect x="40" y="158" width="280" height="132" rx="14" fill="#dbeafe"/>
+<text x="60" y="192" class="body">音频帧与视频帧</text>
+<text x="60" y="223" class="note">时钟、时间戳或同步事件</text>
+<text x="60" y="254" class="note">例：拍手声与手掌接触画面</text>
+<rect x="420" y="158" width="280" height="132" rx="14" fill="#e0e7ff"/>
+<text x="440" y="192" class="body">建立共同时间轴</text>
+<text x="440" y="223" class="note">估计时间偏移与时钟漂移</text>
+<text x="440" y="254" class="note">必要时重采样或重排窗口</text>
+<rect x="800" y="158" width="280" height="132" rx="14" fill="#dcfce7"/>
+<text x="820" y="192" class="body">检查同步误差</text>
+<text x="820" y="223" class="note">对应事件的时间残差</text>
+<text x="820" y="254" class="note">参考：同步标记或事件时刻</text>
+<text x="370" y="211" class="edge-label">校正时钟</text>
+<path d="M328 231 H402" class="arrow"/><polygon points="402,225 414,231 402,237" class="arrowhead"/>
+<text x="750" y="211" class="edge-label">核对时刻</text>
+<path d="M708 231 H782" class="arrow"/><polygon points="782,225 794,231 782,237" class="arrowhead"/>
+<text x="40" y="351" class="topic">空间配准：哪些坐标指向同一个位置？</text>
+<rect x="40" y="373" width="280" height="132" rx="14" fill="#dbeafe"/>
+<text x="60" y="407" class="body">不同视角或传感器观测</text>
+<text x="60" y="438" class="note">对应点、标定与几何约束</text>
+<text x="60" y="469" class="note">例：两幅图中的同一角点</text>
+<rect x="420" y="373" width="280" height="132" rx="14" fill="#e0e7ff"/>
+<text x="440" y="407" class="body">建立坐标对应</text>
+<text x="440" y="438" class="note">估计变换、位姿或投影关系</text>
+<text x="440" y="469" class="note">按观测模型映射到参考系</text>
+<rect x="800" y="373" width="280" height="132" rx="14" fill="#dcfce7"/>
+<text x="820" y="407" class="body">检查几何残差</text>
+<text x="820" y="438" class="note">重投影或对应点位置误差</text>
+<text x="820" y="469" class="note">参考：标定点或独立对应点</text>
+<text x="370" y="426" class="edge-label">估计变换</text>
+<path d="M328 446 H402" class="arrow"/><polygon points="402,440 414,446 402,452" class="arrowhead"/>
+<text x="750" y="426" class="edge-label">核对位置</text>
+<path d="M708 446 H782" class="arrow"/><polygon points="782,440 794,446 782,452" class="arrowhead"/>
+<text x="40" y="566" class="topic">语义对齐：哪些信号内容与这段文字相符？</text>
+<rect x="40" y="588" width="280" height="132" rx="14" fill="#dbeafe"/>
+<text x="60" y="622" class="body">信号片段与文本描述</text>
+<text x="60" y="653" class="note">内容配对、标签与负样本</text>
+<text x="60" y="684" class="note">例：破碎声与“玻璃破碎”</text>
+<rect x="420" y="588" width="280" height="132" rx="14" fill="#ede9fe"/>
+<text x="440" y="622" class="body">建立内容对应</text>
+<text x="440" y="653" class="note">本例：配对数据训练编码器</text>
+<text x="440" y="684" class="note">或投影器，使匹配分数可用</text>
+<rect x="800" y="588" width="280" height="132" rx="14" fill="#dcfce7"/>
+<text x="820" y="622" class="body">检查独立配对的排名</text>
+<text x="820" y="653" class="note">Recall@K、mAP 与错误样本</text>
+<text x="820" y="684" class="note">参考：未参与训练的配对</text>
+<text x="370" y="641" class="edge-label">配对训练</text>
+<path d="M328 661 H402" class="arrow"/><polygon points="402,655 414,661 402,667" class="arrowhead"/>
+<text x="750" y="641" class="edge-label">检验匹配</text>
+<path d="M708 661 H782" class="arrow"/><polygon points="782,655 794,661 782,667" class="arrowhead"/>
+<text x="40" y="776" class="topic">思想迁移：定义对应单位 → 选择变换或学习目标 → 用独立证据检查误差</text>
+<text x="40" y="814" class="note">同步与配准提供物理对应；文字含义仍需内容监督。投影到同一维度本身也不保证匹配。</text>
+<text x="40" y="846" class="note">本图展示检索式语义对齐；生成任务还要核对回答中的事实，见 7.5—7.6。</text>
+</svg>

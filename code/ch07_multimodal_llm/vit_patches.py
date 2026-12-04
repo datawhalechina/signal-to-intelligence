@@ -7,6 +7,8 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
 import numpy as np
 
 plt.rcParams["font.family"] = "sans-serif"
@@ -140,7 +142,7 @@ def plot_vit_patches(result, output_path=OUTPUT_PATH):
 
     ax = axes[0, 0]
     ax.imshow(image)
-    ax.set_title("Original Image")
+    ax.set_title("原始图像")
     ax.axis("off")
 
     ax = axes[0, 1]
@@ -154,14 +156,14 @@ def plot_vit_patches(result, output_path=OUTPUT_PATH):
             j * patch_size : (j + 1) * patch_size,
         ] = patch_mean
     ax.imshow(grid, cmap="gray")
-    ax.set_title("Patch Mean Values")
+    ax.set_title("图块均值")
     ax.axis("off")
 
     ax = axes[1, 0]
     im = ax.imshow(patch_similarity, cmap="YlOrRd", aspect="auto")
-    ax.set_xlabel("Patch Index")
-    ax.set_ylabel("Patch Index")
-    ax.set_title("Patch Similarity Matrix")
+    ax.set_xlabel("图块编号")
+    ax.set_ylabel("图块编号")
+    ax.set_title("图块相似度矩阵")
     plt.colorbar(im, ax=ax)
 
     ax = axes[1, 1]
@@ -175,8 +177,8 @@ def plot_vit_patches(result, output_path=OUTPUT_PATH):
     )
     ax.set_xlabel("PC1")
     ax.set_ylabel("PC2")
-    ax.set_title("Embedding Distribution (PCA)")
-    plt.colorbar(scatter, ax=ax, label="Patch Index")
+    ax.set_title("嵌入向量的 PCA 投影")
+    plt.colorbar(scatter, ax=ax, label="图块编号")
 
     plt.tight_layout()
     output_path = Path(output_path)

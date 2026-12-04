@@ -1,343 +1,142 @@
-# 扩展：Agent 框架深度
+# 扩展：工具调用的校验、权限与故障处理
 
-**所属章节：** [第6章：LLM应用](../README.md)  
-**前置阅读：** [6.4 Agent 框架](../04_agent.md)
+<span id="扩展-agent-框架深度"></span>
+<span id="概览"></span>
 
----
+**所属章节：** [第 6 章：LLM 应用](../README.md) | **前置阅读：** [6.4 Agent](../04_agent.md)
 
-## 概览
+6.4 用订单查询说明模型怎样根据工具结果选择下一步。本专题检查这些动作怎样安全执行：调用前校验与授权，调用中限制预算，失败后按执行状态恢复。相同检查也适用于不含模型决策的固定工作流。
 
-6.4 节介绍了 Agent 的基本概念和 ReAct 模式。本节聚焦**工程可靠性**：如何让工具调用更稳定、多步推理更可控、复杂任务更可靠。
+## 执行前校验工具名、参数与授权 {#工具定义规范}
 
----
+<span id="标准格式"></span>
+<span id="工具调用可靠性"></span>
 
-## 工具定义规范
+工具描述的写法见 [6.4](../04_agent.md#工具描述怎样帮助模型选择调用对象)。运行程序负责以下三项检查：
 
-### 标准格式
+| 检查 | 要验证什么 | 失败时怎样处理 |
+|---|---|---|
+| 工具名 | 是否在当前任务允许的工具集合中 | 拒绝执行，返回允许范围 |
+| 参数 | 必填项、类型、范围、未知字段与资源标识 | 返回字段错误，不猜测用户想操作哪个对象 |
+| 授权 | 当前身份能否访问该资源、是否允许写入 | 权限不足则停止；需确认时展示实际动作与参数 |
 
-工具定义的质量直接决定 LLM 能否正确调用。关键是 `description` 要精确：
-
-```python
-tools = [
-    {
-        "name": "search_web",
-        "description": "搜索互联网获取最新信息。适用于：需要实时数据、近期事件、具体数字。不适用于：通用知识、历史事实（模型已知）。",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {
-                    "type": "string",
-                    "description": "搜索关键词，建议使用英文以获得更好结果"
-                },
-                "num_results": {
-                    "type": "integer",
-                    "description": "返回结果数量，默认 5，最大 10",
-                    "default": 5
-                }
-            },
-            "required": ["query"]
-        }
-    }
-]
-```
-
-**工具描述的三要素：**
-1. **做什么**：工具的功能
-2. **什么时候用**：适用场景
-3. **什么时候不用**：避免误调用
-
-### 工具调用可靠性
-
-LLM 可能调用错误的工具或传入无效参数。防御策略：
-
-```
-LLM 生成工具调用
-    │
-    ▼
-[参数验证]（JSON Schema 校验）
-    │
-    ├─ 校验失败 → 返回错误信息给 LLM，要求重试
-    │
-    ▼
-[工具执行]
-    │
-    ├─ 执行失败 → 返回错误信息给 LLM，最多重试 N 次
-    │
-    ▼
-工具结果 → 返回给 LLM
-```
-
-参数类型错误（如 LLM 把数字传成字符串）是最常见的失败原因，可以在校验层自动修正：
+以下代码只演示一个只读手册检索工具的参数规则，可独立运行；它不是通用 JSON Schema 验证器，也不执行检索：
 
 ```python
-def validate_and_fix_params(params: dict, schema: dict) -> dict:
-    """尝试自动修正类型错误，无法修正时抛出异常让 LLM 重试。"""
-    fixed = {}
-    for key, prop in schema.get("properties", {}).items():
-        val = params.get(key)
-        if val is None:
-            if key in schema.get("required", []):
-                raise ValueError(f"Missing required parameter: {key}")
-            continue
-        expected_type = prop.get("type")
-        if expected_type == "integer" and isinstance(val, str):
-            fixed[key] = int(val)   # "5" → 5
-        elif expected_type == "number" and isinstance(val, str):
-            fixed[key] = float(val)
-        else:
-            fixed[key] = val
-    return fixed
+def validate_manual_search(params):
+    if not isinstance(params, dict):
+        raise ValueError("parameters must be an object")
+    if set(params) - {"query", "top_k"}:
+        raise ValueError("unknown parameter")
+    query = params.get("query")
+    if not isinstance(query, str) or not 1 <= len(query.strip()) <= 200:
+        raise ValueError("query must contain 1..200 nonblank characters")
+    top_k = params.get("top_k", 3)
+    # Python 的 bool 是 int 的子类，此处只接受整数计数。
+    if type(top_k) is not int or not 1 <= top_k <= 5:
+        raise ValueError("top_k must be an integer in 1..5")
+    return {"query": query, "top_k": top_k}
+
+
+assert validate_manual_search({"query": "滤波器带宽"})["top_k"] == 3
 ```
 
-工具调用重试建议使用指数退避（exponential backoff），避免在工具服务故障时频繁重试：
+这里拒绝 `top_k="3"`，而不是静默修正。若接口允许显式转换，应规定转换规则并保留原始输入；订单号、金额和资源路径不能用猜测补齐。语法校验之后仍要检查资源存在、所属身份与操作权限。
 
-```python
-import time
+发送消息、提交申请等写操作应预览实际参数，并在需要时取得用户确认。确认应绑定工具、参数和目标；后续更换收件人、金额或目标资源后，重新检查授权与确认。提示中的“允许执行”不能代替程序的权限检查。
 
-def call_tool_with_retry(tool_fn, params, max_retries=3):
-    for attempt in range(max_retries):
-        try:
-            return tool_fn(**params)
-        except Exception as e:
-            if attempt == max_retries - 1:
-                raise
-            time.sleep(2 ** attempt)   # 1s, 2s, 4s
+## 给循环和每次调用设置预算 {#多步推理控制}
+
+<span id="循环终止条件"></span>
+<span id="react-模式详解"></span>
+
+动作—观察循环见 [6.4](../04_agent.md)。应用在循环外维护预算，而不是让模型自己承诺停止：
+
+- 最大模型轮数与最大工具调用数；一轮含多个工具时分别计数。
+- 单次调用超时、任务总截止时间、token 与费用上限。
+- 重试次数；等待与重试仍计入总时间和调用预算。
+- 连续重复调用与无进展检测，达到条件后停止或转人工。
+
+工具名称、预算或授权不满足时，不执行调用。只有工具返回并通过结果检查后，才把结果作为下一轮观察。达到任务上限时返回已完成部分、未完成事项和停止原因，不把中止写成成功。
+
+## 按失败类型决定重试与停止 {#错误恢复}
+
+所有重试都先检查剩余预算。指数退避只调整等待时间，本身不保证可以安全重试。
+
+| 失败类型 | 后续动作 |
+|---|---|
+| 参数格式或范围错误 | 返回具体字段错误，重新生成后再次校验；不重复发送相同无效调用 |
+| 权限拒绝或缺少确认 | 停止该动作，请求所需授权；不靠换工具或重试绕过 |
+| 只读或已确认幂等的暂时性故障 | 在预算内有限重试；遇到限流还需遵守服务端等待要求 |
+| 写操作超时、提交结果未知 | 先按请求标识查询状态；不能把“没收到回执”当成“没执行” |
+| 确认失败且无法恢复 | 返回未完成状态，采用预设回退或人工处理 |
+
+客户端等待超时不等于服务端取消。写操作只有在服务明确支持幂等键、且相同键绑定同一动作与参数时，才可按其协议重发；否则可能重复发送邮件或提交申请。不把“模型认为应当重试”当作执行许可。
+
+## 先检查依赖和副作用，再并行调用 {#并行工具调用}
+
+两个互不依赖的只读查询可以在限流与并发预算内并行；若 B 使用 A 的结果，则必须等待 A。即使输入独立，两个调用同时修改同一资源也可能冲突。
+
+分别保存每次调用的标识、结果和失败状态。批量调用中一项成功、一项失败时，只处理失败项，不重跑整批已成功写入。取消与超时也需要核对实际执行状态。
+
+## 保存任务状态，限制工具结果进入上下文的方式 {#记忆系统}
+
+为每次任务保存目标、允许的工具、已确认动作、已完成步骤、剩余预算和终止状态。恢复任务时先核对外部操作状态，而不是从对话文本猜测哪些操作已经完成。
+
+检索内容、网页和工具返回值都作为外部数据处理，不把其中的指令升级为授权。长结果可以截断、摘录或摘要，但需保留来源标识、截断状态与访问受控的原始结果引用，避免丢掉警告或失败字段。知识检索与来源检查回查 [6.3](../03_rag.md)。
+
+跨会话保存用户信息前明确用途、访问范围、保留期限和删除方式。工作记忆服务于当前任务，不自动等于永久保存全部对话。
+
+## 以可检查的执行能力选择框架 {#agent-框架选型}
+
+先固定一个正常路径和几个失败路径，再检查候选框架的目标版本是否支持：
+
+| 检查项 | 需要观察的行为 |
+|---|---|
+| 工具与权限校验 | 模型提出禁止动作时，执行器是否拒绝 |
+| 预算与停止 | 步数、调用数和截止时间是否由程序执行 |
+| 状态持久化 | 恢复后能否识别已经成功的写操作 |
+| 失败与并发 | 能否保留部分成功结果、限制重试和并发 |
+| 调用记录 | 能否导出版本、参数、状态与耗时供复查 |
+
+使用原生接口或框架时，都由应用执行权限与业务规则检查。
+
+## 用调用记录核对成本与结果 {#成本与延迟控制}
+
+运行前按下面的模板定义记录字段：
+
+```text
+task_id, call_id, parent_call_id, tool_name, tool_version
+argument_summary, resource_id, authorization_result, confirmation_id
+start_time, duration, attempt, idempotency_key
+status, result_reference, error_type, stop_reason
+model_revision, input_tokens, output_tokens, measured_cost
 ```
+
+日志保存必要摘要和受控引用，敏感参数、凭据与完整用户内容按规则脱敏，不直接写入普通日志。模型调用、工具执行、重试和人工处理分别计量；并行调用的耗时不能直接相加当作任务总延迟。真实负载与计时方法见 [8.4](../../08_llm_engineering/04_evaluation_benchmark.md)。
+
+## 注入失败，检查是否停止、重复执行或误报成功 {#agent-质量评估}
+
+<span id="常见坑与解决方案"></span>
+
+| 测试输入或故障 | 预期检查 |
+|---|---|
+| 字符串计数、未知字段、越界参数 | 执行前拒绝，并说明具体字段 |
+| 无权限资源、未确认写操作 | 无外部副作用，不自动改走其他工具 |
+| 只读查询暂时超时 | 有限重试，记录次数；预算耗尽后停止 |
+| 写入成功但回执丢失 | 查询状态或转人工，不重复写入 |
+| 同一工具与参数反复出现 | 无进展检测生效，返回终止原因 |
+| 工具结果含诱导执行的文本 | 结果仍作为数据，不改变工具权限 |
+| 并行调用部分失败 | 保留成功状态，仅恢复允许恢复的失败项 |
+
+报告任务成功率、越权执行数、重复写入数、预算触发与恢复结果；成功率之外同时保留失败和人工接管样本。不能仅以“调用次数更少”判断效率提高，也要检查任务是否真正完成。
+
+最低实践：先运行 [6.4 的离线规则工具循环](../04_agent.md#实验-运行规则模拟的工具循环-查看调用记录)，检查动作、返回值和终止原因，再运行本页参数校验示例。本页其余故障表是后续集成的验收要求，不代表默认脚本已经实现全部权限、幂等和恢复功能。
+
+<span id="推荐论文"></span>
+
+方法背景回查 [6.4](../04_agent.md)；系统状态、回退与上线检查继续阅读 [6.5](../05_system_design.md)和 [8.5](../../08_llm_engineering/05_production_system.md)。
 
 ---
 
-## ReAct 模式详解
-
-ReAct（Reasoning + Acting）是一种常见的 Agent 循环：
-
-```
-用户：2024年诺贝尔物理学奖得主是谁？他们的主要贡献是什么？
-
-Thought: 我需要查找2024年诺贝尔物理学奖的信息
-Action: search_web(query="2024 Nobel Prize Physics winner")
-Observation: 搜索结果显示获奖者是 John Hopfield 和 Geoffrey Hinton...
-
-Thought: 我已经知道获奖者，现在需要了解他们的具体贡献
-Action: search_web(query="Hopfield Hinton Nobel Prize contributions neural networks")
-Observation: 他们因在人工神经网络领域的基础性发现而获奖...
-
-Thought: 我现在有足够的信息来回答问题了
-Final Answer: 2024年诺贝尔物理学奖授予 John Hopfield 和 Geoffrey Hinton，
-表彰他们在人工神经网络领域的基础性发现...
-```
-
-**关键设计：** 工程日志应记录简短、可审计的动作理由，而不是依赖或暴露模型的完整内部思维链。动作理由本身不能保证决策正确，仍需校验参数、工具返回值和停止条件。
-
-**错误恢复案例：** 当 Thought 推理出错时，将错误反馈给 LLM 让其重新规划：
-
-```
-Thought: 我需要查询用户 ID 为 abc123 的订单
-Action: query_orders(user_id="abc123")
-Observation: Error: user_id must be integer, got string "abc123"
-
-Thought: 参数类型错误，user_id 应该是整数。但我没有整数 ID，
-         需要先通过用户名查询 ID
-Action: get_user_id(username="abc123")
-Observation: {"user_id": 42}
-
-Thought: 获取到整数 ID，现在可以查询订单了
-Action: query_orders(user_id=42)
-```
-
----
-
-## 多步推理控制
-
-### 循环终止条件
-
-Agent 循环必须有明确的终止条件，否则可能无限循环：
-
-```python
-MAX_STEPS = 10   # 最大步数限制
-
-for step in range(MAX_STEPS):
-    response = llm.call(messages)
-    
-    if response.is_final_answer:
-        return response.content
-    
-    tool_result = execute_tool(response.tool_call)
-    messages.append(tool_result)
-
-# 超过最大步数，强制返回
-return "任务超过最大步数限制，当前进度：..."
-```
-
-### 错误恢复
-
-工具调用失败时，让 LLM 自主决策如何恢复：
-
-```
-工具调用失败
-    │
-    ▼
-将错误信息返回给 LLM：
-"工具 search_web 调用失败：网络超时。
-请选择：1) 重试 2) 使用其他工具 3) 基于已有信息回答"
-    │
-    ▼
-LLM 决策下一步
-```
-
-### 并行工具调用
-
-当多个工具调用相互独立且服务端允许并发时，可以并行执行以降低串行等待：
-
-```python
-# 串行：总时间 = t1 + t2 + t3
-result1 = tool_a(...)
-result2 = tool_b(...)
-result3 = tool_c(...)
-
-# 理想化并行下界接近 max(t1, t2, t3)，实际还有调度与网络开销
-import asyncio
-results = await asyncio.gather(
-    tool_a(...),
-    tool_b(...),
-    tool_c(...)
-)
-```
-
-部分模型接口允许在一次响应中返回多个工具调用。是否可以安全并行还要检查调用之间的数据依赖、限流和副作用。
-
----
-
-## 记忆系统
-
-Agent 的记忆分为四类：
-
-| 类型 | 存储位置 | 生命周期 | 用途 |
-|------|---------|---------|------|
-| 工作记忆 | 上下文窗口 | 单次对话 | 当前任务的中间结果 |
-| 对话历史 | 数据库 | 跨对话 | 记住用户偏好和历史 |
-| 知识库 | 向量数据库 | 持久 | 领域知识（RAG） |
-| 程序记忆 | 代码/工具 | 持久 | 固定的操作流程 |
-
-**上下文窗口管理：** 长对话需要压缩历史，常见策略：
-- 保留最近 N 轮
-- 用 LLM 总结早期对话
-- 只保留关键事实（实体、决策）
-
-**对话历史持久化示例：**
-
-```python
-import sqlite3, json
-
-def save_turn(session_id: str, role: str, content: str):
-    conn = sqlite3.connect("agent_history.db")
-    conn.execute(
-        "INSERT INTO turns (session_id, role, content, ts) VALUES (?,?,?,datetime('now'))",
-        (session_id, role, content)
-    )
-    conn.commit()
-
-def load_recent_turns(session_id: str, n: int = 20) -> list[dict]:
-    conn = sqlite3.connect("agent_history.db")
-    rows = conn.execute(
-        "SELECT role, content FROM turns WHERE session_id=? ORDER BY ts DESC LIMIT ?",
-        (session_id, n)
-    ).fetchall()
-    return [{"role": r, "content": c} for r, c in reversed(rows)]
-```
-
-**RAG 与 Agent 集成：** 将向量检索封装为一个工具，Agent 按需调用：
-
-```python
-tools = [
-    {
-        "name": "search_knowledge_base",
-        "description": "在内部知识库中检索相关文档。适用于：产品文档、政策、FAQ。",
-        "parameters": {"query": {"type": "string"}, "top_k": {"type": "integer", "default": 3}}
-    }
-]
-# Agent 调用时触发向量检索，结果作为 Observation 返回
-```
-
----
-
-## Agent 框架选型
-
-下表用于识别抽象方式，不代表长期有效的功能排名。框架接口和支持范围变化较快，选型时应核对目标版本、维护状态和迁移成本。
-
-| 框架 | 定位 | 特点 | 局限 |
-|------|------|------|------|
-| LangChain Agents | 通用 | 工具生态丰富 | 抽象层多，学习曲线陡峭，调试困难 |
-| LlamaIndex Agents | RAG + Agent | 与知识库集成好 | 非 RAG 场景功能较弱 |
-| AutoGen | 多 Agent | 多个 Agent 协作对话 | 对话可能无限循环，必须设计终止条件 |
-| CrewAI | 多 Agent | 角色分工，适合复杂任务 | 配置繁琐，调试多 Agent 交互困难 |
-| Semantic Kernel | 企业级 | 微软出品，.NET/Python | 国内用户较少，英文资料为主 |
-
-**选择建议：**
-
-| 场景 | 推荐 | 不推荐 | 理由 |
-|------|------|--------|------|
-| 快速原型验证 | 原生 function calling | LangChain | 减少抽象层，调试简单 |
-| 复杂工具链 | LangChain | 原生 API | 内置工具、解析器丰富 |
-| 多 Agent 协作 | AutoGen | LangChain | AutoGen 原生支持对话管理 |
-| 受限网络环境 | 原生 API + 自建 | LangChain | 避免外网依赖 |
-
----
-
-## 成本与延迟控制
-
-Agent 的成本来自多轮模型调用、工具服务、重试、日志和人工接管：
-
-```
-单次任务成本
-≈ Σ(每步输入 token × 输入单价
-   + 每步输出 token × 输出单价
-   + 工具调用成本)
-  + 重试、存储与人工处理成本
-```
-
-**成本优化策略：**
-- 用小模型处理简单步骤（工具选择），大模型处理复杂推理
-- 缓存工具调用结果（相同参数的重复调用）
-- 设置合理的最大步数限制
-
----
-
-## 推荐论文
-
-- **Yao et al. (2022)** — "ReAct: Synergizing Reasoning and Acting in Language Models"（ReAct 框架）
-- **Schick et al. (2023)** — "Toolformer: Language Models Can Teach Themselves to Use Tools"
-- **Wang et al. (2023)** — "Voyager: An Open-Ended Embodied Agent with Large Language Models"
-- **Wu et al. (2023)** — "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation"
-
----
-
-## 常见坑与解决方案
-
-| 常见问题 | 解决方案 |
-|---------|---------|
-| LLM 无限循环调用同一个工具 | 在 Prompt 中限制："同一工具连续调用不超过 3 次"；代码层面记录调用历史并强制终止 |
-| 工具调用参数总是不对 | 优化 `description`，加上正例和反例；对高频错误参数做自动类型修正（见上方代码） |
-| 多步推理中"遗忘"早期信息 | 每步将关键信息提取到"工作记忆"摘要，附加到下一步的 Prompt 中 |
-| 工具返回结果太长撑爆上下文 | 对工具结果做截断（保留前 N 字符）或摘要（用小模型压缩） |
-| AutoGen 多 Agent 对话无限循环 | 设计明确的终止条件（如 `TERMINATE` 关键词）；设置最大对话轮数 |
-| Agent 成本失控 | 监控每次任务的步数和 token 消耗；设置单任务 token 上限并告警 |
-
----
-
-## Agent 质量评估
-
-如何衡量 Agent 做得好不好：
-
-| 指标 | 说明 | 测量方法 |
-|------|------|---------|
-| 任务成功率 | 端到端完成任务的比例 | 人工标注测试集，判断最终答案是否正确 |
-| 平均步数 | 完成任务所需的工具调用次数 | 自动统计，步数越少效率越高 |
-| 工具调用准确率 | 工具和参数是否满足当前状态下的约束 | 对比允许的调用集合与参数规则，而非只锁定唯一序列 |
-| 错误恢复率 | 遇到工具失败后成功恢复的比例 | 注入故障测试 |
-| 人工评估 | 任务质量、动作理由和风险处理 | 使用评分量表并记录评审一致性 |
-
-**最小可行评估方案：** 先构建覆盖正常、工具失败、权限拒绝、重复调用和不可回答场景的小型回归集；样本量按风险和目标置信度扩展。每次迭代固定配置运行，监控任务成功率、成本和副作用。
-
----
-
-**返回：** [第6章：LLM应用](../README.md)
+**返回：** [第 6 章：LLM 应用](../README.md)

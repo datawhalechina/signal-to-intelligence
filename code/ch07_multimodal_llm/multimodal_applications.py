@@ -3,6 +3,8 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 OUTPUT_PATH = Path("assets/ch07_multimodal_applications.png")
@@ -41,9 +43,29 @@ def _save_task_map(tasks=None, output_path=OUTPUT_PATH):
     if tasks is None:
         tasks = run_experiment()["tasks"]
 
+    # Translate only the displayed copy; keep experiment metadata stable.
+    display_text = {
+        "Image Captioning": "图像描述",
+        "image": "图像",
+        "caption": "描述",
+        "CIDEr / factual checks": "CIDEr／事实核对",
+        "omission or hallucinated detail": "遗漏对象或生成无依据细节",
+        "Visual Question Answering": "视觉问答",
+        "image + question": "图像＋问题",
+        "answer": "回答",
+        "task accuracy / error groups": "任务准确率／错误分组",
+        "wrong perception or reasoning": "感知或推理错误",
+        "Image Retrieval": "图像检索",
+        "text or image query": "文字或图像查询",
+        "ranked items": "排序结果",
+        "Recall@k / latency": "Recall@K／延迟",
+        "relevant item not retrieved": "相关候选未被检索到"
+    }
+    tasks = [{key: display_text.get(value, value) for key, value in item.items()} for item in tasks]
+
     fig, ax = plt.subplots(figsize=(15, 6))
     fig.suptitle(
-        "Multimodal applications: match each task with evidence and failures",
+        "多模态应用：任务输出、评价指标与典型错误",
         fontsize=14,
         fontweight="bold",
     )
@@ -63,9 +85,9 @@ def _save_task_map(tasks=None, output_path=OUTPUT_PATH):
             fontweight="bold",
         )
         cells = (
-            (3.0, 2.3, "Input -> output", f"{task['input']} -> {task['output']}"),
-            (7.2, 3.4, "Evidence", task["metrics"]),
-            (12.1, 4.3, "Inspect failures", task["failure"]),
+            (3.0, 2.3, "输入 → 输出", f"{task['input']} -> {task['output']}"),
+            (7.2, 3.4, "检查证据", task["metrics"]),
+            (12.1, 4.3, "检查错误", task["failure"]),
         )
         for x, width, label, value in cells:
             box = FancyBboxPatch(
@@ -95,7 +117,7 @@ def _save_task_map(tasks=None, output_path=OUTPUT_PATH):
     ax.text(
         7.5,
         0.12,
-        "Use the same dataset, preprocessing and runtime settings when comparing models.",
+        "比较模型时，使用相同的数据集、预处理与运行设置。",
         ha="center",
         fontsize=10,
         color="#475569",

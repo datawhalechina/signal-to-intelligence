@@ -7,6 +7,45 @@
   --vp-layout-top-height: 40px;
 }
 
+@media (max-width: 640px) {
+  :root {
+    --vp-layout-top-height: 64px;
+  }
+}
+
+/* 窄屏标题可收缩，完整名称仍保留在链接文本中；搜索与菜单按钮不被挤出。 */
+@media (max-width: 959px) {
+  .VPNavBar > .wrapper > .container > .title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .VPNavBar > .wrapper > .container > .content {
+    flex: 0 0 auto;
+  }
+
+  .VPNavBar .VPNavBarTitle {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .VPNavBar .VPNavBarTitle .title {
+    min-width: 0;
+  }
+
+  .VPNavBar .VPNavBarTitle .title > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* 标题跳转须避开公告、站点导航和窄屏页内导航。 */
+.vp-doc :is(h2, h3, h4, a[id]) {
+  scroll-margin-top: calc(var(--vp-layout-top-height) + var(--vp-nav-height) + 64px);
+}
+
 .announcement-banner {
   background: linear-gradient(90deg, #ffdfae 0%, #ffbd53 100%);
   color: #fff;
@@ -43,6 +82,51 @@
   /* 保持宽高比 */
   display: block;
   /* 居中显示，上下留白 */
+}
+
+/* 概念关系图的独立滚动区域 */
+.vp-doc .concept-diagram {
+  overflow-x: auto;
+  margin: 24px 0;
+}
+
+/* 多列关系图保留文字尺寸；仅覆盖显式标记的多列图。 */
+.vp-doc .concept-diagram img {
+  max-height: none;
+  max-width: none;
+  width: 100%;
+  min-width: 900px;
+}
+
+.vp-doc .concept-diagram:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 4px;
+}
+
+/* 维护清单只在自身区域滚动，保留专题名和状态的可读宽度。 */
+.vp-doc .topic-review-table {
+  overflow-x: auto;
+  margin: 24px 0;
+}
+
+.vp-doc .topic-review-table table {
+  display: table;
+  width: 100%;
+  min-width: 800px;
+  margin: 0;
+}
+
+.vp-doc .topic-review-table :is(th, td):nth-child(1) {
+  min-width: 140px;
+}
+
+.vp-doc .topic-review-table :is(th, td):nth-child(2) {
+  white-space: nowrap;
+}
+
+.vp-doc .topic-review-table:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 4px;
 }
 
 /* 图片说明文字样式 */

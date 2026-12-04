@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 490" role="img" aria-labelledby="title desc">
+  <title id="title">从传统工程经验到大模型的三条思想联系</title>
+  <desc id="desc">三行分别比较信号特征与可学习表示、时空对应与信号文字匹配、基于历史的预测与下一 token 生成。带标签的虚线箭头表示思想对照，不表示算法等价或替代。</desc>
+  <style>
+    text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
+    .title{font-size:26px;font-weight:700}.body{font-size:24px;font-weight:600}.note{font-size:20px;fill:#526076}
+    .edge-label{font-size:20px;text-anchor:middle;fill:#475569}.analogy{stroke:#475569;stroke-width:3;stroke-dasharray:7 5;fill:none}.arrowhead{fill:#475569}
+  </style>
+  <rect width="640" height="490" rx="20" fill="#f8fafc"/>
+  <text x="24" y="39" class="title">传统工程经验怎样用于大模型</text>
+  <text x="24" y="73" class="note">虚线表示思想对照，不表示方法等价或替代。</text>
+
+  <rect x="20" y="100" width="236" height="84" rx="12" fill="#dbeafe"/>
+  <text x="40" y="134" class="body">频谱与特征提取</text>
+  <text x="40" y="165" class="note">固定或由数据估计变换</text>
+  <rect x="384" y="100" width="236" height="84" rx="12" fill="#ede9fe"/>
+  <text x="404" y="134" class="body">可学习的表示</text>
+  <text x="404" y="165" class="note">用任务目标学习特征</text>
+  <text x="320" y="132" class="edge-label">对照表示</text>
+  <path d="M264 154 H358" class="analogy"/><polygon points="358,147 372,154 358,161" class="arrowhead"/>
+
+  <rect x="20" y="215" width="236" height="84" rx="12" fill="#dbeafe"/>
+  <text x="40" y="249" class="body">时空同步与配准</text>
+  <text x="40" y="280" class="note">建立时间与坐标对应</text>
+  <rect x="384" y="215" width="236" height="84" rx="12" fill="#dcfce7"/>
+  <text x="404" y="249" class="body">信号与文字匹配</text>
+  <text x="404" y="280" class="note">用内容配对学习对应</text>
+  <text x="320" y="247" class="edge-label">对照依据</text>
+  <path d="M264 269 H358" class="analogy"/><polygon points="358,262 372,269 358,276" class="arrowhead"/>
+
+  <rect x="20" y="330" width="236" height="84" rx="12" fill="#dbeafe"/>
+  <text x="40" y="364" class="body">基于历史的预测</text>
+  <text x="40" y="395" class="note">建模条件与预测误差</text>
+  <rect x="384" y="330" width="236" height="84" rx="12" fill="#ffedd5"/>
+  <text x="404" y="364" class="body">下一 token 生成</text>
+  <text x="404" y="395" class="note">预测分布，逐步输出</text>
+  <text x="320" y="362" class="edge-label">对照预测</text>
+  <path d="M264 384 H358" class="analogy"/><polygon points="358,377 372,384 358,391" class="arrowhead"/>
+  <text x="24" y="461" class="note">每次比较：保留什么信息？需要什么监督？怎样检查结果？</text>
+</svg>

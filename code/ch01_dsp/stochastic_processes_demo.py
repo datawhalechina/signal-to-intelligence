@@ -1,357 +1,228 @@
-"""
-随机过程进阶 - 代码实验
+"""合成随机过程：分布递推、平稳 AR(1) 与固定观测的 Kalman 校正。
 
-本实验演示：
-1. 马尔可夫链的模拟和分析
-2. AR(自回归)模型的生成和拟合
-3. Kalman 滤波的应用
-4. 平稳过程的性质
+导入不运行试验、不重置全局随机状态、不写图片。
 """
+from pathlib import Path
+import json
 
 import numpy as np
-import matplotlib.pyplot as plt
 
-plt.rcParams["font.family"] = "sans-serif"
-plt.rcParams["axes.unicode_minus"] = False
-from scipy import signal, stats
 
-# 设置随机种子
-np.random.seed(42)
+OUTPUT_PATH = Path(__file__).resolve().parents[2] / "assets/ch01_stochastic_processes.png"
 
-print("=" * 70)
-print("随机过程进阶 - 代码实验")
-print("=" * 70)
 
-# ============================================================================
-# 1. 马尔可夫链
-# ============================================================================
-print("\n1. 马尔可夫链")
-print("-" * 70)
+def positive_integer(value, name, minimum=1):
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)) or value < minimum:
+        raise ValueError(f"{name} must be an integer >= {minimum}")
+    return int(value)
 
-# 定义转移矩阵（天气模型）
-# 状态：0=晴天，1=阴天，2=下雨
-transition_matrix = np.array([
-    [0.7, 0.2, 0.1],  # 晴天 → 晴天、阴天、下雨
-    [0.3, 0.4, 0.3],  # 阴天 → 晴天、阴天、下雨
-    [0.2, 0.3, 0.5]   # 下雨 → 晴天、阴天、下雨
-])
 
-state_names = ['Sunny', 'Cloudy', 'Rainy']
+def transition_matrix(values):
+    p = np.asarray(values, dtype=float)
+    if (p.ndim != 2 or p.shape[0] == 0 or p.shape[0] != p.shape[1]
+            or not np.isfinite(p).all() or (p < 0).any()
+            or not np.allclose(p.sum(axis=1), 1, rtol=0, atol=1e-12)):
+        raise ValueError("transition matrix must be finite, nonnegative and row stochastic")
+    return p
 
-print("转移矩阵（天气模型）:")
-print("       晴天  阴天  下雨")
-for i, state in enumerate(state_names):
-    print(f"{state:3s}  {transition_matrix[i]}")
 
-# 模拟马尔可夫链
-def simulate_markov_chain(P, initial_state, n_steps):
-    """模拟马尔可夫链"""
+def simulate_markov_chain(P, initial_state, n_steps, rng=None):
+    p = transition_matrix(P)
+    n_steps = positive_integer(n_steps, "n_steps", minimum=0)
+    initial_state = positive_integer(initial_state, "initial_state", minimum=0)
+    if initial_state >= len(p):
+        raise ValueError("initial state outside matrix")
+    rng = np.random.default_rng(42) if rng is None else rng
     states = [initial_state]
-    current_state = initial_state
-
     for _ in range(n_steps):
-        # 根据转移概率选择下一个状态
-        next_state = np.random.choice(len(P), p=P[current_state])
-        states.append(next_state)
-        current_state = next_state
-
+        states.append(int(rng.choice(len(p), p=p[states[-1]])))
     return np.array(states)
 
-# 从不同初始状态开始模拟
-n_steps = 100
-initial_states = [0, 1, 2]  # 晴天、阴天、下雨
 
-print(f"\n模拟 {n_steps} 步的马尔可夫链:")
-simulations = []
-for initial_state in initial_states:
-    states = simulate_markov_chain(transition_matrix, initial_state, n_steps)
-    simulations.append(states)
+def stationary_distribution(P):
+    p = transition_matrix(P)
+    matrix = np.vstack([p.T - np.eye(len(p)), np.ones(len(p))])
+    rhs = np.r_[np.zeros(len(p)), 1.0]
+    solution, _, rank, _ = np.linalg.lstsq(matrix, rhs, rcond=None)
+    if rank < len(p) or (solution < -1e-10).any():
+        raise ValueError("unique stationary distribution required")
+    solution = np.maximum(solution, 0)
+    return solution / solution.sum()
 
-    # 统计状态分布
-    unique, counts = np.unique(states, return_counts=True)
-    print(f"\n初始状态：{state_names[initial_state]}")
-    for state_idx, count in zip(unique, counts):
-        print(f"  {state_names[state_idx]}: {count/len(states)*100:.1f}%")
 
-# 计算平稳分布
-print("\n计算平稳分布:")
-# 求解 π = π * P，即 π * (P - I) = 0
-eigenvalues, eigenvectors = np.linalg.eig(transition_matrix.T)
-stationary_idx = np.argmax(np.abs(eigenvalues - 1) < 1e-10)
-stationary_dist = np.real(eigenvectors[:, stationary_idx])
-stationary_dist = stationary_dist / np.sum(stationary_dist)
-
-print("平稳分布:")
-for state, prob in zip(state_names, stationary_dist):
-    print(f"  {state}: {prob:.4f}")
-
-# ============================================================================
-# 2. AR(自回归)模型
-# ============================================================================
-print("\n2. AR(自回归)模型")
-print("-" * 70)
-
-# AR(1) 模型：X_t = φ * X_{t-1} + ε_t
-def generate_ar_process(phi, n_samples, sigma=1.0):
-    """生成 AR(1) 过程"""
-    x = np.zeros(n_samples)
-    x[0] = np.random.randn() * sigma
-
+def generate_ar_process(phi, n_samples, sigma=1.0, rng=None):
+    """Stationary Gaussian AR(1); sigma is innovation standard deviation."""
+    n_samples = positive_integer(n_samples, "n_samples")
+    if not np.isfinite(phi) or abs(phi) >= 1 or not np.isfinite(sigma) or sigma <= 0:
+        raise ValueError("use |phi| < 1 and positive finite sigma")
+    rng = np.random.default_rng(42) if rng is None else rng
+    x = np.empty(n_samples)
+    x[0] = rng.normal(scale=sigma / np.sqrt(1 - phi**2))
     for t in range(1, n_samples):
-        x[t] = phi * x[t-1] + np.random.randn() * sigma
-
+        x[t] = phi * x[t-1] + rng.normal(scale=sigma)
     return x
 
-# 生成不同参数的 AR 过程
-phi_values = [0.3, 0.7, 0.95, -0.7]
-n_samples = 500
-
-print("生成 AR(1) 过程（不同参数）:")
-ar_processes = []
-for phi in phi_values:
-    x = generate_ar_process(phi, n_samples)
-    ar_processes.append(x)
-
-    # 计算统计特性
-    mean = np.mean(x)
-    var = np.var(x)
-    acf_lag1 = np.corrcoef(x[:-1], x[1:])[0, 1]
-
-    print(f"\nφ = {phi:6.2f}:")
-    print(f"  均值: {mean:7.4f}")
-    print(f"  方差: {var:7.4f}")
-    print(f"  ACF(1): {acf_lag1:7.4f} (理论值: {phi:.4f})")
-
-# ============================================================================
-# 3. 自相关函数 (ACF)
-# ============================================================================
-print("\n3. 自相关函数 (ACF)")
-print("-" * 70)
 
 def compute_acf(x, max_lag=20):
-    """计算自相关函数"""
-    x = x - np.mean(x)
-    c0 = np.dot(x, x) / len(x)
-    acf = [1.0]
+    """Centered finite-record ACF, denominator N at every lag."""
+    x = np.asarray(x, dtype=float)
+    max_lag = positive_integer(max_lag, "max_lag", minimum=0)
+    if x.ndim != 1 or not np.isfinite(x).all() or len(x) <= max_lag:
+        raise ValueError("finite vector longer than max_lag required")
+    centered = x - x.mean()
+    energy = centered @ centered
+    if energy <= 0:
+        raise ValueError("ACF undefined for zero sample variance")
+    return np.array([1.0] + [
+        float(centered[:-lag] @ centered[lag:] / energy)
+        for lag in range(1, max_lag + 1)
+    ])
 
-    for lag in range(1, max_lag + 1):
-        c_lag = np.dot(x[:-lag], x[lag:]) / len(x)
-        acf.append(c_lag / c0)
 
-    return np.array(acf)
+def scalar_matrix(value, name):
+    matrix = np.asarray(value, dtype=float)
+    if matrix.shape != (1, 1) or not np.isfinite(matrix).all():
+        raise ValueError(f"{name} must be a finite 1x1 matrix")
+    return float(matrix[0, 0])
 
-print("AR(1) 过程的 ACF:")
-for phi, x in zip(phi_values, ar_processes):
-    acf = compute_acf(x, max_lag=10)
-    print(f"\nφ = {phi:6.2f}:")
-    print(f"  ACF: {acf[:6]}")
 
-# ============================================================================
-# 4. Kalman 滤波
-# ============================================================================
-print("\n4. Kalman 滤波")
-print("-" * 70)
-
-# 状态空间模型
-# x_{t+1} = A * x_t + w_t  (状态方程)
-# y_t = C * x_t + v_t      (观测方程)
-
-# 简单的一维模型
-A = np.array([[0.9]])  # 状态转移
-C = np.array([[1.0]])  # 观测矩阵
-Q = np.array([[0.1]])  # 过程噪声方差
-R = np.array([[1.0]])  # 观测噪声方差
-
-# 生成真实状态和观测
-n_time = 100
-true_states = np.zeros(n_time)
-observations = np.zeros(n_time)
-
-true_states[0] = np.random.randn()
-for t in range(1, n_time):
-    true_states[t] = A[0, 0] * true_states[t-1] + np.random.randn() * np.sqrt(Q[0, 0])
-    observations[t] = C[0, 0] * true_states[t] + np.random.randn() * np.sqrt(R[0, 0])
-
-print("状态空间模型:")
-print(f"  状态转移系数 A: {A[0, 0]}")
-print(f"  观测系数 C: {C[0, 0]}")
-print(f"  过程噪声方差 Q: {Q[0, 0]}")
-print(f"  观测噪声方差 R: {R[0, 0]}")
-
-# Kalman 滤波
 def kalman_filter(observations, A, C, Q, R, x0=0.0, P0=1.0):
-    """Kalman 滤波"""
-    n = len(observations)
-    x_filtered = np.zeros(n)
-    P_filtered = np.zeros(n)
-    x_predicted = np.zeros(n)
-    P_predicted = np.zeros(n)
+    """Scalar filter. x0/P0 are the prior for s[0], before observing y[0].
 
-    x = float(x0)
-    P = float(P0)
-    a = float(A[0, 0])
-    c = float(C[0, 0])
-    q = float(Q[0, 0])
-    r = float(R[0, 0])
+    Returns posterior means/variances, prior means/variances. At t=0 only
+    correct; at t>=1 first predict, then correct. No missing-observation mode.
+    """
+    y = np.asarray(observations, dtype=float)
+    a, c, q, r = [scalar_matrix(value, name)
+                   for value, name in zip((A, C, Q, R), ("A", "C", "Q", "R"))]
+    if (y.ndim != 1 or not len(y) or not np.isfinite(y).all()
+            or q < 0 or r <= 0 or not np.isfinite(x0)
+            or not np.isfinite(P0) or P0 < 0):
+        raise ValueError("finite observations, prior, Q>=0, R>0 and P0>=0 required")
+    posterior, covariance, predicted, predicted_covariance = [np.empty(len(y)) for _ in range(4)]
+    x, p = float(x0), float(P0)
+    for t, observation in enumerate(y):
+        x_pred, p_pred = (x, p) if t == 0 else (a*x, a*p*a + q)
+        residual_variance = c*p_pred*c + r
+        gain = p_pred*c / residual_variance
+        x = x_pred + gain * (observation - c*x_pred)
+        p = (1-gain*c)**2 * p_pred + gain**2 * r  # Scalar Joseph form.
+        posterior[t], covariance[t] = x, p
+        predicted[t], predicted_covariance[t] = x_pred, p_pred
+    return posterior, covariance, predicted, predicted_covariance
 
-    for t in range(n):
-        # 预测
-        x_pred = a * x
-        P_pred = a * P * a + q
 
-        # 更新
-        innovation = observations[t] - c * x_pred
-        innovation_var = c * P_pred * c + r
-        kalman_gain = P_pred * c / innovation_var
-        x = x_pred + kalman_gain * innovation
-        P = (1 - kalman_gain * c) * P_pred
+def run_experiment(seed=42, n_time=100):
+    n_time = positive_integer(n_time, "n_time", minimum=2)
+    p = np.array([[.7, .2, .1], [.3, .4, .3], [.2, .3, .5]])
+    stationary = stationary_distribution(p)
+    distributions = [np.array([1., 0., 0.])]
+    for _ in range(100):
+        distributions.append(distributions[-1] @ p)
+    rng = np.random.default_rng(seed)
+    paths = [simulate_markov_chain(p, initial, 100, rng) for initial in range(3)]
+    phis = [.3, .7, .95, -.7]
+    # Common innovation draws isolate the effect of phi.
+    ar = [generate_ar_process(phi, 500, rng=np.random.default_rng(seed+1)) for phi in phis]
+    a, c, q, r = .9, 1., .1, 1.
+    rng = np.random.default_rng(seed+2)
+    truth, observations = np.empty(n_time), np.empty(n_time)
+    truth[0] = rng.normal()
+    observations[0] = c*truth[0] + rng.normal(scale=np.sqrt(r))
+    for t in range(1, n_time):
+        truth[t] = a*truth[t-1] + rng.normal(scale=np.sqrt(q))
+        observations[t] = c*truth[t] + rng.normal(scale=np.sqrt(r))
+    filters = {}
+    for assumed_r in (.1, 1., 10.):
+        mean, cov, prediction, prediction_cov = kalman_filter(
+            observations, [[a]], [[c]], [[q]], [[assumed_r]])
+        filters[assumed_r] = {
+            "mean": mean, "covariance": cov, "prediction": prediction,
+            "prediction_covariance": prediction_cov,
+            "gain": prediction_cov*c / (c*prediction_cov*c + assumed_r),
+            "innovation": observations - c*prediction,
+            "mse": float(np.mean((mean-truth)**2)),
+        }
+    return {"seed": seed, "transition_matrix": p, "stationary": stationary,
+            "distributions": np.array(distributions), "paths": paths,
+            "phis": phis, "ar": ar, "truth": truth, "observations": observations,
+            "filters": filters, "A": a, "C": c, "Q_true": q, "R_true": r}
 
-        x_filtered[t] = x
-        P_filtered[t] = P
-        x_predicted[t] = x_pred
-        P_predicted[t] = P_pred
 
-    return x_filtered, P_filtered, x_predicted, P_predicted
+def plot_results(result, output_path=OUTPUT_PATH):
+    import matplotlib.pyplot as plt
+    with plt.rc_context({"font.family": "sans-serif",
+                         "font.sans-serif": ["Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans"],
+                         "axes.unicode_minus": False}):
+        fig, axes = plt.subplots(3, 3, figsize=(16, 12), constrained_layout=True)
+        names = ["晴", "阴", "雨"]
+        ax = axes[0, 0]
+        for initial, states in enumerate(result["paths"]):
+            ax.plot(states[:40], marker=".", alpha=.7, label=f"初始：{names[initial]}")
+        ax.set(title="离散状态的一次随机路径", xlabel="步数", ylabel="状态")
+        ax.set_yticks([0, 1, 2], names)
+        ax.legend(fontsize=8)
+        ax = axes[0, 1]
+        for i, name in enumerate(names):
+            ax.plot(result["distributions"][:, i], label=name)
+            ax.axhline(result["stationary"][i], ls="--", alpha=.5)
+        ax.set(title="分布递推：每个时刻的概率", xlabel="步数", ylabel="概率")
+        ax.legend(fontsize=8)
+        ax = axes[0, 2]
+        im = ax.imshow(result["transition_matrix"], vmin=0, vmax=1, cmap="Blues")
+        ax.set_xticks([0, 1, 2], names)
+        ax.set_yticks([0, 1, 2], names)
+        ax.set(title="行：当前状态；列：下一状态", xlabel="下一状态", ylabel="当前状态")
+        for i in range(3):
+            for j in range(3):
+                ax.text(j, i, f'{result["transition_matrix"][i,j]:.1f}', ha="center", va="center")
+        fig.colorbar(im, ax=ax)
+        for ax, idx in zip(axes[1, :2], (1, 3)):
+            ax.plot(result["ar"][idx][:100])
+            ax.set(title=f'平稳初始化 AR(1)：系数 {result["phis"][idx]}',
+                   xlabel="样本索引", ylabel="数值")
+        ax = axes[1, 2]
+        for phi, values in zip(result["phis"], result["ar"]):
+            line, = ax.plot(compute_acf(values, 20), label=f"样本：{phi}")
+            ax.plot(phi**np.arange(21), "--", color=line.get_color(), alpha=.6)
+        ax.set(title="实线：有限样本 ACF；虚线：理论", xlabel="滞后", ylabel="相关系数")
+        ax.legend(fontsize=8)
+        baseline = result["filters"][1.]
+        ax = axes[2, 0]
+        ax.plot(result["truth"], label="真实状态")
+        ax.scatter(np.arange(len(result["truth"])), result["observations"], s=7, alpha=.4, label="含噪观测")
+        ax.plot(baseline["mean"], label="校正后估计")
+        ax.set(title="固定同一条状态与观测", xlabel="时刻", ylabel="数值")
+        ax.legend(fontsize=8)
+        ax = axes[2, 1]
+        rs = list(result["filters"])
+        ax.bar([str(r) for r in rs], [result["filters"][r]["mse"] for r in rs])
+        ax.set(title="只改变滤波器假设的观测噪声", xlabel="假设 R（实际 R=1）", ylabel="此路径的估计 MSE")
+        ax = axes[2, 2]
+        ax.plot(baseline["innovation"], label="预测残差")
+        bound = 2*np.sqrt(baseline["prediction_covariance"] + 1.)
+        ax.fill_between(np.arange(len(bound)), -bound, bound, alpha=.2, label="模型内残差标准差的 2 倍")
+        ax.set(title="预测残差与模型内不确定性", xlabel="时刻", ylabel="残差")
+        ax.legend(fontsize=8)
+        for ax in axes.flat:
+            ax.grid(alpha=.2)
+        fig.suptitle("合成过程：状态分布、历史相关与观测校正", fontsize=17)
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(output_path, dpi=140)
+        plt.close(fig)
+    return output_path
 
-x_filtered, P_filtered, x_predicted, P_predicted = kalman_filter(
-    observations, A, C, Q, R
-)
 
-print(f"\nKalman 滤波结果:")
-print(f"  真实状态均值: {np.mean(true_states):.4f}")
-print(f"  观测均值: {np.mean(observations):.4f}")
-print(f"  滤波估计均值: {np.mean(x_filtered):.4f}")
-print(f"  真实状态方差: {np.var(true_states):.4f}")
-print(f"  观测方差: {np.var(observations):.4f}")
-print(f"  滤波估计方差: {np.var(x_filtered):.4f}")
+def main():
+    result = run_experiment()
+    print(json.dumps({"data_kind": "synthetic_process_mechanism", "seed": result["seed"],
+        "stationary_distribution": result["stationary"].tolist(),
+        "observed_mse": float(np.mean((result["observations"]-result["truth"])**2)),
+        "filter_mse_by_assumed_R": {str(r): row["mse"] for r, row in result["filters"].items()}},
+        ensure_ascii=False, indent=2))
+    print("Saved:", plot_results(result))
 
-# ============================================================================
-# 5. 可视化
-# ============================================================================
-print("\n5. 生成可视化图表")
-print("-" * 70)
 
-fig = plt.figure(figsize=(16, 12))
-
-# 子图1：马尔可夫链模拟
-ax = fig.add_subplot(3, 3, 1)
-colors_mc = ['gold', 'gray', 'blue']
-for i, (initial_state, states) in enumerate(zip(initial_states, simulations)):
-    ax.plot(states[:50], 'o-', color=colors_mc[i], alpha=0.7,
-            label=f'Init: {state_names[initial_state]}', markersize=4)
-ax.set_xlabel('Time Step')
-ax.set_ylabel('State')
-ax.set_yticks([0, 1, 2])
-ax.set_yticklabels(state_names)
-ax.set_title('Markov Chain Simulation', fontsize=12, fontweight='bold')
-ax.legend(fontsize=8)
-ax.grid(True, alpha=0.3)
-
-# 子图2：马尔可夫链的状态分布收敛
-ax = fig.add_subplot(3, 3, 2)
-state_dist = np.zeros((n_steps, 3))
-for t in range(n_steps):
-    for i in range(3):
-        state_dist[t, i] = np.sum(simulations[0][:t+1] == i) / (t + 1)
-
-for i, state in enumerate(state_names):
-    ax.plot(state_dist[:, i], label=state, linewidth=2)
-ax.axhline(y=stationary_dist[0], color='gold', linestyle='--', alpha=0.5)
-ax.axhline(y=stationary_dist[1], color='gray', linestyle='--', alpha=0.5)
-ax.axhline(y=stationary_dist[2], color='blue', linestyle='--', alpha=0.5)
-ax.set_xlabel('Time Step')
-ax.set_ylabel('State Probability')
-ax.set_title('Markov Chain: State Distribution Convergence', fontsize=12, fontweight='bold')
-ax.legend(fontsize=8)
-ax.grid(True, alpha=0.3)
-
-# 子图3：转移矩阵的热力图
-ax = fig.add_subplot(3, 3, 3)
-im = ax.imshow(transition_matrix, cmap='YlOrRd', aspect='auto')
-ax.set_xticks([0, 1, 2])
-ax.set_yticks([0, 1, 2])
-ax.set_xticklabels(state_names)
-ax.set_yticklabels(state_names)
-ax.set_xlabel('Next State')
-ax.set_ylabel('Current State')
-ax.set_title('Transition Matrix', fontsize=12, fontweight='bold')
-for i in range(3):
-    for j in range(3):
-        ax.text(j, i, f'{transition_matrix[i, j]:.2f}',
-                ha='center', va='center', fontsize=10)
-plt.colorbar(im, ax=ax)
-
-# 子图4-6：AR 过程
-for idx, (phi, x) in enumerate(zip(phi_values[:3], ar_processes[:3])):
-    ax = fig.add_subplot(3, 3, 4 + idx)
-    ax.plot(x[:100], linewidth=1, alpha=0.7)
-    ax.set_xlabel('Time')
-    ax.set_ylabel('Value')
-    ax.set_title(f'AR(1) Process, phi={phi}', fontsize=12, fontweight='bold')
-    ax.grid(True, alpha=0.3)
-
-# 子图7：ACF 对比
-ax = fig.add_subplot(3, 3, 7)
-for phi, x in zip(phi_values[:3], ar_processes[:3]):
-    acf = compute_acf(x, max_lag=20)
-    ax.plot(acf, marker='o', label=f'φ={phi}', markersize=4)
-ax.axhline(y=0, color='k', linestyle='-', linewidth=0.5)
-ax.set_xlabel('Lag')
-ax.set_ylabel('Autocorrelation')
-ax.set_title('ACF of AR(1) Process', fontsize=12, fontweight='bold')
-ax.legend(fontsize=8)
-ax.grid(True, alpha=0.3)
-
-# 子图8：Kalman 滤波结果
-ax = fig.add_subplot(3, 3, 8)
-ax.plot(true_states, 'g-', linewidth=2, label='True State', alpha=0.7)
-ax.plot(observations, 'b.', markersize=4, label='Observation', alpha=0.5)
-ax.plot(x_filtered, 'r-', linewidth=1.5, label='Kalman Filter', alpha=0.8)
-ax.set_xlabel('Time')
-ax.set_ylabel('Value')
-ax.set_title('Kalman Filter', fontsize=12, fontweight='bold')
-ax.legend(fontsize=8)
-ax.grid(True, alpha=0.3)
-
-# 子图9：滤波误差
-ax = fig.add_subplot(3, 3, 9)
-error = true_states - x_filtered
-ax.plot(error, linewidth=1, alpha=0.7)
-ax.axhline(y=0, color='k', linestyle='--', linewidth=1)
-ax.fill_between(range(len(error)), -2*np.sqrt(P_filtered), 2*np.sqrt(P_filtered),
-                alpha=0.3, label='±2σ Confidence Band')
-ax.set_xlabel('Time')
-ax.set_ylabel('Error')
-ax.set_title('Kalman Filter Error', fontsize=12, fontweight='bold')
-ax.legend(fontsize=8)
-ax.grid(True, alpha=0.3)
-
-plt.tight_layout()
-plt.savefig('assets/ch01_stochastic_processes.png', dpi=150, bbox_inches='tight')
-print("图表已保存到 assets/ch01_stochastic_processes.png")
-
-# ============================================================================
-# 6. 平稳性检验
-# ============================================================================
-print("\n6. 平稳性检验")
-print("-" * 70)
-
-# 生成平稳和非平稳过程
-stationary_process = generate_ar_process(0.5, 500)
-non_stationary_process = np.cumsum(np.random.randn(500))  # 随机游走
-
-print("平稳过程 (AR(1), φ=0.5):")
-print(f"  均值: {np.mean(stationary_process):.4f}")
-print(f"  方差: {np.var(stationary_process):.4f}")
-acf_stat = compute_acf(stationary_process, max_lag=5)
-print(f"  ACF: {acf_stat}")
-
-print("\n非平稳过程 (随机游走):")
-print(f"  均值: {np.mean(non_stationary_process):.4f}")
-print(f"  方差: {np.var(non_stationary_process):.4f}")
-acf_non_stat = compute_acf(non_stationary_process, max_lag=5)
-print(f"  ACF: {acf_non_stat}")
-
-print("\n" + "=" * 70)
-print("实验完成！")
-print("=" * 70)
+if __name__ == "__main__":
+    main()

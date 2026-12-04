@@ -4,6 +4,16 @@
 # notebooks. It does not contain secrets, weights, or downloaded files.
 
 models:
+  qwen2_5_05b_prompt:
+    access: local_optional
+    provider: Hugging Face / Qwen
+    default_model: Qwen/Qwen2.5-0.5B-Instruct
+    revision: 7ae557604adf67be50417f59c2c2f167def9a775
+    chapters: ["06"]
+    required: false
+    setup_docs:
+      - projects/prompt_comparison/README.md
+    notes: "Explicit cached CPU generation only; default practice replays saved real outputs without loading weights."
   deepseek_api:
     access: api_optional
     provider: DeepSeek

@@ -1,7 +1,6 @@
-"""
-实验5.4a：LoRA 低秩分解可视化
-对应章节：第5章 5.4 微调
-目标：展示 LoRA 的矩阵分解原理，对比全量微调与 LoRA 的参数量差异
+"""实验 5.4：LoRA 参数结构与低秩容量约束。
+
+SVD 只分析人为构造的更新矩阵可表示性，不模拟 LoRA 训练。
 """
 
 from pathlib import Path
@@ -10,194 +9,101 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import Normalize
 
-plt.rcParams["font.family"] = "sans-serif"
-plt.rcParams["axes.unicode_minus"] = False
 
 OUTPUT_PATH = Path("assets/ch05_lora_visualization.png")
 
 
-def low_rank_approx(w, rank):
-    """用 SVD 做低秩近似，模拟 LoRA 的 A×B 分解"""
-    u, s, vt = np.linalg.svd(w, full_matrices=False)
-    w_approx = u[:, :rank] @ np.diag(s[:rank]) @ vt[:rank, :]
-    error = np.linalg.norm(w - w_approx, "fro") / np.linalg.norm(w, "fro")
-    return w_approx, float(error)
+def best_low_rank_error(delta, rank):
+    """计算给定矩阵的最佳 rank-r SVD 近似误差。"""
+    u, singular_values, vt = np.linalg.svd(delta, full_matrices=False)
+    approximation = (
+        u[:, :rank] @ np.diag(singular_values[:rank]) @ vt[:rank, :]
+    )
+    error = np.linalg.norm(delta - approximation, "fro") / np.linalg.norm(delta, "fro")
+    return approximation, float(error)
 
 
 def run_experiment(seed=42):
     rng = np.random.RandomState(seed)
-    d = 64
-    w_original = rng.randn(d, d) * 0.1
-    rank_true = 4
-    a_true = rng.randn(d, rank_true) * 0.3
-    b_true = rng.randn(rank_true, d) * 0.3
-    w_delta = a_true @ b_true
+    d_in, d_out, true_rank = 64, 64, 4
+    b_true = rng.randn(d_out, true_rank) * 0.3
+    a_true = rng.randn(true_rank, d_in) * 0.3
+    delta = b_true @ a_true
 
-    ranks = [1, 2, 4, 8, 16, 32]
-    errors = []
-    param_ratios = []
-    for rank in ranks:
-        _, err = low_rank_approx(w_delta, rank)
-        errors.append(err)
-        param_ratios.append(2 * d * rank / (d * d) * 100)
-
+    ranks = np.array([1, 2, 4, 8, 16, 32])
+    errors = np.array([best_low_rank_error(delta, int(rank))[1] for rank in ranks])
+    parameter_counts = ranks * (d_in + d_out)
+    full_parameter_count = d_in * d_out
+    parameter_ratios = parameter_counts / full_parameter_count * 100
     return {
-        "d": d,
-        "w_original": w_original,
-        "rank_true": rank_true,
-        "w_delta": w_delta,
-        "ranks": np.array(ranks),
-        "errors": np.array(errors),
-        "param_ratios": np.array(param_ratios),
+        "d_in": d_in,
+        "d_out": d_out,
+        "true_rank": true_rank,
+        "delta": delta,
+        "ranks": ranks,
+        "errors": errors,
+        "parameter_counts": parameter_counts,
+        "parameter_ratios": parameter_ratios,
+        "full_parameter_count": full_parameter_count,
     }
-
-
-def print_summary(result):
-    print("=" * 70)
-    print("LoRA: Low-Rank Adaptation for Efficient Finetuning")
-    print("=" * 70)
-    for rank, error, ratio in zip(result["ranks"], result["errors"], result["param_ratios"]):
-        print(f"rank={rank:>2}: error={error * 100:.2f}%, params={ratio:.2f}% of full")
 
 
 def plot_results(result, output_path=OUTPUT_PATH):
-    fig = plt.figure(figsize=(16, 7))
-    fig.suptitle(
-        "LoRA: Low-Rank Adaptation for Efficient Finetuning",
-        fontsize=14,
-        fontweight="bold",
-    )
-    gs = plt.GridSpec(1, 3, figure=fig, wspace=0.35)
+    fig, axes = plt.subplots(1, 3, figsize=(16, 6))
+    fig.suptitle("LoRA: Parameter Structure and Toy Capacity Check", fontsize=14, fontweight="bold")
 
-    ax1 = fig.add_subplot(gs[0])
-    d_show = 8
-    r_show = 2
-    rng = np.random.RandomState(42)
-    w_show = rng.randn(d_show, d_show)
-    a_show = rng.randn(d_show, r_show)
-    b_show = rng.randn(r_show, d_show)
-    positions = {
-        "W": (0.0, 0.1, 0.35, 0.8),
-        "A": (0.45, 0.1, 0.12, 0.8),
-        "B": (0.62, 0.35, 0.35, 0.3),
-    }
+    d_show, rank_show = 8, 2
+    rng = np.random.RandomState(7)
+    b_show = rng.randn(d_show, rank_show)
+    a_show = rng.randn(rank_show, d_show)
+    delta_show = b_show @ a_show
     norm = Normalize(vmin=-2, vmax=2)
-    cmap = plt.cm.RdBu_r
-    for label, (left, bottom, width, height) in positions.items():
-        data = w_show if label == "W" else a_show if label == "A" else b_show
-        ax_inset = ax1.inset_axes([left, bottom, width, height])
-        ax_inset.imshow(data, cmap=cmap, norm=norm, aspect="auto")
-        ax_inset.set_xticks([])
-        ax_inset.set_yticks([])
-        ax_inset.set_title(
-            f"{label}\n({data.shape[0]}×{data.shape[1]})",
-            fontsize=9,
-            fontweight="bold",
-        )
-    ax1.text(0.41, 0.5, "≈", transform=ax1.transAxes, fontsize=20, ha="center", va="center")
-    ax1.text(0.59, 0.5, "×", transform=ax1.transAxes, fontsize=16, ha="center", va="center")
-    ax1.axis("off")
-    ax1.set_title(
-        (
-            f"Matrix Decomposition\nΔW({d_show}×{d_show}) ≈ "
-            f"A({d_show}×{r_show}) × B({r_show}×{d_show})"
-        ),
-        fontsize=11,
+    axes[0].imshow(delta_show, cmap="RdBu_r", norm=norm)
+    axes[0].set_title(f"ΔW = B A\n({d_show}×{d_show}) = ({d_show}×{rank_show})({rank_show}×{d_show})")
+    axes[0].set_xlabel("LoRA learns the update, while W₀ stays frozen")
+    axes[0].set_xticks([])
+    axes[0].set_yticks([])
+
+    axes[1].plot(result["ranks"], result["errors"] * 100, "o-", color="#C62828")
+    axes[1].axvline(result["true_rank"], color="#2E7D32", linestyle="--", label="constructed rank")
+    axes[1].set_xlabel("Allowed rank")
+    axes[1].set_ylabel("Best SVD approximation error (%)")
+    axes[1].set_title("Best rank-r approximation\nof a constructed update")
+    axes[1].grid(True, alpha=0.25)
+    axes[1].legend(fontsize=9)
+
+    axes[2].bar(
+        [str(rank) for rank in result["ranks"]],
+        result["parameter_ratios"],
+        color="#1565C0",
     )
-    ax1.text(
+    axes[2].set_xlabel("Rank")
+    axes[2].set_ylabel("Trainable params / full matrix (%)")
+    axes[2].set_title(
+        f"Parameter count for one {result['d_out']}×{result['d_in']} matrix"
+    )
+    axes[2].grid(True, axis="y", alpha=0.2)
+
+    fig.text(
         0.5,
-        0.02,
-        f"Full: {d_show}×{d_show}={d_show**2} params\n"
-        f"LoRA (r={r_show}): {d_show}×{r_show}+{r_show}×{d_show}={2*d_show*r_show} params\n"
-        f"Reduction: {2*d_show*r_show/(d_show**2)*100:.0f}% of original",
-        transform=ax1.transAxes,
-        fontsize=8.5,
+        0.01,
+        "The SVD panel tests representational capacity of a constructed ΔW; it does not predict task quality or equivalence to full fine-tuning.",
         ha="center",
-        va="bottom",
-        bbox=dict(boxstyle="round,pad=0.3", facecolor="#E3F2FD", edgecolor="#1565C0", alpha=0.8),
+        fontsize=9,
+        color="#526076",
     )
-
-    ax2 = fig.add_subplot(gs[1])
-    ax2.plot(
-        result["ranks"],
-        result["errors"] * 100,
-        "o-",
-        color="#E53935",
-        linewidth=2,
-        markersize=7,
-        label="Approximation error (%)",
-    )
-    ax2.fill_between(result["ranks"], result["errors"] * 100, alpha=0.15, color="#E53935")
-    ax2.axhline(5, color="#999", linestyle="--", linewidth=1, label="5% error threshold")
-    ax2.set_xlabel("LoRA Rank (r)", fontsize=10)
-    ax2.set_ylabel("Relative Frobenius Error (%)", fontsize=10)
-    ax2.set_title("Approximation Quality vs Rank\n(lower rank = fewer params)", fontsize=11)
-    ax2.legend(fontsize=9)
-    ax2.spines["top"].set_visible(False)
-    ax2.spines["right"].set_visible(False)
-    ax2.grid(True, alpha=0.3)
-    r4_idx = int(np.where(result["ranks"] == 4)[0][0])
-    ax2.annotate(
-        (
-            f"r=4: {result['errors'][r4_idx] * 100:.1f}% error\n"
-            f"{result['param_ratios'][r4_idx]:.1f}% params"
-        ),
-        xy=(4, result["errors"][r4_idx] * 100),
-        xytext=(10, result["errors"][r4_idx] * 100 + 5),
-        fontsize=8,
-        color="#2E7D32",
-        arrowprops=dict(arrowstyle="->", color="#2E7D32", lw=1),
-    )
-
-    ax3 = fig.add_subplot(gs[2])
-    model_configs = [
-        ("Full\nFinetune", 7000, "#E53935"),
-        ("LoRA\nr=64", 8.4, "#FF9800"),
-        ("LoRA\nr=16", 2.1, "#FFC107"),
-        ("LoRA\nr=8", 1.05, "#4CAF50"),
-        ("LoRA\nr=4", 0.52, "#2E7D32"),
-    ]
-    names = [cfg[0] for cfg in model_configs]
-    params = [cfg[1] for cfg in model_configs]
-    colors = [cfg[2] for cfg in model_configs]
-    bars = ax3.bar(names, params, color=colors, edgecolor="white", linewidth=1)
-    ax3.set_yscale("log")
-    ax3.set_ylabel("Trainable Parameters (M, log scale)", fontsize=10)
-    ax3.set_title(
-        "Trainable Parameters\nLLaMA-7B (7B total params)",
-        fontsize=11,
-    )
-    ax3.spines["top"].set_visible(False)
-    ax3.spines["right"].set_visible(False)
-    for bar, val in zip(bars, params):
-        label = f"{val:.1f}M" if val < 100 else f"{val:.0f}M"
-        ax3.text(
-            bar.get_x() + bar.get_width() / 2,
-            bar.get_height() * 1.3,
-            label,
-            ha="center",
-            fontsize=8.5,
-            fontweight="bold",
-        )
-    ax3.annotate(
-        "0.12% of\nfull model",
-        xy=(4, 0.52),
-        xytext=(3.2, 0.15),
-        fontsize=8,
-        color="#2E7D32",
-        arrowprops=dict(arrowstyle="->", color="#2E7D32", lw=1),
-    )
-
+    plt.tight_layout(rect=(0, 0.04, 1, 0.94))
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(output_path, dpi=120, bbox_inches="tight")
     plt.close(fig)
-    return Path(output_path)
+    return output_path
 
 
 def main():
     result = run_experiment()
-    print_summary(result)
-    output_path = plot_results(result)
-    print(f"Saved: {output_path}")
+    print("LoRA toy capacity check; this is not a training simulation")
+    print(f"Saved: {plot_results(result)}")
 
 
 if __name__ == "__main__":

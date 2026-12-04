@@ -47,8 +47,11 @@ def test_estimation_states_rank_and_regular_conditions():
     assert "若 $\\mathbf X$ 满列秩" in estimation
     assert r"\mathbf X^+\mathbf y" in estimation
     assert "模型可辨识" in estimation
-    assert "向量参数" in estimation
-    assert r"\mathbf I(\boldsymbol\theta)" in estimation
+    assert "extensions/estimation_bounds.md" in estimation
+    bounds = read_doc("01_dsp/extensions/estimation_bounds.md")
+    assert "向量参数" in bounds
+    assert "正则" in bounds
+    assert r"\mathbf I(\boldsymbol\theta)" in bounds
 
 
 def test_system_and_filter_claims_are_scoped():
@@ -60,6 +63,24 @@ def test_system_and_filter_claims_are_scoped():
     assert "多数框架实际计算不翻转核的互相关" in filters
 
 
+def test_dsp_bridges_keep_mathematical_boundaries():
+    signals = read_doc("01_dsp/01_signals.md")
+    fourier = read_doc("01_dsp/02_fourier.md")
+    decomposition = read_doc("01_dsp/08_matrix_decomposition.md")
+    advanced = read_doc("01_dsp/extensions/advanced_topics.md")
+    systems = read_doc("01_dsp/extensions/linear_systems.md")
+
+    assert "token ID 是查表索引，编号之差没有词义距离的含义" in signals
+    assert "傅里叶系数描述信号在指定频率基上的分量" in fourier
+    assert "注意力权重由输入经投影、匹配和归一化得到" in fourier
+    assert "不存在可直接套用的语言版 Nyquist 定理" in fourier
+    assert "PCA 可能删除有用成分" in decomposition
+    assert "信号长度是否为 2 的幂" in advanced
+    assert "它们不等同于线性系统中由秩条件定义的可控性" in systems
+    assert "连续 Jacobian" not in systems
+    assert "连乘各时间步的 Jacobian" in systems
+
+
 def test_convexity_does_not_overpromise_existence_or_convergence():
     convexity = read_doc("02_optimization/extensions/convex_analysis.md")
 
@@ -67,6 +88,22 @@ def test_convexity_does_not_overpromise_existence_or_convergence():
     assert "凸函数上梯度下降必然收敛" in convexity
     assert "Slater 条件" in convexity
     assert "过参数化一定更容易优化" in convexity
+
+
+def test_advanced_optimization_keeps_conditions_and_measurements():
+    advanced = read_doc("02_optimization/extensions/advanced_optimization.md")
+    trees = read_doc("02_optimization/extensions/tree_data_structures.md")
+    operations = read_doc("02_optimization/extensions/operations_research_basics.md")
+
+    assert "二次收敛”是局部结论" in advanced
+    assert "不能只比较两个大 O 符号" in advanced
+    assert "不存在对所有模型有效的固定学习率" in advanced
+    assert "SGD 自动找到平坦最优点" in advanced
+    assert "GPT-3: 175B参数" not in advanced
+    assert "二阶方法快5倍" not in advanced
+    assert "树高为最大深度 $h$" in trees
+    assert r"2^{h+1}-1" in trees
+    assert r"P(s'\mid s,a)" in operations
 
 
 def test_deep_learning_bridge_uses_structural_claims():
@@ -77,7 +114,8 @@ def test_deep_learning_bridge_uses_structural_claims():
     assert "平移等变性" in cnn
     assert "不能只由卷积运算保证" in cnn
     assert "Jacobian" in sequence
-    assert r"\operatorname{softmax}_{\text{key}}" in transformer
+    assert "../04_transformer/01_attention.md" in transformer
+    assert r"\operatorname{softmax}_{\text{key}}" in read_doc("04_transformer/01_attention.md")
     assert "由注意力 Mask 决定" in transformer
 
 

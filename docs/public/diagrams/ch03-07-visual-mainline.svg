@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 720" role="img" aria-labelledby="title desc">
+  <title id="title">从图像信号到多模态语言接口的跨章节学习主线</title>
+  <desc id="desc">学习者从图像采样与质量出发，依次理解可学习视觉表示、检测与分割、深度与几何、视觉 token 和注意力，最后学习跨模态对齐与语言接口。语义结果和空间约束共同用于系统验收，但并非每个多模态模型的固定串行流水线。</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #172033; }
+    .title { font-size: 28px; font-weight: 700; }
+    .stage { font-size: 15px; font-weight: 700; fill: #475569; }
+    .node { font-size: 19px; font-weight: 700; }
+    .detail { font-size: 14px; fill: #526076; }
+    .lane { font-size: 17px; font-weight: 700; }
+    .boundary { font-size: 15px; fill: #7c2d12; }
+    .arrow { stroke: #64748b; stroke-width: 4; fill: none; }
+    .evidence { stroke: #0f766e; stroke-width: 4; stroke-dasharray: 10 8; fill: none; }
+  </style>
+
+  <rect width="1440" height="720" rx="24" fill="#f8fafc"/>
+  <text x="55" y="58" class="title">按章节学习图像表示、任务输出、几何与语言对齐</text>
+
+  <text x="70" y="115" class="stage">第 1 章 · 信号</text>
+  <text x="300" y="115" class="stage">第 3 章 · 表示</text>
+  <text x="535" y="115" class="stage">第 3 章 · 任务</text>
+  <text x="770" y="115" class="stage">第 3 章扩展 · 空间</text>
+  <text x="1005" y="115" class="stage">第 4 章 · 关系</text>
+  <text x="1235" y="115" class="stage">第 7 章 · 对齐</text>
+
+  <rect x="55" y="145" width="185" height="145" rx="18" fill="#dbeafe" stroke="#60a5fa" stroke-width="2"/>
+  <text x="90" y="188" class="node">图像信号</text>
+  <text x="75" y="222" class="detail">采样 · 噪声 · 分辨率</text>
+  <text x="75" y="248" class="detail">滤波与频率结构</text>
+
+  <rect x="285" y="145" width="185" height="145" rx="18" fill="#e0e7ff" stroke="#818cf8" stroke-width="2"/>
+  <text x="316" y="188" class="node">视觉表示</text>
+  <text x="305" y="222" class="detail">卷积 · 特征图 · 编码器</text>
+  <text x="305" y="248" class="detail">局部结构与感受野</text>
+
+  <rect x="515" y="145" width="185" height="145" rx="18" fill="#ede9fe" stroke="#a78bfa" stroke-width="2"/>
+  <text x="545" y="188" class="node">任务结构</text>
+  <text x="535" y="222" class="detail">分类 · 检测 · 分割</text>
+  <text x="535" y="248" class="detail">类别、框与像素掩码</text>
+
+  <rect x="745" y="145" width="185" height="145" rx="18" fill="#dcfce7" stroke="#4ade80" stroke-width="2"/>
+  <text x="775" y="188" class="node">空间约束</text>
+  <text x="765" y="222" class="detail">深度 · 位姿 · 三角化</text>
+  <text x="765" y="248" class="detail">重投影误差与 BA</text>
+
+  <rect x="975" y="145" width="185" height="145" rx="18" fill="#cffafe" stroke="#22d3ee" stroke-width="2"/>
+  <text x="1001" y="188" class="node">视觉 token</text>
+  <text x="995" y="222" class="detail">patch · 位置 · 注意力</text>
+  <text x="995" y="248" class="detail">内容相关的关系聚合</text>
+
+  <rect x="1205" y="145" width="185" height="145" rx="18" fill="#ffedd5" stroke="#fb923c" stroke-width="2"/>
+  <text x="1234" y="188" class="node">语言对齐</text>
+  <text x="1225" y="222" class="detail">CLIP · 投影器 · LLM</text>
+  <text x="1225" y="248" class="detail">检索、预测与生成</text>
+
+  <path d="M240 217H275M470 217H505M700 217H735M930 217H965M1160 217H1195" class="arrow"/>
+  <polygon points="275,217 260,208 260,226" fill="#64748b"/>
+  <polygon points="505,217 490,208 490,226" fill="#64748b"/>
+  <polygon points="735,217 720,208 720,226" fill="#64748b"/>
+  <polygon points="965,217 950,208 950,226" fill="#64748b"/>
+  <polygon points="1195,217 1180,208 1180,226" fill="#64748b"/>
+
+  <rect x="95" y="365" width="1250" height="210" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="135" y="410" class="lane">进入多模态系统后，需要分别验证三类证据</text>
+
+  <rect x="135" y="445" width="325" height="90" rx="15" fill="#eff6ff"/>
+  <text x="165" y="480" class="node">信号与表示是否保真</text>
+  <text x="165" y="510" class="detail">小目标、文字、边界和时空细节</text>
+
+  <rect x="555" y="445" width="325" height="90" rx="15" fill="#f0fdf4"/>
+  <text x="585" y="480" class="node">语义与空间是否正确</text>
+  <text x="585" y="510" class="detail">类别、区域、深度、位姿与关系</text>
+
+  <rect x="975" y="445" width="325" height="90" rx="15" fill="#fff7ed"/>
+  <text x="1005" y="480" class="node">语言输出是否有依据</text>
+  <text x="1005" y="510" class="detail">检索、生成、定位和系统指标</text>
+
+  <path d="M608 290C608 335 718 330 718 435" class="evidence"/>
+  <polygon points="718,435 709,420 727,420" fill="#0f766e"/>
+  <path d="M838 290C838 335 718 330 718 435" class="evidence"/>
+  <path d="M1298 290V435" class="evidence"/>
+  <polygon points="1298,435 1289,420 1307,420" fill="#0f766e"/>
+
+  <rect x="95" y="615" width="1250" height="58" rx="15" fill="#ffedd5"/>
+  <text x="135" y="650" class="boundary">上排箭头表示阅读顺序；构建系统时，按任务选择视觉编码器、检测、分割或几何模块。</text>
+</svg>

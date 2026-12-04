@@ -1,0 +1,397 @@
+{
+  "data_kind": "automatic_caption_signals",
+  "conditions": [
+    {
+      "budget": 64,
+      "independent_images": 10,
+      "rows": [
+        {
+          "image_id": 285,
+          "text": "The bear's head is positioned above its body, with its ears perked up and eyes looking directly at the camera.",
+          "empty": false,
+          "output_tokens": 25,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.33139660954475403,
+          "clipscore_style": 0.8284915238618851
+        },
+        {
+          "image_id": 785,
+          "text": "A skier wearing a red jacket, black pants, and a striped hat is skiing down a snowy slope with ski poles in hand, surrounded by orange poles marking",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3285771310329437,
+          "clipscore_style": 0.8214428275823593
+        },
+        {
+          "image_id": 872,
+          "text": "A baseball player in a white uniform is running on the field, with another player in a green uniform catching the ball behind him.",
+          "empty": false,
+          "output_tokens": 27,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [
+            "player in a"
+          ],
+          "clip_cosine": 0.31901708245277405,
+          "clipscore_style": 0.7975427061319351
+        },
+        {
+          "image_id": 885,
+          "text": "A tennis player in a white shirt and blue shorts is about to hit a ball with a yellow racket, while another player in a dark shirt and white hat stands",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [
+            "player in a"
+          ],
+          "clip_cosine": 0.32484540343284607,
+          "clipscore_style": 0.8121135085821152
+        },
+        {
+          "image_id": 1000,
+          "text": "The group of children is standing in front of a tennis court, with some holding tennis rackets and others wearing white shirts and hats.",
+          "empty": false,
+          "output_tokens": 28,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3340303599834442,
+          "clipscore_style": 0.8350758999586105
+        },
+        {
+          "image_id": 1268,
+          "text": "A person is taking a photograph of swans on the river, while others sit and watch nearby.",
+          "empty": false,
+          "output_tokens": 21,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3378184735774994,
+          "clipscore_style": 0.8445461839437485
+        },
+        {
+          "image_id": 1296,
+          "text": "A woman holds a Hello Kitty phone case while wearing a bracelet on her left wrist.",
+          "empty": false,
+          "output_tokens": 18,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3709259331226349,
+          "clipscore_style": 0.9273148328065872
+        },
+        {
+          "image_id": 1993,
+          "text": "A bed with a colorful quilt is positioned next to a window with open white shutters, while a chair sits near a small round table on the left side of",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3194001019001007,
+          "clipscore_style": 0.7985002547502518
+        },
+        {
+          "image_id": 2149,
+          "text": "A white bowl contains several green apples, with some overlapping each other and others slightly separated.",
+          "empty": false,
+          "output_tokens": 19,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3370705842971802,
+          "clipscore_style": 0.8426764607429504
+        },
+        {
+          "image_id": 2153,
+          "text": "The baseball player is holding a bat, standing on the field with the catcher and umpire behind him, and the pitcher is on the mound preparing to throw the",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.29403698444366455,
+          "clipscore_style": 0.7350924611091614
+        }
+      ],
+      "empty_count": 0,
+      "cap_count": 4,
+      "repetition_flag_count": 2,
+      "stable_images": 10,
+      "mean_clipscore_style": 0.8242796659469604
+    },
+    {
+      "budget": 256,
+      "independent_images": 10,
+      "rows": [
+        {
+          "image_id": 285,
+          "text": "The image features a brown bear with its head turned slightly to the left, set against a backdrop of green grass.",
+          "empty": false,
+          "output_tokens": 24,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.315888911485672,
+          "clipscore_style": 0.78972227871418
+        },
+        {
+          "image_id": 785,
+          "text": "A person wearing a red jacket, black pants, and a striped hat is skiing down a snowy slope with ski poles and skis, surrounded by orange markers.",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3266049325466156,
+          "clipscore_style": 0.816512331366539
+        },
+        {
+          "image_id": 872,
+          "text": "A baseball player in a white uniform with a blue helmet is running on a dirt field, while an older man in a green shirt and cap stands nearby, possibly",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.33568185567855835,
+          "clipscore_style": 0.8392046391963959
+        },
+        {
+          "image_id": 885,
+          "text": "A tennis player in white shorts and blue shirt is about to hit a ball with a red racket, while another player in dark attire stands behind him on a green",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.32184815406799316,
+          "clipscore_style": 0.8046203851699829
+        },
+        {
+          "image_id": 1000,
+          "text": "A group of children, some holding tennis rackets, stand together on a tennis court with a green net and a blue wall in the background.",
+          "empty": false,
+          "output_tokens": 30,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3164359927177429,
+          "clipscore_style": 0.7910899817943573
+        },
+        {
+          "image_id": 1268,
+          "text": "A woman with a brown shoulder bag is taking a photo of a bird near a river, while people sit on benches nearby under an arched bridge.",
+          "empty": false,
+          "output_tokens": 31,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3742894232273102,
+          "clipscore_style": 0.9357235580682755
+        },
+        {
+          "image_id": 1296,
+          "text": "A young woman with black hair, wearing a Hello Kitty phone case, a silver watch, and a green bracelet, is holding her phone up to her face while",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.38201406598091125,
+          "clipscore_style": 0.9550351649522781
+        },
+        {
+          "image_id": 1993,
+          "text": "A bed with a colorful quilt is situated next to an open window, with a desk and chair nearby, all within a room featuring purple walls and a stone wall",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.39866015315055847,
+          "clipscore_style": 0.9966503828763962
+        },
+        {
+          "image_id": 2149,
+          "text": "The image shows a white bowl filled with green apples, with some apples overlapping each other and others partially hidden behind others.",
+          "empty": false,
+          "output_tokens": 25,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.33290019631385803,
+          "clipscore_style": 0.8322504907846451
+        },
+        {
+          "image_id": 2153,
+          "text": "A batter in a red and white uniform stands at home plate, preparing to swing a black bat, while an umpire in a blue shirt and black pants c",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3218652904033661,
+          "clipscore_style": 0.8046632260084152
+        }
+      ],
+      "empty_count": 0,
+      "cap_count": 6,
+      "repetition_flag_count": 0,
+      "stable_images": 10,
+      "mean_clipscore_style": 0.8565472438931465
+    },
+    {
+      "budget": 1024,
+      "independent_images": 10,
+      "rows": [
+        {
+          "image_id": 285,
+          "text": "A brown bear is sitting on green grass with a dirt patch behind it.",
+          "empty": false,
+          "output_tokens": 16,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.29731324315071106,
+          "clipscore_style": 0.7432831078767776
+        },
+        {
+          "image_id": 785,
+          "text": "A skier wearing a red jacket, black pants, and a striped hat is skiing down a snowy slope with ski poles and skis, surrounded by red poles",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3324747681617737,
+          "clipscore_style": 0.8311869204044342
+        },
+        {
+          "image_id": 872,
+          "text": "A baseball player in a white uniform with a blue helmet is running on a dirt field, while another player in a green shirt and cap throws a ball from a",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [
+            "player in a"
+          ],
+          "clip_cosine": 0.3210736811161041,
+          "clipscore_style": 0.8026842027902603
+        },
+        {
+          "image_id": 885,
+          "text": "A tennis player in white attire is preparing to hit a ball with a racket, while another person in dark clothing stands behind him, and a blue banner with \"",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3216336965560913,
+          "clipscore_style": 0.8040842413902283
+        },
+        {
+          "image_id": 1000,
+          "text": "A group of children, some wearing sports attire and others with backpacks, stand on a tennis court, with one child holding a trophy and another wearing a red",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.3591884970664978,
+          "clipscore_style": 0.8979712426662445
+        },
+        {
+          "image_id": 1268,
+          "text": "A woman with a brown purse is taking a picture of a swan under a bridge, while other people sit on benches nearby.",
+          "empty": false,
+          "output_tokens": 27,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.37023547291755676,
+          "clipscore_style": 0.9255886822938919
+        },
+        {
+          "image_id": 1296,
+          "text": "A woman holds a Hello Kitty phone case while wearing a bracelet and a watch, with a piece of paper in her other hand.",
+          "empty": false,
+          "output_tokens": 27,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.37669599056243896,
+          "clipscore_style": 0.9417399764060974
+        },
+        {
+          "image_id": 1993,
+          "text": "A bed with a colorful patterned bedspread is situated next to a window, with a small table and chairs nearby, all within a room with stone walls and",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.373646080493927,
+          "clipscore_style": 0.9341152012348175
+        },
+        {
+          "image_id": 2149,
+          "text": "A white bowl contains several green apples, with one apple prominently displayed in the foreground.",
+          "empty": false,
+          "output_tokens": 18,
+          "ends_with_eos": true,
+          "limit_without_eos": false,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.33059820532798767,
+          "clipscore_style": 0.8264955133199692
+        },
+        {
+          "image_id": 2153,
+          "text": "A baseball player is at bat, holding a bat, while another player crouches behind him, wearing a mask and a blue shirt, with a catcher's",
+          "empty": false,
+          "output_tokens": 32,
+          "ends_with_eos": false,
+          "limit_without_eos": true,
+          "repeated_trigrams": [],
+          "clip_cosine": 0.32089686393737793,
+          "clipscore_style": 0.8022421598434448
+        }
+      ],
+      "empty_count": 0,
+      "cap_count": 6,
+      "repetition_flag_count": 1,
+      "stable_images": 10,
+      "mean_clipscore_style": 0.8509391248226166
+    }
+  ],
+  "factual_review_status": "not_reviewed",
+  "scope": "end markers, limits and lexical repetition are mechanical signals, not factual accuracy",
+  "source_report_sha256": "3dfbfdeed2c6013c6b6b78dabfa9bef03571646d6ea5ad96c2923fdfaac3be91",
+  "implementation_sha256": "cf980c908fad2dac14638dcbd70aebc2cc78a6fb0a79e40a20d3394fe6313f0b",
+  "clip": {
+    "metadata": {
+      "kind": "pretrained_clip_inference",
+      "model_id": "openai/clip-vit-base-patch32",
+      "revision": "e4b57025458bf5454b0de44068e7cdce28218bc9",
+      "device": "cpu",
+      "dtype": "float32",
+      "processor": "checkpoint default RGB resize/crop and tokenizer; no text prompt",
+      "processor_use_fast": false,
+      "torch": "2.5.1+cu121",
+      "transformers": "4.32.1",
+      "pillow": "9.4.0"
+    },
+    "prefix": "A photo depicts ",
+    "weight": 2.5,
+    "packet_sha256": "f609a8b53aa418b9bc34fe9d770dcd02ca7f0d78975646e0c7dfd6ae2a85e76f",
+    "image_processing": "cached resized review view is resized/cropped again to CLIP224",
+    "scope": "CLIPScore-style HF CPU implementation; not official bitwise reproduction or factual score"
+  }
+}

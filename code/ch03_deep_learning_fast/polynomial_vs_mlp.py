@@ -1,9 +1,10 @@
 """
 实验3.1：多项式拟合 vs MLP
 对应章节：第3章 - 深度学习快速通道
-目标：对比传统多项式拟合和神经网络的表达能力
+目标：对照同一正弦数据上的拟合结果，区分函数表示、训练配置与更新预算
 """
 
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -74,7 +75,8 @@ class SimpleNN:
 
     def backward(self, X, y, y_pred):
         m = X.shape[0]
-        dz2 = y_pred - y
+        # train() 的损失对所有样本与输出维度取均值。
+        dz2 = 2 * (y_pred - y) / y_pred.shape[1]
         dW2 = self.a1.T @ dz2 / m
         db2 = np.sum(dz2, axis=0, keepdims=True) / m
 
@@ -98,7 +100,10 @@ class SimpleNN:
         return losses
 
 
-def run_experiment(seed=42):
+def run_experiment(seed=42, epochs=200):
+    """Train on noisy sine observations; evaluate against a clean reference grid."""
+    if type(epochs) is not int or epochs < 1:
+        raise ValueError("epochs must be a positive integer")
     x_train, y_train, x_test, y_test = generate_data(seed=seed)
     poly_results = fit_polynomials(x_train, y_train, x_test, y_test)
 
@@ -108,7 +113,7 @@ def run_experiment(seed=42):
     y_test_nn = y_test.reshape(-1, 1)
 
     nn = SimpleNN(input_dim=1, hidden_dim=10, output_dim=1, learning_rate=0.1, seed=seed)
-    nn_losses = nn.train(x_train_nn, y_train_nn, epochs=200)
+    nn_losses = nn.train(x_train_nn, y_train_nn, epochs=epochs)
 
     y_pred_nn_train = nn.forward(x_train_nn)
     y_pred_nn_test = nn.forward(x_test_nn)
@@ -125,7 +130,59 @@ def run_experiment(seed=42):
         "y_pred_nn_test": y_pred_nn_test,
         "mse_nn_train": np.mean((y_pred_nn_train - y_train_nn) ** 2),
         "mse_nn_test": np.mean((y_pred_nn_test - y_test_nn) ** 2),
+        "epochs": epochs,
     }
+
+
+def run_budget_comparison(seed=42, budgets=(200, 2000)):
+    """Prespecified budgets, same data/initialization; no test-based selection."""
+    if not budgets or any(type(steps) is not int or steps < 1 for steps in budgets):
+        raise ValueError("budgets must contain positive integer update counts")
+    if len(set(budgets)) != len(budgets):
+        raise ValueError("budgets must be distinct")
+    runs = {steps: run_experiment(seed=seed, epochs=steps) for steps in budgets}
+    first = next(iter(runs.values()))
+    constant = float(np.mean(first["y_train"]))
+    return {
+        "seed": seed, "runs": runs, "constant_prediction": constant,
+        "baseline_train_mse": float(np.mean((first["y_train"] - constant)**2)),
+        "baseline_reference_mse": float(np.mean((first["y_test"] - constant)**2)),
+        "evaluation_scope": "20 noisy sine training points; 100 clean reference points; no validation selection",
+    }
+
+
+def plot_budget_comparison(comparison, output_path):
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.6))
+    first = next(iter(comparison["runs"].values()))
+    axes[0].scatter(first["x_train"], first["y_train"], label="Noisy training data", s=20)
+    axes[0].plot(first["x_test"], first["y_test"], "k-", label="Clean sine reference")
+    axes[0].axhline(comparison["constant_prediction"], color="gray", linestyle=":",
+                    label="Training-mean baseline")
+    for steps, result in comparison["runs"].items():
+        axes[0].plot(result["x_test"], result["y_pred_nn_test"], "--", label=f"MLP: {steps} updates")
+        axes[1].plot(np.arange(steps), result["nn_losses"], label=f"Budget {steps}")
+    axes[0].set(title="Same samples and initialization", xlabel="x (radians)", ylabel="y")
+    axes[1].axhline(comparison["baseline_train_mse"], color="gray", linestyle=":",
+                    label="Training-mean MSE")
+    axes[1].set(title="Training loss before each update", xlabel="Updates already applied", ylabel="MSE")
+    labels = ["Train mean"] + [f"MLP\n{steps} updates" for steps in comparison["runs"]]
+    values = [comparison["baseline_reference_mse"]] + [
+        result["mse_nn_test"] for result in comparison["runs"].values()
+    ]
+    axes[2].bar(labels, values)
+    axes[2].set(title="Clean-reference error (not noisy-test risk)", ylabel="MSE", ylim=(0, max(values) * 1.2))
+    for index, value in enumerate(values):
+        axes[2].text(index, value, f"{value:.4f}", ha="center", va="bottom")
+    for ax in axes:
+        ax.grid(alpha=0.25)
+    axes[0].legend(fontsize=8)
+    axes[1].legend(fontsize=8)
+    fig.tight_layout()
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, dpi=140, bbox_inches="tight")
+    plt.close(fig)
+    return output_path
 
 
 def print_summary(result):
@@ -133,7 +190,8 @@ def print_summary(result):
     print("Polynomial Fit vs MLP")
     print("=" * 70)
     print(f"训练样本数: {len(result['x_train'])}")
-    print(f"测试样本数: {len(result['x_test'])}")
+    print(f"无噪参考点数: {len(result['x_test'])}")
+    print("训练目标为带噪正弦观测；测试字段是无噪正弦参考网格，不是同分布带噪测试风险。")
     print()
 
     print("多项式拟合结果:")
@@ -142,7 +200,7 @@ def print_summary(result):
         item = result["poly_results"][degree]
         print(
             f"阶数 {degree}: 训练MSE={item['mse_train']:.6f}, "
-            f"测试MSE={item['mse_test']:.6f}"
+            f"无噪参考MSE={item['mse_test']:.6f}"
         )
     print()
 
@@ -150,7 +208,7 @@ def print_summary(result):
     print("-" * 70)
     print("隐层维度: 10")
     print(f"训练MSE: {result['mse_nn_train']:.6f}")
-    print(f"测试MSE: {result['mse_nn_test']:.6f}")
+    print(f"无噪参考MSE: {result['mse_nn_test']:.6f}")
     print()
     print("=" * 70)
 
@@ -188,10 +246,10 @@ def plot_results(result, output_path=OUTPUT_PATH):
     x_pos = np.arange(len(degrees_list))
     width = 0.35
     ax.bar(x_pos - width / 2, train_errors, width, label="Train MSE", alpha=0.8)
-    ax.bar(x_pos + width / 2, test_errors, width, label="Test MSE", alpha=0.8)
+    ax.bar(x_pos + width / 2, test_errors, width, label="Clean-reference MSE", alpha=0.8)
     ax.set_xlabel("Polynomial Degree")
     ax.set_ylabel("MSE")
-    ax.set_title("Overfitting in Polynomial Fitting")
+    ax.set_title("Noisy-Train vs Clean-Reference MSE")
     ax.set_xticks(x_pos)
     ax.set_xticklabels(degrees_list)
     ax.legend()
@@ -223,6 +281,19 @@ def plot_results(result, output_path=OUTPUT_PATH):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--budget-comparison", action="store_true")
+    args = parser.parse_args()
+    if args.budget_comparison:
+        comparison = run_budget_comparison()
+        print(comparison["evaluation_scope"])
+        print(f"Training-mean clean-reference MSE: {comparison['baseline_reference_mse']:.6f}")
+        for steps, result in comparison["runs"].items():
+            print(f"{steps} updates: train MSE={result['mse_nn_train']:.6f}, "
+                  f"clean-reference MSE={result['mse_nn_test']:.6f}")
+        path = plot_budget_comparison(comparison, "assets/ch03_mlp_training_budget.png")
+        print(f"Figure saved to: {path}")
+        return
     result = run_experiment()
     print_summary(result)
     output_path = plot_results(result)

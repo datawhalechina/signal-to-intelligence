@@ -9,7 +9,7 @@
 | 我想... | 跳转位置 | 预计时间 |
 |--------|---------|---------|
 | 理解 Docker vs CNB | [Docker vs CNB 对比](#docker-vs-cnb-对比) | 10 min |
-| 快速容器化 LLM 应用 | [快速开始：Docker 化](#快速开始docker-化-llm-应用) | 20 min |
+| 快速容器化 LLM 应用 | [快速开始：Docker 化](#llm-应用-docker-化实例) | 20 min |
 | 完整 Dockerfile 教程 | [Dockerfile 详细讲解](#dockerfile-详细讲解) | 30 min |
 | 部署到云平台 | [云平台部署](#云平台部署) | 30 min |
 | CNB 使用指南 | [CNB（Cloud Native Buildpacks）](#cnb-cloud-native-buildpacks) | 15 min |

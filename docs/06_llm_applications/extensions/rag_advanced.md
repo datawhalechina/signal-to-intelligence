@@ -4,7 +4,7 @@
 
 **前置阅读：** [6.3 RAG（检索增强生成）](../03_rag.md)
 
-RAG 优化不是不断增加组件，而是先定位答案在哪一步丢失。可以把系统拆成五个可测环节：候选召回、候选排序、上下文组装、答案生成和引用核验。
+排查 RAG 错误时，沿五个环节查找所需证据在哪一步丢失或被误用：候选召回、候选排序、上下文组装、答案生成和引用核验。
 
 ## 先建立可复现的评测集
 
@@ -26,9 +26,34 @@ $$
 \operatorname{RRF}(d)=\sum_i\frac{1}{c+\operatorname{rank}_i(d)}.
 $$
 
-$c$ 是平滑常数，不是固定为某个值的规则。还可以使用带权融合，但权重需要在评测集上调整。
+$c$ 是平滑常数。融合参数、分块与 top_k 在开发/验证查询上选择，冻结后用未参与调整的测试查询评价；同一来源的相似查询应分组，避免改写泄漏。
 
-这一阶段关注“支持答案的文档是否进入候选集合”，常用指标是 Recall@K。若召回已经失败，后续更强的生成模型也无法补回缺失证据。
+下面只核对两路候选的合并，不运行编码器或生成模型。每路从 1 开始计排名，未出现的文档不给该路贡献；同分时按文档 ID 字符串排序。
+
+```python
+import math
+
+def fuse_ranks(rankings, c=60.0):
+    if isinstance(c, bool) or not isinstance(c, (int, float)) or not math.isfinite(c) or c <= 0:
+        raise ValueError("c must be positive and finite")
+    scores = {}
+    for ranking in rankings:
+        if any(not isinstance(doc, str) or not doc for doc in ranking):
+            raise ValueError("document IDs must be nonempty strings")
+        if len(ranking) != len(set(ranking)):
+            raise ValueError("a document may appear only once per ranking")
+        for rank, doc in enumerate(ranking, start=1):
+            scores[doc] = scores.get(doc, 0.0) + 1 / (c + rank)
+    return sorted(scores, key=lambda doc: (-scores[doc], doc)), scores
+
+ranked, scores = fuse_ranks([["A", "B"], ["B", "C"]])
+assert ranked == ["B", "A", "C"]
+print(ranked, scores)
+```
+
+默认 c=60 只是算例参数。B 在两路中出现，融合后排首位，这不证明 B 支持答案。给定相关文档标注后再计算召回和排序指标；文档 ID 必须对应允许访问的候选，融合不能补授权限。
+
+这一阶段关注“支持答案的文档是否进入候选集合”，常用指标是 Recall@K。召回失败意味着当前上下文没有检出的支持证据；模型即使凭内部知识答对，也不能算本次检索提供了依据。
 
 元数据过滤应表达查询中的真实约束，例如产品版本、文档生效日期和用户权限。它会缩小搜索范围，但错误或过严的过滤也会直接删除正确答案，因此要单独记录过滤前后的召回率。
 
@@ -94,12 +119,9 @@ LLM 评审可以扩大评测规模，但应先用人工样本检查其判断标�
 
 ## 最低实践任务
 
-从自己的文档中准备至少 20 条查询，其中包含 3 条知识库无法回答的问题。固定生成模型，完成两组对比：
+先运行本页融合函数，构造同分、空候选与重复文档，保存排序和分数，确认同一文档在一路中不会重复贡献。再为几条查询标注相关文档，比较融合前后前 K 项的命中变化。这是排名检查，不产生回答或引用。
 
-1. 只用向量检索；
-2. 向量与关键词混合检索。
-
-记录每条查询的命中文档、答案、引用和耗时，统计 Recall@K 与答案正确数，并人工归类至少三个失败案例。完成标准是能说明失败来自召回、排序、上下文还是生成，而不是只报告一个总分。
+需要评价完整 RAG 时，另外准备来源明确、允许使用的文档与开发/测试查询，加入无答案和权限受限样本。固定生成模型和提示，对比单路与混合检索；每条保存候选、送入上下文的片段、原始回答、引用和耗时。检索未命中、证据被预算截断、回答遗漏与引用不支持分别计数。数据规模根据任务覆盖确定；测试查询不用于调整分块和融合参数。默认 [6.3 脚本](../03_rag.md)只做词法检索与提示组装，不是本页融合或真实生成的完整实现。
 
 ## 延伸阅读
 

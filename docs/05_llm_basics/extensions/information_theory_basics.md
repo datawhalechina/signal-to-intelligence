@@ -1,335 +1,174 @@
-# 5.0 信息论基础
+# 专题：用概率算例连接预测、压缩与多模态对应
 
-**核心问题：** 什么是信息？如何衡量信息的不确定性？
+**前置阅读：** [5.1 预训练](../01_pretraining.md)。正文负责下一 token 目标与生成，本专题计算预测分布的代价，再讨论何种压缩与任务有关。熵、KL 和互信息的符号查[附录 A](../../appendix/A_math_reference.md)。
 
----
+## 给常见事件更短的理想码长
 
-## 为什么需要理解信息论
+离散事件 x 的理想信息量为 $-\log_2 P(x)$ bits；分布 P 下的平均值是熵。概率为 1/2、1/4、1/4 时，可用长度为 1、2、2 的前缀码，平均为 1.5 bits/事件。
 
-在 LLM 中：
-- **交叉熵损失**是训练的核心目标函数
-- **KL 散度**用于衡量两个概率分布的差异
-- **互信息**用于理解特征之间的依赖关系
-- **困惑度**用于评估模型性能
+一般概率对应的负对数值未必为整数。理想码长不是每个符号可直接写出的比特串；实际编码还有取整、块长、模型与容器开销。[Shannon 的通信理论](https://web.mit.edu/6.441/spring05/reading/shannon1948.pdf)讨论统计结构如何影响编码与传输；本页只计算理想代价，不实现压缩器。
 
-理解信息论可以帮助我们理解 LLM 的训练目标和评估指标。
+## 同一数据，换预测分布会增加多少代价
 
----
+若真实分布为 P，按 Q 计分，则
 
-## 信息熵
+$$
+H_2(P,Q)=H_2(P)+D_{\mathrm{KL},2}(P\|Q).
+$$
 
-### 信息的定义
+这里统一使用以 2 为底的对数，结果为 bits。P 有正概率的位置若 Q 为零，交叉熵与 KL 为无穷；P 为零的项按零贡献处理。
 
-**信息量**衡量一个事件发生时带来的"惊讶程度"：
+下面用 P=(0.5,0.25,0.25)、Q=(0.25,0.5,0.25) 比较。函数只接受相同长度、有限、非负、归一化的一维离散分布。
 
-$$I(x) = -\log_2 P(x)$$
+```python
+import numpy as np
 
-其中 $P(x)$ 是事件 $x$ 的概率。
+def distribution(values):
+    values = np.asarray(values, dtype=float)
+    if (values.ndim != 1 or values.size == 0
+            or not np.isfinite(values).all() or (values < 0).any()
+            or not np.isclose(values.sum(), 1.0, rtol=0, atol=1e-10)):
+        raise ValueError("provide a normalized finite distribution")
+    return values
 
-**直观理解：**
-- 概率高的事件（容易发生）：信息量小
-- 概率低的事件（难以发生）：信息量大
+def coding_cost(p, q):
+    p, q = distribution(p), distribution(q)
+    if p.shape != q.shape:
+        raise ValueError("support sizes must match")
+    active = p > 0
+    entropy = float(-np.sum(p[active] * np.log2(p[active])))
+    cross_entropy = (
+        float("inf") if (q[active] == 0).any()
+        else float(-np.sum(p[active] * np.log2(q[active])))
+    )
+    return entropy, cross_entropy, cross_entropy - entropy
 
-**例子：**
-- "明天太阳升起"：$P = 0.9999$，信息量 ≈ 0
-- "明天下雨"：$P = 0.3$，信息量 ≈ 1.74 bits
+p = [0.5, 0.25, 0.25]
+q = [0.25, 0.5, 0.25]
+entropy, cross_entropy, kl = coding_cost(p, q)
+print("熵、交叉熵、KL（bits）", entropy, cross_entropy, kl)
+print("对应困惑度", 2 ** cross_entropy)
+assert np.allclose([entropy, cross_entropy, kl], [1.5, 1.75, 0.25])
 
-### 熵（Entropy）
+paired = np.diag([0.5, 0.5])
+shuffled = np.full((2, 2), 0.25)
 
-**定义：** 熵是信息量的期望值，衡量一个概率分布的**不确定性**：
+def pairing_information(joint):
+    joint = np.asarray(joint, dtype=float)
+    if joint.ndim != 2 or 0 in joint.shape:
+        raise ValueError("provide a nonempty joint table")
+    distribution(joint.ravel())
+    marginal_x = joint.sum(axis=1)
+    marginal_y = joint.sum(axis=0)
+    hy = coding_cost(marginal_y, marginal_y)[0]
+    hxy = coding_cost(joint.ravel(), joint.ravel())[0]
+    hx = coding_cost(marginal_x, marginal_x)[0]
+    conditional = hxy - hx
+    return conditional, hy - conditional
 
-$$H(X) = -\sum_x P(x) \log P(x)$$
+print("配对与打乱后的 条件熵/互信息", pairing_information(paired),
+      pairing_information(shuffled))
+assert np.allclose(pairing_information(paired), [0, 1])
+assert np.allclose(pairing_information(shuffled), [1, 0])
+```
 
-对连续变量，对应量称为**微分熵**，通常记为小写 $h$：
+最低实践：将 Q 改成 P，再改成均匀分布，保存三组交叉熵与 KL。保持 P 不变，解释预测分布错配带来的额外代价；这个已知 P 的算例不是模型训练成绩。
 
-$$h(X) = -\int p(x) \log p(x) dx$$
+## 下一 token 损失为什么能联系编码代价
 
-微分熵依赖坐标和单位，可以为负，不能直接套用离散熵的全部直觉。
+语言数据的 P 是数据生成过程中的真实条件分布，通常未知。训练每个位置观测到一个后继 token y，模型 Q 给出其概率，样本损失为负对数概率；许多位置的平均损失估计对应数据上的预测代价。实际目标与因果 Mask 见 [5.1](../01_pretraining.md)。
 
-**单位：**
-- 以 2 为底：bits
-- 以 $e$ 为底：nats
-- 以 10 为底：hartleys（较少使用）
+使用自然对数计算平均损失 L 时，PPL=exp(L)；使用 bits 时，PPL=2^L。上例 1.75 bits 对应约 3.364 的困惑度。PPL 是平均负对数概率的指数化，不是实际候选 token 数。比较必须固定数据、分词器、上下文与计分位置；PPL 改善不能替代事实核验和任务评价。
 
-### 离散熵的性质
-
-| 性质 | 说明 |
-|------|------|
-| 非负性 | 离散熵满足 $H(X) \geq 0$ |
-| 最大值 | 对有限的 $N$ 个可能结果，均匀分布时最大，$H_{\max}=\log N$ |
-| 最小值 | 当分布确定时为 0 |
-
-### 例子
-
-**均匀分布：** $P(x) = 1/N$ 对所有 $x$
-
-$$H(X) = -\sum_{i=1}^{N} \frac{1}{N} \log \frac{1}{N} = \log N$$
-
-**二元分布：** $P(x=1) = p$，$P(x=0) = 1-p$
-
-$$H(X) = -p \log p - (1-p) \log(1-p)$$
-
-最大值在 $p = 0.5$ 时达到，$H_{\max} = 1$ bit。
-
----
-
-## 条件熵和联合熵
-
-### 条件熵
-
-**定义：** 给定 $Y$ 的条件下，$X$ 的熵：
-
-$$H(X|Y) = -\sum_y P(y) \sum_x P(x|y) \log P(x|y)$$
-
-**直观理解：** 如果我们已经知道 $Y$，$X$ 还剩多少不确定性。
-
-### 联合熵
-
-**定义：** 两个随机变量的联合分布的熵：
-
-$$H(X, Y) = -\sum_x \sum_y P(x, y) \log P(x, y)$$
-
-### 链式法则
-
-$$H(X, Y) = H(X) + H(Y|X) = H(Y) + H(X|Y)$$
-
----
-
-## 交叉熵
-
-### 定义
-
-**交叉熵**衡量真实分布为 $P$ 时，按模型分布 $Q$ 计分的期望负对数概率；使用以 2 为底的对数和理想编码时，可解释为期望编码长度：
-
-$$H(P, Q) = -\sum_x P(x) \log Q(x)$$
-
-### 与熵的关系
-
-$$H(P, Q) = H(P) + D_{KL}(P \| Q)$$
-
-其中 $D_{KL}(P \| Q)$ 是 KL 散度。
-
-### 在 LLM 中的应用
-
-在语言模型中：
-- $P$：真实的下一个 token 的分布（one-hot 编码）
-- $Q$：模型预测的下一个 token 的分布
-
-**损失函数：**
-$$L = H(P, Q) = -\sum_i P(i) \log Q(i)$$
-
-对于 one-hot 编码，这简化为：
-$$L = -\log Q(y)$$
-
-其中 $y$ 是真实的 token。
-
----
-
-## KL 散度
-
-### 定义
-
-**Kullback-Leibler 散度**衡量两个概率分布的差异：
-
-$$D_{KL}(P \| Q) = \sum_x P(x) \log \frac{P(x)}{Q(x)}$$
-
-### 性质
-
-| 性质 | 说明 |
-|------|------|
-| 非负性 | $D_{KL}(P \| Q) \geq 0$ |
-| 非对称性 | 一般有 $D_{KL}(P \| Q) \neq D_{KL}(Q \| P)$ |
-| 零点 | 当且仅当 $P=Q$（几乎处处）时为 0 |
-
-### 直观理解
-
-- $D_{KL}(P \| Q)$ 小：$Q$ 是 $P$ 的好近似
-- $D_{KL}(P \| Q)$ 大：$Q$ 与 $P$ 差异大
-
-### 在 LLM 中的应用
-
-**微调（Fine-tuning）中的 KL 散度：**
-
-在强化学习微调中，使用 KL 散度来防止模型偏离原始预训练分布太远：
-
-$$L = L_{\text{task}} + \beta D_{\mathrm{KL}}(P_{\text{new}} \| P_{\text{reference}})$$
-
-这里采用最小化损失的记号；若写成最大化奖励目标，KL 惩罚项的符号应相反。
-
----
-
-## 互信息
-
-### 定义
-
-**互信息**衡量两个随机变量之间的**依赖程度**：
-
-$$I(X; Y) = \sum_x \sum_y P(x, y) \log \frac{P(x, y)}{P(x)P(y)}$$
-
-### 与熵的关系
-
-$$I(X; Y) = H(X) - H(X|Y) = H(Y) - H(Y|X)$$
-
-**直观理解：** 互信息是知道 $Y$ 后，$X$ 的不确定性减少的量。
-
-### 性质
-
-| 性质 | 说明 |
-|------|------|
-| 对称性 | $I(X; Y) = I(Y; X)$ |
-| 非负性 | $I(X; Y) \geq 0$ |
-| 独立性 | 当 $X$ 和 $Y$ 独立时，$I(X; Y) = 0$ |
-
-### 在深度学习中的应用
-
-**信息瓶颈（Information Bottleneck）：**
-
-经典信息瓶颈目标在保留任务相关信息 $I(Z;Y)$ 与压缩输入信息 $I(Z;X)$ 之间做权衡。它是一种分析和建模原则，不表示普通神经网络训练会自动精确求解这两个互信息量。
-
----
-
-## 困惑度
-
-### 定义
-
-**困惑度**是衡量语言模型性能的常用指标：
-
-$$\text{Perplexity} = 2^{H(P, Q)} = 2^{-\frac{1}{N}\sum_{i=1}^{N} \log_2 Q(y_i)}$$
-
-或者用自然对数：
-
-$$\text{Perplexity} = e^{-\frac{1}{N}\sum_{i=1}^{N} \log Q(y_i)}$$
-
-### 直观理解
-
-困惑度可以粗略理解为模型在预测下一个 token 时的“有效分支因子”，而不是实际候选数量。PPL 为 10 并不表示模型每一步真的只比较 10 个 token。
-
-### 与交叉熵的关系
-
-$$\text{Perplexity} = e^{H(P, Q)}$$
-
-在同一数据、tokenizer 和计分口径下，困惑度是交叉熵的单调变换，因此最小化交叉熵等价于最小化困惑度。
-
----
-
-## 信息论中的不等式
-
-### Jensen 不等式
-
-对于凸函数 $f$：
-
-$$f(\mathbb{E}[X]) \leq \mathbb{E}[f(X)]$$
-
-**应用：** 在 $P,Q$ 对同一有限支持均为正的简化条件下，用凸函数 $f(u)=-\log u$ 证明 KL 散度非负：
+KL 有方向，不是对称距离。对同一有限支持均为正的 P/Q，Jensen 不等式给出：
 
 $$
 D_{\mathrm{KL}}(P\|Q)
 =\mathbb E_P\left[-\log\frac{Q(X)}{P(X)}\right]
-\geq
--\log\mathbb E_P\left[\frac{Q(X)}{P(X)}\right]
-=-\log\sum_xQ(x)=0.
+\geq-\log\mathbb E_P\left[\frac{Q(X)}{P(X)}\right]
+=0.
 $$
 
-若存在 $P(x)>0$ 但 $Q(x)=0$，则 $D_{\mathrm{KL}}(P\|Q)=+\infty$，非负性仍成立。
+由此交叉熵不小于熵；这里两式使用同一对数底。偏好优化里的参考策略 KL 及其符号约定见[偏好目标专题](alignment_details.md)，不在本页重复训练流程。
 
-### Gibbs 不等式
+## 从时间同步、空间配准到语义配对
 
-$$H(P, Q) \geq H(P)$$
+| 对齐层次 | 需要确定的对应 | 怎样核对 |
+|---|---|---|
+| 时间同步 | 同一事件的采样时刻、延迟与窗口 | 时间偏移和事件起止误差 |
+| 空间配准 | 不同视角或传感器下的坐标关系 | 对应点、重投影误差 |
+| 语义对应 | 片段/区域与描述表达的事件或属性 | 配对标注、检索排名与错误描述 |
 
-**直观理解：** 在真实分布 $P$ 下进行平均，并采用同一对数底与理想编码口径时，使用 $Q$ 计分不会得到低于 $P$ 自身熵的交叉熵。
+可迁移的思想是先规定对应单位、允许的变换和误差，再检查一致性；三种对应不能相互替代。同步且配准的画面仍可能配错描述；整段语义匹配也不保证短事件定位准确。信号例子继续阅读 [7.2](../../07_multimodal_llm/02_signal_language_alignment.md)，空间观测见[几何专题](../../03_deep_learning_fast/extensions/vision_geometry_and_3d.md)。
 
----
+上例的两类信号 X 与两类标签 Y 各自都均匀。完全配对时，知道 X 后 Y 的条件熵为 0、互信息为 1 bit；独立打乱后，边缘分布不变，条件熵为 1、互信息为 0。它说明配对关系影响依赖量，不表示真实多模态互信息已被测出。
 
-## 信息论在 LLM 中的应用
+图文对比目标与候选归一化见 [7.1](../../07_multimodal_llm/01_vision_language.md)，一图多描述见[训练专题](../../07_multimodal_llm/extensions/multimodal_training_details.md)。检索指标是本教程直接检查的量；互信息解释需要额外分布、采样和估计条件，不将对比损失直接当作互信息数值。
 
-### 1. 训练目标
+## 三种压缩分别减少什么，保留什么
 
-**最小化交叉熵：**
-$$L = -\frac{1}{N}\sum_{i=1}^{N} \log P_{\theta}(y_i | x_i)$$
+| 压缩对象 | 减少的量 | 保留或核对的对象 |
+|---|---|---|
+| 数据的无损编码 | 描述数据所需比特 | 解码后逐字节恢复；计入模型及编码开销 |
+| 任务表示 | 维度、时间分箱或输入 token | 事件、局部细节与任务指标；重建误差未必等于任务误差 |
+| 模型状态 | 权重位宽、参数或缓存载荷 | 固定输入下的输出、质量和实际运行资源 |
 
-这等价于最大化模型对真实数据的似然。
+PCA、时间分箱与量化都可减少某类载荷，但不保证保留任务证据。信息瓶颈提供保留任务相关信息、减少输入冗余的建模视角；普通训练并不自动精确求解相应互信息目标。表示压缩接回 [8.6](../../08_llm_engineering/06_edge_multimodal_deployment.md)，模型量化接回 [8.1](../../08_llm_engineering/01_quantization_distillation.md)。
 
-### 2. 评估指标
+“压缩即智能”适合作为讨论问题。[Hutter Prize](https://www.hutter1.net/prize/)以文本无损压缩鼓励建模研究，并把压缩器和压缩数据的大小共同计入目标。更准确预测统计结构可以降低理想编码代价；这并未把小模型、较小文件或较低 PPL 等同于理解、行动与可靠性。模型权重量化也不是该竞赛意义上的数据压缩。
 
-**困惑度：**
-$$\text{PPL} = e^{L}$$
+连续变量若需讨论不确定性，应另用微分熵：
 
-在相同 tokenizer、数据和计分口径下，困惑度越低表示模型给测试 token 的平均概率越高；这不能推出模型在事实性、安全性或任务完成度上更好。
+$$h(X) = -\int p(x) \log p(x) dx$$
 
-### 3. 微调中的正则化
+微分熵依赖坐标和单位，可以为负；它不能直接作为离散文件的平均码长。工程压缩必须写出编码格式、精度或允许失真，以及实际字节和任务结果。
 
-**KL 散度正则化：**
-$$L = L_{\text{task}} + \beta D_{KL}(P_{\text{new}} \| P_{\text{original}})$$
+## 用一个算例判断能够支持的结论
 
-防止模型过度改变原始分布。
+保存概率表、计分单位与代码输出，回答：降低了什么代价？配对改变了什么？丢弃信息后哪个任务可能失败？从这些可检查的问题进入多模态与工程，而不是把所有压缩统一解释成能力提升。
 
-### 4. 对比学习
+**返回：** [第 5 章](../README.md)
 
-**对比目标：**
-$$
-L=-\log
-\frac{\exp(s(x,x^+)/\tau)}
-{\exp(s(x,x^+)/\tau)+\sum_{x^-}\exp(s(x,x^-)/\tau)}
-$$
-
-其中 $s$ 是相似度函数，$\tau$ 是温度参数。在特定采样与分布假设下，InfoNCE 可用于构造互信息下界；实际训练更直接优化的是匹配对相对候选集合的排序。
-
----
-
-## 实践建议
-
-### 监控训练
-
-在训练 LLM 时，应该监控：
-
-- [ ] **训练交叉熵**：观察平滑趋势、波动和异常尖峰，不要求每个 step 单调下降
-- [ ] **验证集困惑度**：使用固定 tokenizer 和计分口径观察泛化趋势
-- [ ] **梯度与数值状态**：监控梯度范数、NaN/Inf 和学习率变化
-
-### 常见问题
-
-| 问题 | 可能原因 | 解决方案 |
-|------|---------|---------|
-| 损失长期无改善 | 学习率、数据、Mask 或标签可能有问题 | 先检查小批过拟合、标签偏移和有效 token 比例，再调整学习率 |
-| 损失出现 NaN/Inf | 数值范围、混合精度或异常 batch 可能有问题 | 定位首个异常 step，检查 logits、梯度范数和损失缩放 |
-| 验证困惑度偏高 | 数据域不匹配、欠拟合或计分口径不一致 | 先固定 tokenizer 与数据，再比较训练/验证曲线和分组样本 |
-| 训练改善而验证退化 | 可能过拟合或训练/验证分布不同 | 检查数据切分、重复样本、正则化和早停点 |
-
-### 信息论的直觉
-
-**记住这些关键概念：**
-
-1. **熵**：不确定性的度量
-2. **交叉熵**：编码成本
-3. **KL 散度**：有方向的分布差异量，不是距离度量
-4. **互信息**：变量之间的依赖
-5. **困惑度**：平均负对数似然指数化后的语言建模指标
-
----
-
-## 与后续章节的连接
-
-- **5.1-5.4**：LLM 训练中的信息论应用
-- **第6-8章**：微调、对齐、多模态学习中的信息论
-- **扩展**：信息瓶颈、对比学习、互信息最大化
-
----
-
-## 进一步阅读
-
-**经典教材：**
-- Cover & Thomas, "Elements of Information Theory"
-- MacKay, "Information Theory, Inference, and Learning Algorithms"
-
-**论文：**
-- Tishby & Schwartz-Ziv, "Opening the Black Box of Deep Neural Networks via Information"
-- Alemi et al., "Deep Variational Information Bottleneck"
-
----
-
-**关键要点：**
-1. **熵衡量不确定性**，是信息论的基础
-2. **交叉熵是 LLM 的损失函数**，最小化它等价于最大化似然
-3. **KL 散度衡量分布差异**，用于微调中的正则化
-4. **互信息衡量依赖关系**，用于对比学习
-5. **困惑度是评估指标**，反映模型的预测能力
+<span id="_5-0-信息论基础"></span>
+<span id="为什么需要理解信息论"></span>
+<span id="信息熵"></span>
+<span id="信息的定义"></span>
+<span id="熵-entropy"></span>
+<span id="离散熵的性质"></span>
+<span id="例子"></span>
+<span id="条件熵和联合熵"></span>
+<span id="条件熵"></span>
+<span id="联合熵"></span>
+<span id="链式法则"></span>
+<span id="交叉熵"></span>
+<span id="定义"></span>
+<span id="与熵的关系"></span>
+<span id="在-llm-中的应用"></span>
+<span id="kl-散度"></span>
+<span id="定义-1"></span>
+<span id="性质"></span>
+<span id="直观理解"></span>
+<span id="在-llm-中的应用-1"></span>
+<span id="互信息"></span>
+<span id="定义-2"></span>
+<span id="与熵的关系-1"></span>
+<span id="性质-1"></span>
+<span id="在深度学习中的应用"></span>
+<span id="困惑度"></span>
+<span id="定义-3"></span>
+<span id="直观理解-1"></span>
+<span id="与交叉熵的关系"></span>
+<span id="信息论中的不等式"></span>
+<span id="jensen-不等式"></span>
+<span id="gibbs-不等式"></span>
+<span id="信息论在-llm-中的应用"></span>
+<span id="_1-训练目标"></span>
+<span id="_2-评估指标"></span>
+<span id="_3-微调中的正则化"></span>
+<span id="_4-对比学习"></span>
+<span id="实践建议"></span>
+<span id="监控训练"></span>
+<span id="常见问题"></span>
+<span id="信息论的直觉"></span>
+<span id="与后续章节的连接"></span>
+<span id="进一步阅读"></span>

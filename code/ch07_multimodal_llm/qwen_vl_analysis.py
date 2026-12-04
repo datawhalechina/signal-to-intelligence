@@ -7,6 +7,8 @@ dimensions affect the number of visual tokens. It does not report model quality.
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
 import numpy as np
 
 OUTPUT_PATH = Path("assets/ch07_qwen_vl_analysis.png")
@@ -53,7 +55,7 @@ def plot_results(result, output_path=OUTPUT_PATH):
     """Plot pixel count and visual-token count without quality claims."""
     fig, axes = plt.subplots(1, 2, figsize=(13, 5.5))
     fig.suptitle(
-        "Dynamic resolution: image detail increases the visual-token budget",
+        "动态分辨率：比较输入像素与视觉 token 数量",
         fontsize=13,
         fontweight="bold",
     )
@@ -63,35 +65,35 @@ def plot_results(result, output_path=OUTPUT_PATH):
 
     axes[0].bar(x, pixel_counts, color="#93C5FD", edgecolor="#64748B")
     axes[0].set_xticks(x, result["labels"], rotation=20)
-    axes[0].set_ylabel("Pixels")
-    axes[0].set_title("Input pixel count")
+    axes[0].set_ylabel("像素数")
+    axes[0].set_title("输入像素数")
     axes[0].grid(axis="y", alpha=0.25)
 
     axes[1].bar(
         x,
         result["patch_tokens"],
-        label="Patch tokens before merge",
+        label="合并前的图块 token",
         color="#C4B5FD",
         edgecolor="#64748B",
     )
     axes[1].bar(
         x,
         result["visual_tokens"],
-        label="Visual tokens after merge",
+        label="合并后的视觉 token",
         color="#86EFAC",
         edgecolor="#64748B",
     )
     axes[1].set_xticks(x, result["labels"], rotation=20)
-    axes[1].set_ylabel("Token count")
-    axes[1].set_title("Context and compute cost")
+    axes[1].set_ylabel("Token 数量")
+    axes[1].set_title("序列长度与计算规模")
     axes[1].legend(fontsize=8)
     axes[1].grid(axis="y", alpha=0.25)
 
     fig.text(
         0.5,
         0.01,
-        "Counts are derived from image shape, patch size and merge factor; "
-        "they are not model-quality scores.",
+        "数量按图像尺寸、图块大小与合并因子推算；"
+        "未测量模型任务质量。",
         ha="center",
         fontsize=9,
         color="#475569",

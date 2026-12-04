@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 580" role="img" aria-labelledby="title desc">
+  <title id="title">固定图文检索流程怎样把候选排名交给评价</title>
+  <desc id="desc">上排从描述输入到规则编码与排序，再返回候选 ID 和分数。候选排序交给下排评价，结合冻结图库的已知配对计算双向指标和困难负例，再保存错误与下一步改动。已知正例只用于离线评价，不输入查询编码器；本图不包含语言生成。</desc>
+  <style>
+    text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
+    .title{font-size:26px;font-weight:700}.body{font-size:21px;font-weight:600}.note{font-size:18px;fill:#526076}
+    .edge-label{font-size:17px;text-anchor:middle;fill:#475569}.flow{stroke:#475569;stroke-width:3;fill:none}.arrowhead{fill:#475569}
+  </style>
+  <rect width="1000" height="580" rx="22" fill="#f8fafc"/>
+  <text x="40" y="48" class="title">固定流程先返回候选，已知配对再检查排序</text>
+  <text x="40" y="86" class="note">第 6 章定义请求与记录；第 7—8 章沿同一任务比较训练与压缩。</text>
+
+  <rect x="40" y="140" width="250" height="130" rx="14" fill="#dbeafe"/>
+  <text x="60" y="176" class="body">描述输入</text>
+  <text x="60" y="210" class="note">例：蓝色三角形</text>
+  <text x="60" y="244" class="note">背景：深色</text>
+  <rect x="375" y="140" width="250" height="130" rx="14" fill="#ede9fe"/>
+  <text x="395" y="176" class="body">规则编码与排序</text>
+  <text x="395" y="210" class="note">属性向量的余弦相似度</text>
+  <text x="395" y="244" class="note">固定候选集，按分数排序</text>
+  <rect x="710" y="140" width="250" height="130" rx="14" fill="#dcfce7"/>
+  <text x="730" y="176" class="body">候选图像与分数</text>
+  <text x="730" y="210" class="note">保留候选 ID 与排名</text>
+  <text x="730" y="244" class="note">此步尚未核对正确配对</text>
+  <text x="332" y="187" class="edge-label">送入匹配</text>
+  <path d="M298 214 H355" class="flow"/><polygon points="355,207 367,214 355,221" class="arrowhead"/>
+  <text x="667" y="187" class="edge-label">返回候选</text>
+  <path d="M633 214 H690" class="flow"/><polygon points="690,207 702,214 690,221" class="arrowhead"/>
+  <path d="M835 278 V320 H500 V347" class="flow"/>
+  <polygon points="493,347 507,347 500,359" class="arrowhead"/>
+  <text x="690" y="306" class="edge-label">把候选排序交给评价</text>
+
+  <rect x="40" y="365" width="250" height="145" rx="14" fill="#dbeafe"/>
+  <text x="60" y="399" class="body">冻结图库与已知配对</text>
+  <text x="60" y="430" class="note">固定候选集与相关性定义</text>
+  <text x="60" y="461" class="note">相同任务用于比较配置</text>
+  <rect x="375" y="365" width="250" height="145" rx="14" fill="#ffedd5"/>
+  <text x="395" y="399" class="body">按原始排名计算指标</text>
+  <text x="395" y="430" class="note">双向 Recall 与困难负例</text>
+  <text x="395" y="461" class="note">检查漏召回与属性混淆</text>
+  <rect x="710" y="365" width="250" height="145" rx="14" fill="#dcfce7"/>
+  <text x="730" y="399" class="body">保存错误与下一步改动</text>
+  <text x="730" y="430" class="note">一次比较只改一个因素</text>
+  <text x="730" y="461" class="note">训练：第 7 章</text>
+  <text x="730" y="492" class="note">压缩与测量：第 8 章</text>
+  <text x="332" y="420" class="edge-label">给出正例</text>
+  <path d="M298 438 H355" class="flow"/><polygon points="355,431 367,438 355,445" class="arrowhead"/>
+  <text x="667" y="420" class="edge-label">定位差异</text>
+  <path d="M633 438 H690" class="flow"/><polygon points="690,431 702,438 690,445" class="arrowhead"/>
+  <text x="40" y="550" class="note">默认规则基线不调用 LLM；新增生成、外部资料或动态工具时，再按错误证据修改流程。</text>
+</svg>

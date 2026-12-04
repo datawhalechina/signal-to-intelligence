@@ -42,7 +42,7 @@ $$y[n] = s[n - \tau] + w[n]$$
 
 ### 原理
 
-**似然函数：** 给定参数 $\theta$，观测 $\mathbf{y}$ 的概率。
+**似然函数：** 把观测 $\mathbf{y}$ 固定，将其概率密度（离散情形为概率）视为参数 $\theta$ 的函数。
 
 $$L(\theta; \mathbf{y}) = p(\mathbf{y}|\theta)$$
 
@@ -110,7 +110,7 @@ $$
 
 一般情形写作 $\widehat{\mathbf h}_{\mathrm{LS}}=\mathbf X^+\mathbf y$，其中 $\mathbf X^+$ 是 Moore–Penrose 伪逆；复数数据使用共轭转置 $\mathsf H$。
 
-**优点：** 有闭式解，计算快速。
+**计算特点：** 线性最小二乘可通过 QR、SVD 或迭代方法求解。写成闭式公式不等于实际计算时应显式求逆；计算成本和数值稳定性取决于矩阵规模与条件数。
 
 ### 非线性最小二乘
 
@@ -121,7 +121,7 @@ $$
 - 牛顿法
 - Levenberg-Marquardt算法
 
-**优点：** 适用于复杂模型。
+**适用范围：** 可处理参数以非线性方式进入观测模型的情况，但需要给出初值、停止条件和优化算法。
 
 **缺点：** 需要迭代，可能陷入局部最优。
 
@@ -170,50 +170,7 @@ $$\hat{\theta}_{\text{MAE}} = \text{median}(\theta|\mathbf{y})$$
 
 ## 克拉美罗界（Cramér-Rao Bound, CRB）
 
-### 定义
-
-**CRB：** 任何无偏估计器的方差的下界。
-
-$$\text{Var}(\hat{\theta}) \geq \text{CRB}(\theta) = \frac{1}{I(\theta)}$$
-
-其中标量参数时 $I(\theta)$ 是 Fisher 信息；向量参数时应使用 Fisher 信息矩阵，CRB 写成协方差矩阵的不等式。
-
-### Fisher 信息：标量与向量形式
-
-**标量参数：**
-$$I(\theta)=\mathbb E\left[\left(\frac{\partial\log p(\mathbf y;\theta)}{\partial\theta}\right)^2\right]$$
-
-**向量参数：** 若得分向量为 $\nabla_{\boldsymbol\theta}\log p(\mathbf y;\boldsymbol\theta)$，则 Fisher 信息矩阵为
-
-$$
-\mathbf I(\boldsymbol\theta)
-=\mathbb E\!\left[
-\nabla_{\boldsymbol\theta}\log p(\mathbf y;\boldsymbol\theta)
-\nabla_{\boldsymbol\theta}\log p(\mathbf y;\boldsymbol\theta)^{\mathsf T}
-\right].
-$$
-
-**性质：**
-- 对可辨识且满足正则条件的标量参数，$I(\theta)>0$
-- $I(\theta)$ 越大，CRB越小（估计越精确）
-- 独立且有信息的新增观测通常使 Fisher 信息相加；重复或退化观测不一定提供新信息
-
-### 高斯噪声下的CRB
-
-**对于独立同方差实高斯噪声和标量参数，Fisher 信息为：**
-$$I(\theta) = \frac{1}{\sigma^2} \sum_{n=0}^{N-1} \left(\frac{\partial s(x[n];\theta)}{\partial \theta}\right)^2$$
-
-**CRB：**
-$$\text{CRB}(\theta) = \frac{\sigma^2}{\sum_{n=0}^{N-1} \left(\frac{\partial s(x[n];\theta)}{\partial \theta}\right)^2}$$
-
-### 接近CRB的条件
-
-**MLE通常需要在以下条件下才可能逼近CRB：**
-1. 模型设定正确，满足常见正则性条件
-2. 观测数 $N$ 足够大
-3. 参数在内部（不在边界）
-
----
+CRB 在模型可辨识并满足正则条件时，给出无偏估计器方差的理论下界；它不是任意学习模型的测试误差下界。需要 Fisher 信息的标量、向量参数推导时，进入[估计精度下界专题](extensions/estimation_bounds.md)。主线先用下面的偏差、方差与 MSE 比较估计结果。
 
 ## 估计器性能指标
 
@@ -227,7 +184,7 @@ $$\operatorname{Bias}(\hat{\theta}) = \mathbb E[\hat{\theta}] - \theta$$
 **有偏估计器：** $\text{Bias}(\hat{\theta}) \neq 0$
 
 **例子：**
-- MLE通常是渐近无偏的
+- MLE 在模型正确、可辨识并满足正则性条件时通常具有渐近无偏性
 - 某些贝叶斯估计器可能有偏
 
 ### 2. 方差（Variance）
@@ -237,7 +194,7 @@ $$\operatorname{Var}(\hat{\theta}) = \mathbb E[(\hat{\theta} - \mathbb E[\hat{\t
 
 **性质：**
 - 方差越小，估计越稳定
-- 方差受CRB限制
+- 对满足正则条件的无偏估计器，方差不低于相应 CRB
 
 ### 3. 均方误差（Mean Squared Error, MSE）
 
@@ -253,68 +210,56 @@ $$\text{MSE}(\hat{\theta}) = \text{Bias}^2(\hat{\theta}) + \text{Var}(\hat{\thet
 
 **定义：** 当 $N \to \infty$ 时，$\hat{\theta} \xrightarrow{p} \theta$
 
-**含义：** 观测越多，估计越接近真实值。
+**含义：** 对任意固定的正误差阈值，估计误差超过该阈值的概率随 $N$ 增大趋于零，不要求每次增加样本都更接近真值。
 
 ---
 
-## 实际应用
+## 实验：已知波形时，噪声与样本量怎样影响幅度估计
 
-### 1. 频率估计
+**问题：** 频率、相位与噪声方差已知，从带噪观测估计一个实数幅度系数 $A$。本实验允许 $A$ 取负值，不增加非负约束。
 
-**问题：** 从噪声中估计正弦波的频率。
+$$\mathbf y=A\mathbf h+\mathbf w,\qquad
+h[n]=\sin(2\pi\cdot0.1n+\pi/4),\qquad
+\mathbf w\sim\mathcal N(\mathbf0,\sigma^2\mathbf I).$$
 
-$$y[n] = A \sin(2\pi f n / f_s + \phi) + w[n]$$
+这里的 $0.1$ 是归一化频率，单位为 cycles/sample。三种估计都使用同一模板和同一批观测：
 
-**方法：**
-- FFT：快速但分辨率有限
-- MLE：精确但计算复杂
-- 子空间方法（MUSIC）：高分辨率
+$$\hat A_{\mathrm{LS}}=\hat A_{\mathrm{MLE}}
+=\frac{\mathbf h^{\mathsf T}\mathbf y}{\mathbf h^{\mathsf T}\mathbf h},
+\qquad \operatorname{CRB}(A)=\frac{\sigma^2}{\mathbf h^{\mathsf T}\mathbf h}.$$
 
-![Parameter Estimation](/assets/ch01_parameter_estimation.png)
+对高斯先验 $A\sim\mathcal N(\mu_0,\tau_0^2)$，后验也是高斯分布：
 
-**代码文件：** [`code/ch01_dsp/parameter_estimation.py`](../../code/ch01_dsp/parameter_estimation.py)  
+$$v_N=\left(\frac{\mathbf h^{\mathsf T}\mathbf h}{\sigma^2}
++\frac1{\tau_0^2}\right)^{-1},\qquad
+\mu_N=v_N\left(\frac{\mathbf h^{\mathsf T}\mathbf y}{\sigma^2}
++\frac{\mu_0}{\tau_0^2}\right).$$
+
+默认真值为 $A=2$，先验均值为 $\mu_0=1$、先验方差为 $0.25$，刻意让先验不等于真值。每次保持真值不变，只重新生成噪声，共做 5000 次试验，分别计算偏差、方差和 MSE。
+
+![已知正弦模板的幅度估计、重复试验分布与误差变化](/assets/ch01_parameter_estimation.png)
+
+**代码文件：** [`code/ch01_dsp/parameter_estimation.py`](../../code/ch01_dsp/parameter_estimation.py)
+
 **运行方式：** `python code/ch01_dsp/parameter_estimation.py`
 
-*图1.8：参数估计结果示意。随着观测条件改善或样本增加，估计误差会下降，并逐步逼近理论性能界。*
+*图1.8：左上是一次观测，右上是独立噪声试验中的估计分布；下方分别改变样本数和噪声方差。LS 的经验方差应在蒙特卡洛误差内接近 CRB，后验均值则需要同时观察偏差和 MSE。*
 
-**应用：** 功率系统监测、音乐分析
+运行后核对三件事：
 
-### 2. 信道估计
+1. LS 与 MLE 的结果相同；默认理论方差为 $0.2/50=0.004$，比较的是多次试验的经验方差，不是单次估计的方差。
+2. 使用 `--samples 200` 或 `--noise-variance 0.4`，观察样本量和噪声对精度的影响。
+3. 检查 $\mathrm{MSE}=\mathrm{Var}+\mathrm{Bias}^2$。$v_N$ 是给定观测后的参数不确定性，不是固定真值、重复采样时后验均值的方差；后验均值可能有偏，不用无偏 CRB 判断其是否“达标”。
 
-**问题：** 估计通信信道的参数。
+频率未知时需要另建似然和搜索过程，见[子空间频率估计专题](extensions/subspace_frequency_estimation.md)；这里先完成一个能逐式核对的标量实验。
 
-$$y[n] = h \cdot x[n] + w[n]$$
+| 迁移问题 | 观测中的未知量 | 额外检查 |
+|---|---|---|
+| 信道估计 | 导频响应中的增益或脉冲响应 | 导频已知、矩阵秩与时变条件 |
+| 时延估计 | 模板相对观测的偏移 | 采样间隔、模板匹配与多径 |
+| 生理周期估计 | 波形中的周期或事件时间 | 标注、伪迹和独立评价数据 |
 
-**方法：**
-- 最小二乘：简单快速
-- 贝叶斯：利用信道统计特性
-- 自适应滤波：跟踪时变信道
-
-**应用：** 无线通信、雷达
-
-### 3. 时延估计
-
-**问题：** 估计信号的传播时延。
-
-$$y[n] = s[n - \tau] + w[n]$$
-
-**方法：**
-- 相关法：计算 $y[n]$ 与 $s[n]$ 的相关性
-- MLE：精确估计
-- 子空间方法：多信号时延估计
-
-**应用：** 定位、测距、同步
-
-### 4. 医学信号处理
-
-**问题：** 从生物信号中估计参数。
-
-**例子：**
-- 心率估计：从ECG估计心跳频率
-- 呼吸率估计：从呼吸信号估计呼吸频率
-- 脑波频率估计：从EEG估计脑波频率
-
-**方法：** 通常使用频率估计技术
+这些是建模方向，不能从通用频率实验直接推出领域诊断效果。
 
 ---
 
@@ -333,22 +278,19 @@ $$y[n] = s[n - \tau] + w[n]$$
 
 ## 与后续章节的联系
 
-估计理论强调“从有限观测中恢复未知量”，这是后续章节里训练和推理的共同问题：
+估计理论强调“先写观测模型，再根据目标从有限数据推断未知量”。后续章节会复用其中几个明确工具：
 
 1. **MLE / LSE**
-   - 对应于用数据拟合模型参数和输出分布
+   - 负对数似然和平方误差会直接成为第 2、5 章中的训练目标；等价关系取决于噪声或概率模型。
 
 2. **贝叶斯估计**
-   - 对应于把先验知识与观测结果结合起来做判断
+   - 先验与似然共同决定后验；这与仅在提示词中加入背景信息不是同一件事。
 
 3. **误差分析**
-   - 对应于偏差、方差、不确定性和损失函数的分解
+   - 偏差、方差和 MSE 用于区分系统误差与随机波动，也提醒后续实验不能只报告单次结果。
 
 4. **性能界**
-   - 对应于理解模型在数据和噪声约束下的理论极限
-
-5. **高分辨率方法**
-   - 对应于后续章节中的细粒度表示学习与多子空间建模
+   - CRB 针对指定统计模型和估计任务，不是神经网络或 LLM 能力的通用上界。
 
 这些概念会在第 2 章优化、第 5 章训练和第 6 章评估中继续出现。
 

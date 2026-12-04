@@ -2,6 +2,7 @@
 """Cost arithmetic with explicit, illustrative price assumptions."""
 
 from dataclasses import dataclass
+import math
 from typing import Dict, List
 
 
@@ -40,9 +41,14 @@ DEFAULT_PRICES = ILLUSTRATIVE_PRICES
 
 def estimate_single_model_cost(price: PriceCard, traffic: TrafficProfile) -> CostBreakdown:
     """Estimate token charges assuming a hit avoids the full model request."""
-    if min(traffic.daily_requests, traffic.avg_input_tokens, traffic.avg_output_tokens) < 0:
-        raise ValueError("traffic values must be non-negative")
-    if not 0 <= traffic.full_response_cache_hit_rate <= 1:
+    if type(traffic.daily_requests) is not int or traffic.daily_requests < 0:
+        raise ValueError("daily_requests must be a non-negative integer")
+    for value in (traffic.avg_input_tokens, traffic.avg_output_tokens, price.input_per_1m, price.output_per_1m):
+        if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+            raise ValueError("token averages and prices must be finite and non-negative")
+    if (type(traffic.full_response_cache_hit_rate) not in (int, float)
+            or not math.isfinite(traffic.full_response_cache_hit_rate)
+            or not 0 <= traffic.full_response_cache_hit_rate <= 1):
         raise ValueError("full_response_cache_hit_rate must be in [0, 1]")
 
     billable_ratio = 1 - traffic.full_response_cache_hit_rate
@@ -67,8 +73,12 @@ def estimate_routing_cost(
     prices: Dict[str, PriceCard] = ILLUSTRATIVE_PRICES,
 ) -> Dict[str, CostBreakdown]:
     """Estimate cost when easy traffic is routed to a smaller model."""
-    if not 0 <= large_model_share <= 1:
+    if (type(large_model_share) not in (int, float) or not math.isfinite(large_model_share)
+            or not 0 <= large_model_share <= 1):
         raise ValueError("large_model_share must be in [0, 1]")
+
+    # Validate before integer routing: do not silently truncate invalid counts.
+    estimate_single_model_cost(prices["large"], traffic)
 
     large_traffic = TrafficProfile(
         daily_requests=int(traffic.daily_requests * large_model_share),

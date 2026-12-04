@@ -1,33 +1,31 @@
-# 从信号到智能
+# 从信号到智能：写给工程师的大模型教程
 
-`signal-to-intelligence` | 从数字信号处理到大模型与多模态系统的思想连接与代码实践
-
-**版本：** v3.2
-
-## 项目概览
-
-**定位：** 面向具有信号处理、通信或控制背景的工程师，把 DSP、统计、优化、深度学习、Transformer、LLM 和多模态串成一条可迁移的学习路径。
-
-- **思想主线：** 不把新模型写成彼此割裂的技术清单，而是比较它们如何表示信息、利用上下文、优化目标，并在约束下完成预测、生成和决策。
-- **学习方式：** 正文建立直觉和概念边界，轻量实验用于观察现象，综合项目用于连接多个知识点。
-- **内容边界：** 本教程不是严格数学教材；需要严格证明的内容放在扩展阅读和参考资料中。
-
-**受众：** 学过 DSP、控制、通信或机器学习基础，希望把已有知识迁移到现代大模型与多模态系统的学习者。
+`signal-to-intelligence` | 从信号表示、参数学习到语言生成与多模态应用
 
 [📖 **在线文档：** https://datawhalechina.github.io/signal-to-intelligence/](https://datawhalechina.github.io/signal-to-intelligence/)
 [🔗 **GitHub 仓库：** https://github.com/datawhalechina/signal-to-intelligence](https://github.com/datawhalechina/signal-to-intelligence)
 
-## 学习主线
+本教程面向有信号处理、通信或控制背景的工程师，连接 DSP、统计、优化、深度学习、Transformer、LLM 和多模态。沿着频谱、卷积、状态递推和注意力，比较输入怎样表示、参数怎样学习，以及模型怎样预测和生成输出。
 
-本教程围绕“信息如何被表示、学习、组合、生成、对齐并部署”这条问题链展开：
+多模态是重点，思想迁移是特色：比较传统信号变换与可学习表示、时空对应与语义匹配、条件预测与语言生成。例如，降低图像分辨率后，检查哪些细节丢失、描述怎样变化，以及计算开销是否减少。
 
-![从信号表示到智能系统部署的八章学习主线](docs/public/diagrams/tutorial-roadmap.svg)
+每章先解释机制，再用 CPU 轻量实验观察结果。完成最低实践后，可进入信号检测、视觉检测、空间感知、图文检索或音频项目，比较方法、指标和错误案例。
 
-第 1—4 章建立从经典信号处理到 Transformer 的思想桥梁；第 5—6 章解释语言模型如何训练，以及 Prompt、微调、RAG、Agent 分别解决什么问题；第 7 章把“表示与对齐”从图文扩展到一般信号；第 8 章用质量、延迟、资源和成本约束检验模型能否落地。
+## 如何开始
 
-## Quick Start
+阅读正文不需要配置本地环境。按当前目标选择入口：
 
-下面的安装过程通常需要网络。安装完成后，默认测试和章节轻量实验只使用 CPU，可离线运行，无需 API Key、GPU 或模型下载。
+| 目标 | 入口 |
+|---|---|
+| 阅读教程 | [在线文档](https://datawhalechina.github.io/signal-to-intelligence/)；初次阅读先看[如何使用本教程](docs/00_introduction/05_how_to_use_this_tutorial.md) |
+| 运行第一个实验 | 下方[本地运行](#本地运行)；需要交互调参时查看[Notebook 指南](notebooks/README.md) |
+| 选择综合项目 | [项目实践](#项目实践)，比较方法、指标与错误案例 |
+
+章节最低实践以各章说明为准；同一实验已有 Notebook 时，可以选择交互入口。完整步骤见[学习与实践路径图](docs/00_introduction/05_how_to_use_this_tutorial.md#按什么顺序阅读和实践)。已有基础的读者可查[学习路径](docs/00_introduction/02_learning_paths.md)，GPU、Docker 和 API 条件见[环境配置](docs/appendix/B_environment_setup.md)。
+
+## 本地运行
+
+Quickstart 使用 **Python 3.10 或更高版本**，以下命令适用于 Linux、macOS 或 WSL2。安装依赖需要网络；安装后，默认测试和本例使用 CPU 与本地数据。其他环境见[环境配置](docs/appendix/B_environment_setup.md)。
 
 ```bash
 git clone https://github.com/datawhalechina/signal-to-intelligence.git
@@ -38,69 +36,90 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 
-# 验证安装：运行全部测试
-make test
-
 # 运行一个章节实验：自注意力与图表生成
 make run-exp-ch04
+
+# 检查代码与文档入口
+make test
 ```
 
-接下来可按目标选择：
+运行后应看到：
 
-| 目标 | 入口 |
-|------|------|
-| 系统学习理论主线 | [在线文档](https://datawhalechina.github.io/signal-to-intelligence/) 或 [学习路径](docs/00_introduction/02_learning_paths.md) |
-| 运行其他章节的 CPU 轻量实验 | `make help` 或 [代码运行指南](docs/appendix/C_code_guide.md) |
-| 交互式修改参数 | [Notebook 指南](notebooks/README.md) |
-| 完成章节最低实践或综合项目 | [项目实践说明](projects/README.md) |
-| 配置 Docker、GPU 或 API 实验 | [环境配置](docs/appendix/B_environment_setup.md) 与 [代码运行指南](docs/appendix/C_code_guide.md) |
-| 本地预览文档站 | 安装 Node.js 后运行 `npm install && npm run docs:dev` |
+- 终端输出序列长度、各头权重统计，以及 `(8, 32)` 的输出形状；
+- 生成图表 [`assets/ch04_self_attention.png`](assets/ch04_self_attention.png)，包括平均注意力、部分头的权重和权重分布；
+- 测试完成后显示通过结果。
 
-如果不确定从哪里开始，先阅读[如何使用本教程](docs/00_introduction/05_how_to_use_this_tutorial.md)。当前 Notebook 提供 Google Colab 入口；ModelScope 与 CNB 尚无经过维护者验证的一键入口，因此不列为可用路径。
+`make test` 会先同步文档图片；未安装可选依赖时，对应测试显示为跳过，例如图论演示的 `networkx` 测试。
+
+这个实验使用合成输入与预设投影，展示前向计算，不训练模型。
+
+可选练习：在 `code/ch04_transformer/self_attention.py` 的 `build_synthetic_sequence` 函数中，于 `return x` 前加上 `x[0, 0, 1] += 1.0`，重新运行，比较第一个位置对应的权重和输出。继续练习见[第 4 章最低实践](docs/04_transformer/README.md#最低实践任务)。
+
+其他章节实验和可选依赖可通过 `make help` 查看。
+
+## 学习主线
+
+<img src="docs/public/diagrams/readme-thought-transfer.svg" alt="从信号表示、时空对应与历史预测，比较可学习表示、跨模态匹配与语言生成" width="640">
+
+三行虚线分别对照表示、对应关系与预测任务。完整联系见[跨章节概念对应图](docs/00_introduction/03_overview.md#四条跨章节连接)。
+
+从含噪信号的分析与估计开始，逐步学习特征训练、注意力计算、语言生成、多模态匹配和系统部署：
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/public/diagrams/tutorial-roadmap-mobile.svg">
+  <img src="docs/public/diagrams/tutorial-roadmap.svg" alt="从信号表示到智能系统部署的八章学习主线">
+</picture>
+
+桌面图按上排从左到右、下排从右到左阅读；窄屏版本按从上到下阅读。虚线表示根据评估中的错误，回查数据、表示与模型配置。
+
+第 1—4 章比较信号变换、参数学习与序列聚合；第 5—6 章介绍语言模型训练和应用选择；第 7 章以图像和音频说明怎样匹配文本或参与生成；第 8 章测量质量、内存、延迟与费用。
 
 ## 章节导航
 
 | 章节 | 核心问题 |
 |------|----------|
-| [第0章：导论](docs/00_introduction/README.md) | 如何根据已有基础选择学习路径并使用本教程？ |
-| [第1章：DSP基础](docs/01_dsp/README.md) | 如何从时域、频域和状态空间理解信号表示？ |
-| [第2章：优化与机器学习](docs/02_optimization/README.md) | 估计、损失函数和迭代优化如何连接传统机器学习？ |
-| [第3章：深度学习快速通道](docs/03_deep_learning_fast/README.md) | 模型如何从数据中学习可迁移的层级表示？ |
-| [第4章：Transformer详解](docs/04_transformer/README.md) | 注意力如何按内容组织上下文并形成新的信息表示？ |
-| [第5章：LLM原理](docs/05_llm_basics/README.md) | 下一个 Token 预测如何扩展为生成、涌现能力与对齐？ |
-| [第6章：LLM应用](docs/06_llm_applications/README.md) | Prompt、微调、RAG、Agent 分别适合解决什么问题？ |
-| [第7章：多模态LLM](docs/07_multimodal_llm/README.md) | 视觉与非视觉信号如何进入统一表示空间并与语言对齐？ |
-| [第8章：LLM工程实践与部署](docs/08_llm_engineering/README.md) | 如何在质量、延迟、资源和成本约束下完成系统闭环？ |
+| [第 0 章：导论](docs/00_introduction/README.md) | 按已有基础从哪里开始，正文、代码和项目怎样配合？ |
+| [第 1 章：DSP 基础](docs/01_dsp/README.md) | 怎样分析频率、滤除噪声、检测信号和估计参数？ |
+| [第 2 章：优化与机器学习](docs/02_optimization/README.md) | 怎样定义预测误差、更新参数并检查测试结果？ |
+| [第 3 章：深度学习快速通道](docs/03_deep_learning_fast/README.md) | 卷积核怎样从数据中学习，递推状态怎样保留历史？ |
+| [第 4 章：Transformer](docs/04_transformer/README.md) | Q/K/V 怎样计算聚合结果，位置与掩码怎样影响输出？ |
+| [第 5 章：LLM 基础](docs/05_llm_basics/README.md) | 怎样用下一 token 目标训练模型，再逐步生成文本？ |
+| [第 6 章：LLM 应用](docs/06_llm_applications/README.md) | 何时修改提示、微调参数、检索资料或调用工具？ |
+| [第 7 章：多模态 LLM](docs/07_multimodal_llm/README.md) | 图像、音频怎样匹配文本，模态表示怎样用于语言生成？ |
+| [第 8 章：工程实践与部署](docs/08_llm_engineering/README.md) | 怎样压缩模型、测量内存与延迟，并处理运行失败？ |
 
-代码细目和运行方式见 [附录 C：代码运行指南](docs/appendix/C_code_guide.md)，数学前置导航见 [附录 D：数学前置导航](docs/appendix/D_math_quick_reference.md)。章节项目和综合项目见 [`projects/`](projects/README.md)。
+脚本清单见[代码运行指南](docs/appendix/C_code_guide.md)，需要补充的数学知识见[数学前置导航](docs/appendix/D_math_quick_reference.md)。
 
-## 仓库结构
+## 项目实践
+
+先完成章节中的单次参数实验，再选择项目比较基线、指标与错误案例：
+
+| 项目 | 比较什么 | 默认入口与额外条件 |
+|---|---|---|
+| [信号检测](projects/signal_detection/README.md) | 检测方法、噪声与误报漏报 | 默认 CPU 离线 |
+| [视觉检测](projects/vision_detection_comparison/README.md) | YOLO 与 DETR 的检测结果和延迟 | 需模型权重、标注图片与额外依赖 |
+| [空间感知](projects/spatial_perception/README.md) | 合成相机下的位姿、三角化与深度误差 | 默认 CPU 离线 |
+| [图文检索与生成](projects/image_text_retrieval/README.md) | 图文匹配、视觉条件生成与质量—资源对照 | 默认 CPU 离线基线；真实模型需数据、权重及对应环境 |
+| [音频事件](projects/audio_event_detection/README.md) | 时频表示、事件识别与文本匹配 | 默认 CPU 离线基线；公开录音与 CLAP 需额外准备 |
+
+图文项目已提供 [Qwen 视觉接口与三档预算记录](projects/image_text_retrieval/GENERATION_BUDGET_RESULTS.md)，评价采用[自动检查为主、人工可选抽查](projects/image_text_retrieval/AUTOMATIC_CAPTION_CHECKS.md)。程序与匹配评分不代替逐条事实验证，已测范围与未验证内容在结果页分别记录。
+
+项目步骤和运行条件见各项目 README，完整路线见[项目说明](projects/README.md)。
+
+## 仓库结构与贡献
 
 ```text
-docs/       教程正文、章节索引与附录
-code/       与章节对应的可运行实验，作为核心实现来源
+docs/       教程正文、章节首页、专题与附录
+code/       与章节对应的可运行实验
 notebooks/  面向交互学习的 Notebook，复用 code/ 中的实现
 projects/   跨知识点的综合项目与分阶段扩展
 tests/      代码行为、文档入口和项目元数据测试
 deploy/     CPU / GPU Docker 环境配置
 ```
 
-正文负责解释概念边界，实验负责观察现象，项目负责综合应用，测试负责防止代码与文档入口失配。更完整的维护约定见[项目维护说明](docs/appendix/E_project_maintenance.md)。
+欢迎通过 [Issue](https://github.com/datawhalechina/signal-to-intelligence/issues) 报告概念、公式、代码或文档问题。贡献方式、维护者与站点预览步骤见[项目维护说明](docs/appendix/E_project_maintenance.md)。
 
----
-
-## 维护与贡献
-
-> [!NOTE]
-> 教程主体内容和主要工程结构已经完成，当前持续优化概念表达、实验质量与学习导航。
-
-| 姓名 | 职责 | 简介 |
-| :---- | :---- | :---- |
-| `Datawhale` | 开源社区 | 项目组织、协作与发布支持 |
-| `lynn_jingjing` | 项目负责人 | 仓库维护者，负责教程主线、代码重构、文档整理与发布维护 |
-
-欢迎通过 [Issue](https://github.com/datawhalechina/signal-to-intelligence/issues) 报告概念、公式、代码或文档问题。提交修改前，请先阅读[项目维护说明](docs/appendix/E_project_maintenance.md)，其中包含工程文件、图片同步、测试和 Notebook 复用规则。
-
+**版本：** v3.2
 ---
 
 ## LICENSE

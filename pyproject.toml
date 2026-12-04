@@ -44,6 +44,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+notebook = [
+    "notebook>=7.0.0",
+    "nbconvert>=7.0.0",
+    "ipywidgets>=8.0.0",
+]
 llm = [
     "anthropic>=0.7.0",
     "openai>=1.0.0",

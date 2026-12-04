@@ -30,37 +30,6 @@ class TestScalingLaws:
             assert losses[i] > losses[i + 1]
 
 
-class TestInContextLearning:
-    """Test in-context learning"""
-
-    def test_few_shot_learning(self, seed):
-        """Test few-shot learning capability"""
-        # Simulate few-shot examples
-        examples = [
-            ("The cat sat on the mat", "positive"),
-            ("I love this movie", "positive"),
-            ("This is terrible", "negative"),
-        ]
-
-        # Test query
-        query = "This is amazing"
-
-        # In-context learning: model should recognize pattern
-        assert len(examples) > 0
-        assert len(query) > 0
-
-    def test_prompt_engineering_effect(self, seed):
-        """Test that prompt engineering affects output"""
-        # Different prompts for same task
-        prompt1 = "Translate to French: Hello"
-        prompt2 = "You are a professional translator. Translate to French: Hello"
-
-        # Both prompts should be valid
-        assert len(prompt1) > 0
-        assert len(prompt2) > 0
-        assert len(prompt2) > len(prompt1)  # More detailed prompt
-
-
 class TestTokenization:
     """Test tokenization"""
 
@@ -100,24 +69,27 @@ class TestChapter5Demos:
         demo = load_code_module("code/ch05_llm_basics/training_data_composition.py")
         result = demo.run_experiment()
 
-        assert len(result["pretrain_labels"]) == 5
-        assert result["pretrain_sizes"].shape == (5,)
-        assert result["data_sizes"].shape == (4,)
-        assert len(result["models"]) == 5
-        assert result["train_tokens"].shape == (5,)
-        assert result["mmlu_scores"].shape == (5,)
-        assert result["pretrain_sizes"].sum() > 400
-        assert result["mmlu_scores"].max() > 70
+        assert len(result["source_labels"]) == 5
+        assert result["token_shares"].shape == (5,)
+        assert np.isclose(result["token_shares"].sum(), 100.0)
+        assert result["target_metric"].shape == result["guardrail_metric"].shape
+        assert len(result["version_fields"]) >= 5
+        assert np.any(result["target_metric"] > result["guardrail_metric"])
+        assert np.any(result["target_metric"] < result["guardrail_metric"])
 
     def test_model_families_evolution(self, load_code_module):
         demo = load_code_module("code/ch05_llm_basics/model_families_evolution.py")
         result = demo.run_experiment()
 
-        assert len(result["models"]) == 17
-        assert set(result["family_colors"]) == {"GPT", "LLaMA", "Qwen", "DeepSeek", "Mistral"}
-        assert result["open_scores"].shape == (5,)
-        assert result["closed_scores"].shape == (5,)
-        assert result["open_scores"].sum() > result["closed_scores"].sum()
+        assert len(result["architectures"]) == 4
+        assert len(result["delivery_modes"]) == 2
+        assert len(result["evidence_dimensions"]) >= 5
+        assert {row[0] for row in result["architectures"]} == {
+            "Encoder",
+            "Encoder–Decoder",
+            "Dense Decoder",
+            "MoE Decoder",
+        }
 
     def test_lora_visualization(self, load_code_module):
         demo = load_code_module("code/ch05_llm_basics/lora_visualization.py")
@@ -125,23 +97,21 @@ class TestChapter5Demos:
 
         assert result["ranks"].shape == (6,)
         assert result["errors"].shape == (6,)
-        assert result["param_ratios"].shape == (6,)
+        assert result["parameter_ratios"].shape == (6,)
         assert result["errors"][0] > result["errors"][-1]
-        assert result["param_ratios"][0] < result["param_ratios"][-1]
+        assert result["parameter_ratios"][0] < result["parameter_ratios"][-1]
+        assert result["errors"][2] < 1e-10
         assert np.isfinite(result["errors"]).all()
-        assert np.isfinite(result["param_ratios"]).all()
+        assert np.isfinite(result["parameter_ratios"]).all()
 
     def test_rlhf_pipeline(self, load_code_module):
         demo = load_code_module("code/ch05_llm_basics/rlhf_pipeline.py")
         result = demo.run_experiment(seed=42)
 
-        assert result["pre_align_scores"].shape == (500,)
-        assert result["post_align_scores"].shape == (500,)
         assert result["reward_curve"].shape == result["steps"].shape
         assert result["kl_curve"].shape == result["steps"].shape
-        assert result["rlhf_winrate"].shape == (5,)
-        assert result["dpo_winrate"].shape == (5,)
-        assert result["post_align_scores"].mean() > result["pre_align_scores"].mean()
+        assert len(result["method_rows"]) == 3
+        assert len(result["evaluation_checks"]) >= 5
         assert result["reward_curve"][-1] > result["reward_curve"][0]
         assert np.isfinite(result["kl_curve"]).all()
 
@@ -149,11 +119,12 @@ class TestChapter5Demos:
         demo = load_code_module("code/ch05_llm_basics/benchmark_comparison.py")
         result = demo.run_experiment()
 
-        assert len(result["models"]) == 6
-        assert len(result["benchmarks"]) == 4
-        assert len(result["normalized"]) == 4
-        assert result["elo_scores"].shape == (6,)
-        assert len(result["sorted_models"]) == 6
-        assert result["sorted_elo"].shape == (6,)
-        assert result["sorted_models"][0] == "GPT-4o"
-        assert result["sorted_elo"][0] == result["elo_scores"].max()
+        assert result["candidates"] == ["Candidate A", "Candidate B", "Candidate C"]
+        assert len(result["metrics"]) == 3
+        assert all(values.shape == (3,) for values in result["metrics"].values())
+        assert result["confidence_half_width"].shape == (3,)
+        assert result["latency_ms"].shape == (3,)
+        winners = {
+            name: int(np.argmax(values)) for name, values in result["metrics"].items()
+        }
+        assert len(set(winners.values())) > 1

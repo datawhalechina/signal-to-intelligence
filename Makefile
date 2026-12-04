@@ -1,9 +1,17 @@
 .PHONY: help install install-ml install-llm install-rag install-hf install-vision install-all \
-        test test-cov lint lint-ch04 lint-project-signal-detection lint-project-vision-detection format \
+        test test-cov lint lint-ch04 lint-project-signal-detection lint-project-vision-detection \
+        lint-project-spatial-perception lint-project-image-text-retrieval \
+        lint-project-audio-event-detection format \
         run-jupyter run-exp-ch01 run-exp-ch02 run-exp-ch03 run-exp-ch04 \
-        run-exp-ch05 run-exp-ch05-api run-exp-ch06 \
+        run-exp-ch05 run-exp-ch05-api run-exp-ch06 run-project-prompt-comparison \
         run-exp-ch07 run-exp-ch07-heavy run-exp-ch08 run-project-signal-detection \
-        run-project-signal-detection-cnn run-project-vision-detection run-all-exp \
+        run-project-signal-detection-cnn run-project-vision-detection \
+        run-project-spatial-perception run-project-image-text-retrieval \
+        run-project-audio-event-detection run-project-audio-robustness \
+        run-project-alignment-training run-project-retrieval-comparison \
+        prepare-project-image-text-data run-project-image-text-real \
+        run-project-audio-compression validate-project-audio-data \
+        run-project-audio-real-baseline prepare-project-audio-data run-all-exp \
         docker-up docker-up-gpu docker-down docker-logs \
         clean clean-cache
 
@@ -23,21 +31,31 @@ help:
 	@echo ""
 	@echo "代码实验（离线，无需 API Key / GPU）："
 	@echo "  make run-exp-ch01     第1章：FFT、位置编码（主力 2 个）"
-	@echo "  make run-exp-ch02     第2章：LMS vs Adam、MMSE（主力 2 个）"
+	@echo "  make run-exp-ch02     第2章：训练流程、LMS vs Adam、MMSE（主力 3 个）"
 	@echo "  make run-exp-ch03     第3章：MLP、CNN、RNN（主力 3 个）"
 	@echo "  make run-exp-ch04     第4章：自注意力（主力 1 个）"
-	@echo "  make run-exp-ch05     第5章：全部离线实验（8 个）"
+	@echo "  make run-exp-ch05     第5章：全部离线实验（9 个）"
 	@echo "  make run-exp-ch06     第6章：Prompt、微调、RAG、Agent 与系统选型（5 个）"
 	@echo "  make run-exp-ch07     第7章：ViT、CLIP、高分辨率与评测图（8 个）"
 	@echo "  make run-exp-ch08     第8章：压缩、推理、成本与工程配置模拟（4 个）"
 	@echo "  make run-project-signal-detection  项目：信号检测方法对照与失败案例"
 	@echo "  make run-project-vision-detection  项目：YOLO/DETR 对比（需 ANNOTATIONS、IMAGES_DIR）"
+	@echo "  make run-project-spatial-perception  项目：位姿、三角化与深度敏感性"
+	@echo "  make run-project-image-text-retrieval  项目：离线图文双向检索评价"
+	@echo "  make prepare-project-image-text-data  校验本地 COCO 描述与图片，冻结清单"
+	@echo "  make run-project-image-text-real  固定 CLIP + COCO 检索（默认仅用模型缓存）"
+	@echo "  make run-project-audio-event-detection  项目：音频事件表示与文本对齐"
+	@echo "  make run-project-audio-robustness  音频扩展：噪声与频率失配对照"
+	@echo "  make run-project-audio-compression  音频扩展：时间分箱与表示开销"
+	@echo "  make validate-project-audio-data  校验本地 ESC-10（需 ESC_ROOT、ESC_REVISION）"
+	@echo "  make run-project-audio-real-baseline  类别原型基线（需 ESC_ROOT、ESC_MANIFEST）"
 	@echo "  make run-all-exp      运行所有离线实验"
 	@echo ""
-	@echo "代码实验（需要 API Key / GPU / 额外依赖）："
+	@echo "代码实验与数据准备（需要网络 / API Key / GPU / 额外依赖）："
 	@echo "  make run-exp-ch05-api       第5章：LLM API 演示（需要 Ollama 或 API Key）"
 	@echo "  make run-exp-ch07-heavy     第7章：真实 CLIP 对齐演示（需 GPU + openai-clip）"
 	@echo "  make run-project-signal-detection-cnn  项目扩展：轻量 1D CNN（需 torch）"
+	@echo "  make prepare-project-audio-data  联网准备固定版本 ESC-10 四类录音（约71 MB）"
 	@echo ""
 	@echo "测试："
 	@echo "  make test             运行所有测试"
@@ -45,6 +63,9 @@ help:
 	@echo "  make lint-ch04        第4章试点代码与测试的静态检查"
 	@echo "  make lint-project-signal-detection  信号检测项目的静态检查"
 	@echo "  make lint-project-vision-detection  视觉检测项目评估层的静态检查"
+	@echo "  make lint-project-spatial-perception  空间感知项目静态检查"
+	@echo "  make lint-project-image-text-retrieval  图文检索项目静态检查"
+	@echo "  make lint-project-audio-event-detection  音频事件项目静态检查"
 	@echo ""
 	@echo "Docker（配置文件在 deploy/ 目录）："
 	@echo "  make docker-up        启动 CPU 版 Jupyter（第1-5章）"
@@ -87,6 +108,7 @@ run-exp-ch01:
 	python code/ch01_dsp/positional_encoding.py
 
 run-exp-ch02:
+	python code/ch02_optimization/linear_logistic_regression.py --workflow
 	python code/ch02_optimization/lms_vs_adam.py
 	python code/ch02_optimization/mmse_vs_nn.py
 
@@ -100,6 +122,7 @@ run-exp-ch04:
 
 # 第5章：全部离线实验（不需要 API Key，不需要 GPU）
 run-exp-ch05:
+	python code/ch05_llm_basics/tiny_attention_lm.py
 	python code/ch05_llm_basics/bpe_tokenization.py
 	python code/ch05_llm_basics/scaling_laws.py
 	python code/ch05_llm_basics/autoregressive_generation.py
@@ -107,6 +130,7 @@ run-exp-ch05:
 	python code/ch05_llm_basics/model_families_evolution.py
 	python code/ch05_llm_basics/lora_visualization.py
 	python code/ch05_llm_basics/rlhf_pipeline.py
+	python code/ch05_llm_basics/grpo_math.py
 	python code/ch05_llm_basics/benchmark_comparison.py
 
 # 第5章：API 演示（需要本地 Ollama 或任一受支持 API Key）
@@ -119,6 +143,12 @@ run-exp-ch06:
 	python code/ch06_llm_applications/rag_demo.py
 	python code/ch06_llm_applications/agent_demo.py
 	python code/ch06_llm_applications/system_design_demo.py
+
+# 第 6 章最低实践：复算保存结果、运行只读流程，不加载模型。
+run-project-prompt-comparison:
+	python -m projects.prompt_comparison.main
+	python -m projects.prompt_comparison.tool_workflow
+	python -m projects.prompt_comparison.plot
 
 run-exp-ch07:
 	python code/ch07_multimodal_llm/vit_patches.py
@@ -153,6 +183,56 @@ run-project-vision-detection:
 		--annotations "$(ANNOTATIONS)" --images-dir "$(IMAGES_DIR)" \
 		--device "$(or $(DEVICE),cpu)" --limit "$(or $(LIMIT),50)"
 
+run-project-spatial-perception:
+	python -m projects.spatial_perception.main
+
+run-project-image-text-retrieval:
+	python -m projects.image_text_retrieval.main
+
+prepare-project-image-text-data:
+	@test -n "$(COCO_CAPTIONS)" -a -n "$(COCO_IMAGES)" -a -n "$(COCO_MANIFEST)" || \
+		(echo "Set COCO_CAPTIONS, COCO_IMAGES and COCO_MANIFEST; downloads use the documented explicit CLI."; exit 1)
+	python -m projects.image_text_retrieval.prepare_coco \
+		--annotations "$(COCO_CAPTIONS)" --images-dir "$(COCO_IMAGES)" --manifest "$(COCO_MANIFEST)"
+
+run-project-image-text-real:
+	@test -n "$(COCO_IMAGES)" -a -n "$(COCO_MANIFEST)" -a -n "$(COCO_OUTPUT)" || \
+		(echo "Set COCO_IMAGES, COCO_MANIFEST and a new COCO_OUTPUT directory."; exit 1)
+	python -m projects.image_text_retrieval.real_retrieval \
+		--images-dir "$(COCO_IMAGES)" --manifest "$(COCO_MANIFEST)" --output-dir "$(COCO_OUTPUT)"
+
+run-project-alignment-training:
+	python -m projects.image_text_retrieval.alignment_training
+
+run-project-retrieval-comparison:
+	python -m projects.image_text_retrieval.system_comparison
+
+run-project-audio-event-detection:
+	python -m projects.audio_event_detection.main
+
+run-project-audio-robustness:
+	python -m projects.audio_event_detection.robustness
+
+run-project-audio-compression:
+	python -m projects.audio_event_detection.compression
+
+validate-project-audio-data:
+	$(if $(strip $(ESC_ROOT)),,$(error Set ESC_ROOT to the local ESC-50 directory))
+	$(if $(strip $(ESC_REVISION)),,$(error Set ESC_REVISION to the full upstream commit ID))
+	python -m projects.audio_event_detection.esc10 \
+		--dataset-root "$(ESC_ROOT)" --upstream-revision "$(ESC_REVISION)"
+
+# 显式联网入口；不包含在 run-all-exp 或默认测试中。
+prepare-project-audio-data:
+	python -u -m projects.audio_event_detection.prepare_data \
+		--dataset-root "$(or $(ESC_ROOT),data/external/esc10-four-class)"
+
+run-project-audio-real-baseline:
+	$(if $(strip $(ESC_ROOT)),,$(error Set ESC_ROOT to the local ESC-50 directory))
+	$(if $(strip $(ESC_MANIFEST)),,$(error Set ESC_MANIFEST to the frozen manifest path))
+	python -m projects.audio_event_detection.real_baseline \
+		--dataset-root "$(ESC_ROOT)" --manifest "$(ESC_MANIFEST)"
+
 # 运行所有离线实验（不需要 API Key，不需要 GPU）
 run-all-exp:
 	@echo "运行所有离线实验..."
@@ -171,10 +251,15 @@ run-jupyter:
 
 # ── 测试 ──────────────────────────────────────────────────
 
-test:
+.PHONY: sync-assets
+
+sync-assets:
+	python scripts/sync_assets.py
+
+test: sync-assets
 	env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/ -q
 
-test-cov:
+test-cov: sync-assets
 	env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p pytest_cov tests/ -q --cov=code --cov-report=html --cov-report=term-missing
 
 lint:
@@ -191,6 +276,22 @@ lint-project-signal-detection:
 
 lint-project-vision-detection:
 	flake8 projects/vision_detection_comparison tests/test_vision_detection_project.py --max-line-length=100
+
+lint-project-spatial-perception:
+	flake8 projects/spatial_perception tests/test_spatial_perception_project.py \
+		--max-line-length=100
+
+lint-project-image-text-retrieval:
+	flake8 projects/image_text_retrieval tests/test_image_text_retrieval_project.py \
+		tests/test_coco_retrieval.py \
+		--max-line-length=100
+
+lint-project-audio-event-detection:
+	flake8 projects/retrieval_metrics.py projects/audio_event_detection \
+		tests/test_audio_event_detection_project.py tests/test_esc10_adapter.py \
+		tests/test_real_audio_baseline.py \
+		tests/test_audio_data_preparation.py \
+		--max-line-length=100
 
 format:
 	black code tests

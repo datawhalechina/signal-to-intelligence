@@ -50,9 +50,11 @@ def causal_mask(sequence_length: int, masked_value: float = -1e9) -> np.ndarray:
 
 def layer_norm(values: np.ndarray, epsilon: float = 1e-6) -> np.ndarray:
     """Normalize each final-axis feature vector without learnable parameters."""
+    if not np.isfinite(epsilon) or epsilon <= 0:
+        raise ValueError("epsilon must be positive and finite")
     mean = np.mean(values, axis=-1, keepdims=True)
-    std = np.std(values, axis=-1, keepdims=True)
-    return (values - mean) / (std + epsilon)
+    variance = np.var(values, axis=-1, keepdims=True)
+    return (values - mean) / np.sqrt(variance + epsilon)
 
 
 def feed_forward_network(

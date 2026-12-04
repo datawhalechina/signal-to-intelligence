@@ -1,253 +1,147 @@
-"""
-1.7 信号估计 - 代码实验
+"""1.7：已知正弦模板的幅度系数估计，比较 LS/MLE、高斯后验与 CRB。
 
-本实验演示：
-1. 最大似然估计（MLE）
-2. 最小二乘估计（LSE）
-3. 贝叶斯估计
-4. Cramér-Rao界
-5. 估计器性能对比
+导入仅定义函数；执行脚本才运行重复试验并生成图片。
 """
 
-import numpy as np
+import argparse
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
 
-plt.rcParams["font.family"] = "sans-serif"
-plt.rcParams["axes.unicode_minus"] = False
-from scipy.optimize import minimize
-from scipy import stats
 
-# 设置随机种子
-np.random.seed(42)
+OUTPUT_PATH = Path(__file__).resolve().parents[2] / "assets/ch01_parameter_estimation.png"
 
-print("=" * 60)
-print("1.7 信号估计 - 代码实验")
-print("=" * 60)
 
-# ============================================================================
-# 1. 生成观测数据
-# ============================================================================
-print("\n1. 生成观测数据")
-print("-" * 60)
+def estimate_amplitude(observations, template, noise_variance, prior_mean=1.0,
+                       prior_variance=0.25):
+    """y=A*h+w，w~N(0, sigma² I)，A~N(mu0, tau²)，A 可取任意实数。"""
+    template = np.asarray(template, dtype=float)
+    observations = np.asarray(observations, dtype=float)
+    if template.ndim != 1 or template.size == 0:
+        raise ValueError("template must be a nonempty vector")
+    if observations.ndim < 1 or observations.shape[-1] != template.size:
+        raise ValueError("observations must end in the template dimension")
+    energy = np.sum(template**2)
+    if not np.isfinite(energy) or energy <= 0:
+        raise ValueError("template must have positive finite energy")
+    if not np.isfinite(noise_variance) or noise_variance <= 0:
+        raise ValueError("noise_variance must be positive and finite")
+    if not np.isfinite(prior_variance) or prior_variance <= 0:
+        raise ValueError("prior_variance must be positive and finite")
+    projection = observations @ template
+    ls = projection / energy
+    posterior_variance = 1 / (energy / noise_variance + 1 / prior_variance)
+    posterior_mean = posterior_variance * (
+        projection / noise_variance + prior_mean / prior_variance
+    )
+    return {
+        "ls": ls,
+        "mle": ls.copy(),  # 同一未知量与高斯似然下，解析 MLE 就是 LS。
+        "posterior_mean": posterior_mean,
+        "posterior_variance": posterior_variance,
+        "crb": noise_variance / energy,
+    }
 
-# 参数设置
-true_amplitude = 2.0  # 真实幅度
-true_frequency = 0.1  # 真实频率
-true_phase = np.pi / 4  # 真实相位
-N = 100  # 观测长度
-SNR_dB = 10  # 信噪比
-SNR = 10 ** (SNR_dB / 10)
 
-# 生成信号
-t = np.arange(N)
-s_true = true_amplitude * np.sin(2 * np.pi * true_frequency * t + true_phase)
+def error_statistics(estimates, truth):
+    errors = np.asarray(estimates) - truth
+    return {
+        "bias": float(np.mean(errors)),
+        "variance": float(np.var(errors)),
+        "mse": float(np.mean(errors**2)),
+    }
 
-# 添加噪声
-sigma2 = np.sum(s_true**2) / N / SNR
-sigma = np.sqrt(sigma2)
-w = sigma * np.random.randn(N)
-y = s_true + w
 
-print(f"真实幅度: {true_amplitude:.4f}")
-print(f"真实频率: {true_frequency:.4f}")
-print(f"真实相位: {true_phase:.4f}")
-print(f"噪声功率: {sigma2:.4f}")
-print(f"SNR (dB): {SNR_dB:.2f}")
+def run_experiment(n_samples=100, noise_variance=0.2, n_trials=5000, seed=42,
+                   true_amplitude=2.0, prior_mean=1.0, prior_variance=0.25):
+    if n_samples < 2 or n_trials < 2:
+        raise ValueError("use at least two samples and two independent trials")
+    if not np.isfinite(noise_variance) or noise_variance <= 0:
+        raise ValueError("noise_variance must be positive and finite")
+    time = np.arange(n_samples)
+    # 频率为 cycles/sample；频率和相位都已知，不参与估计。
+    template = np.sin(2 * np.pi * 0.1 * time + np.pi / 4)
+    signal = true_amplitude * template
+    rng = np.random.default_rng(seed)
+    observations = signal + rng.normal(
+        scale=np.sqrt(noise_variance), size=(n_trials, n_samples)
+    )
+    estimates = estimate_amplitude(observations, template, noise_variance,
+                                   prior_mean, prior_variance)
+    shrinkage = estimates["posterior_variance"] / estimates["crb"]
+    bayes_bias = (1 - shrinkage) * (prior_mean - true_amplitude)
+    return {
+        **estimates,
+        "time": time, "signal": signal, "observation": observations[0],
+        "true_amplitude": true_amplitude, "noise_variance": noise_variance,
+        "n_samples": n_samples, "n_trials": n_trials,
+        "prior_mean": prior_mean, "prior_variance": prior_variance,
+        "ls_statistics": error_statistics(estimates["ls"], true_amplitude),
+        "bayes_statistics": error_statistics(estimates["posterior_mean"], true_amplitude),
+        "bayes_theory_bias": bayes_bias,
+        "bayes_theory_variance": shrinkage**2 * estimates["crb"],
+        "bayes_theory_mse": shrinkage**2 * estimates["crb"] + bayes_bias**2,
+    }
 
-# ============================================================================
-# 2. 最小二乘估计（LSE）
-# ============================================================================
-print("\n2. 最小二乘估计（LSE）")
-print("-" * 60)
 
-# 线性模型：y = A*sin(2πft + φ) ≈ A1*sin(2πft) + A2*cos(2πft)
-# 设计矩阵
-X = np.column_stack([
-    np.sin(2 * np.pi * true_frequency * t),
-    np.cos(2 * np.pi * true_frequency * t)
-])
+def plot_results(result, output_path=OUTPUT_PATH):
+    fig, axes = plt.subplots(2, 2, figsize=(13, 9))
+    ax = axes[0, 0]
+    ax.plot(result["time"], result["observation"], alpha=0.6, label="Noisy observation")
+    ax.plot(result["time"], result["signal"], label="Known template x true coefficient")
+    ax.set(title="Only the amplitude coefficient is unknown", xlabel="Sample", ylabel="Signal")
+    ax.legend()
+    ax = axes[0, 1]
+    ax.hist(result["ls"], bins=35, alpha=0.5, label="LS = MLE")
+    ax.hist(result["posterior_mean"], bins=35, alpha=0.5, label="Posterior mean")
+    ax.axvline(result["true_amplitude"], color="black", linestyle="--", label="Fixed truth")
+    ax.set(title=f"{result['n_trials']} independent noise trials", xlabel="Estimated coefficient", ylabel="Count")
+    ax.legend()
+    sweeps = (
+        (axes[1, 0], "n_samples", [25, 50, 100, 200], "Number of samples"),
+        (axes[1, 1], "noise_variance", [0.05, 0.1, 0.2, 0.4], "Noise variance"),
+    )
+    for ax, field, values, label in sweeps:
+        base = {key: result[key] for key in (
+            "n_samples", "noise_variance", "n_trials", "true_amplitude",
+            "prior_mean", "prior_variance",
+        )}
+        experiments = [run_experiment(**{**base, field: value}) for value in values]
+        ax.plot(values, [r["ls_statistics"]["variance"] for r in experiments], "o-", label="LS empirical variance")
+        ax.plot(values, [r["crb"] for r in experiments], "k--", label="CRB (unbiased estimators)")
+        ax.plot(values, [r["bayes_statistics"]["mse"] for r in experiments], "s-", label="Posterior mean MSE")
+        ax.set(xlabel=label, ylabel="Squared coefficient error", title="Other settings fixed")
+        ax.legend(fontsize=8)
+    for ax in axes.flat:
+        ax.grid(alpha=0.25)
+    fig.suptitle(f"Gaussian amplitude estimation; prior mean={result['prior_mean']}, truth={result['true_amplitude']}")
+    fig.tight_layout()
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return output_path
 
-# LSE求解
-theta_lse = np.linalg.lstsq(X, y, rcond=None)[0]
-A1_lse, A2_lse = theta_lse
-amplitude_lse = np.sqrt(A1_lse**2 + A2_lse**2)
-phase_lse = np.arctan2(A2_lse, A1_lse)
 
-print(f"LSE幅度估计: {amplitude_lse:.4f}")
-print(f"LSE相位估计: {phase_lse:.4f}")
-print(f"幅度误差: {abs(amplitude_lse - true_amplitude):.4f}")
-print(f"相位误差: {abs(phase_lse - true_phase):.4f}")
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--samples", type=int, default=100)
+    parser.add_argument("--noise-variance", type=float, default=0.2)
+    parser.add_argument("--trials", type=int, default=5000)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
+    args = parser.parse_args()
+    result = run_experiment(args.samples, args.noise_variance, args.trials, args.seed)
+    print(f"Known frequency/phase; samples={args.samples}, trials={args.trials}")
+    print(f"Truth={result['true_amplitude']}, prior mean={result['prior_mean']} (not equal to truth)")
+    for key in ("ls_statistics", "bayes_statistics"):
+        print(key, result[key])
+    print(f"LS theoretical variance = CRB: {result['crb']:.6f}")
+    print(f"Posterior variance (not repeated-trial variance): {result['posterior_variance']:.6f}")
+    print("A biased posterior mean is not tested against the unbiased CRB.")
+    print(f"Figure saved to {plot_results(result, args.output)}")
 
-# ============================================================================
-# 3. 最大似然估计（MLE）
-# ============================================================================
-print("\n3. 最大似然估计（MLE）")
-print("-" * 60)
 
-def negative_log_likelihood(params, y, t):
-    """负对数似然函数"""
-    A, f, phi = params
-    s = A * np.sin(2 * np.pi * f * t + phi)
-    residual = y - s
-    nll = 0.5 * np.sum(residual**2) / sigma2
-    return nll
-
-# MLE求解
-initial_guess = [1.5, 0.1, 0.5]
-result_mle = minimize(negative_log_likelihood, initial_guess,
-                      args=(y, t), method='Nelder-Mead')
-amplitude_mle, frequency_mle, phase_mle = result_mle.x
-
-print(f"MLE幅度估计: {amplitude_mle:.4f}")
-print(f"MLE频率估计: {frequency_mle:.4f}")
-print(f"MLE相位估计: {phase_mle:.4f}")
-print(f"幅度误差: {abs(amplitude_mle - true_amplitude):.4f}")
-print(f"频率误差: {abs(frequency_mle - true_frequency):.4f}")
-print(f"相位误差: {abs(phase_mle - true_phase):.4f}")
-
-# ============================================================================
-# 4. 贝叶斯估计
-# ============================================================================
-print("\n4. 贝叶斯估计")
-print("-" * 60)
-
-# 使用LSE结果作为贝叶斯估计的初值
-# 假设先验为高斯分布
-prior_mean_A = 2.0
-prior_std_A = 0.5
-
-# 后验均值（简化的贝叶斯估计）
-posterior_var = 1 / (1/sigma2 + 1/(prior_std_A**2))
-posterior_mean = posterior_var * (amplitude_lse/sigma2 + prior_mean_A/(prior_std_A**2))
-
-print(f"先验均值: {prior_mean_A:.4f}")
-print(f"先验标准差: {prior_std_A:.4f}")
-print(f"后验均值: {posterior_mean:.4f}")
-print(f"后验方差: {posterior_var:.4f}")
-
-# ============================================================================
-# 5. Cramér-Rao界
-# ============================================================================
-print("\n5. Cramér-Rao界（CRB）")
-print("-" * 60)
-
-# Fisher信息矩阵（对于幅度参数）
-# I(A) = (1/σ²) * Σ (∂s/∂A)²
-ds_dA = np.sin(2 * np.pi * true_frequency * t + true_phase)
-fisher_info_A = np.sum(ds_dA**2) / sigma2
-
-# CRB
-crb_A = 1 / fisher_info_A
-
-print(f"Fisher信息矩阵（幅度）: {fisher_info_A:.4f}")
-print(f"Cramér-Rao界（幅度）: {crb_A:.4f}")
-print(f"LSE方差: {np.var([amplitude_lse]):.4f}")
-print(f"LSE是否达到CRB: {np.var([amplitude_lse]) >= crb_A}")
-
-# ============================================================================
-# 6. 性能对比
-# ============================================================================
-print("\n6. 估计器性能对比")
-print("-" * 60)
-
-# 多次实验
-num_trials = 100
-amplitude_estimates_lse = []
-amplitude_estimates_mle = []
-amplitude_estimates_bayes = []
-
-for trial in range(num_trials):
-    # 生成新的观测数据
-    w_trial = sigma * np.random.randn(N)
-    y_trial = s_true + w_trial
-
-    # LSE
-    theta_lse_trial = np.linalg.lstsq(X, y_trial, rcond=None)[0]
-    A1, A2 = theta_lse_trial
-    amplitude_estimates_lse.append(np.sqrt(A1**2 + A2**2))
-
-    # MLE
-    result_mle_trial = minimize(negative_log_likelihood, initial_guess,
-                                args=(y_trial, t), method='Nelder-Mead')
-    amplitude_estimates_mle.append(result_mle_trial.x[0])
-
-    # Bayes
-    posterior_mean_trial = posterior_var * (amplitude_estimates_lse[-1]/sigma2 +
-                                            prior_mean_A/(prior_std_A**2))
-    amplitude_estimates_bayes.append(posterior_mean_trial)
-
-amplitude_estimates_lse = np.array(amplitude_estimates_lse)
-amplitude_estimates_mle = np.array(amplitude_estimates_mle)
-amplitude_estimates_bayes = np.array(amplitude_estimates_bayes)
-
-# 计算性能指标
-mse_lse = np.mean((amplitude_estimates_lse - true_amplitude)**2)
-mse_mle = np.mean((amplitude_estimates_mle - true_amplitude)**2)
-mse_bayes = np.mean((amplitude_estimates_bayes - true_amplitude)**2)
-
-bias_lse = np.mean(amplitude_estimates_lse - true_amplitude)
-bias_mle = np.mean(amplitude_estimates_mle - true_amplitude)
-bias_bayes = np.mean(amplitude_estimates_bayes - true_amplitude)
-
-print(f"LSE - MSE: {mse_lse:.6f}, 偏差: {bias_lse:.6f}")
-print(f"MLE - MSE: {mse_mle:.6f}, 偏差: {bias_mle:.6f}")
-print(f"Bayes - MSE: {mse_bayes:.6f}, 偏差: {bias_bayes:.6f}")
-print(f"CRB: {crb_A:.6f}")
-
-# ============================================================================
-# 7. 可视化
-# ============================================================================
-print("\n7. 生成可视化图表")
-print("-" * 60)
-
-fig, axes = plt.subplots(2, 2, figsize=(14, 10))
-
-# 观测信号
-axes[0, 0].plot(t, s_true, 'g-', linewidth=2, label='True Signal')
-axes[0, 0].plot(t, y, 'b-', linewidth=0.5, alpha=0.7, label='Observation (Signal + Noise)')
-axes[0, 0].set_title('Observed Signal')
-axes[0, 0].set_xlabel('Time')
-axes[0, 0].set_ylabel('Amplitude')
-axes[0, 0].legend()
-axes[0, 0].grid(True, alpha=0.3)
-
-# 估计值对比
-estimators = ['LSE', 'MLE', 'Bayes']
-estimates = [amplitude_lse, amplitude_mle, posterior_mean]
-colors = ['b', 'r', 'g']
-
-axes[0, 1].bar(estimators, estimates, color=colors, alpha=0.7)
-axes[0, 1].axhline(y=true_amplitude, color='k', linestyle='--', linewidth=2, label='True Value')
-axes[0, 1].set_ylabel('Amplitude Estimate')
-axes[0, 1].set_title('Single Trial: Amplitude Estimates')
-axes[0, 1].legend()
-axes[0, 1].grid(True, alpha=0.3, axis='y')
-
-# 多次实验的估计分布
-axes[1, 0].hist(amplitude_estimates_lse, bins=20, alpha=0.5, label='LSE', color='b')
-axes[1, 0].hist(amplitude_estimates_mle, bins=20, alpha=0.5, label='MLE', color='r')
-axes[1, 0].hist(amplitude_estimates_bayes, bins=20, alpha=0.5, label='Bayes', color='g')
-axes[1, 0].axvline(x=true_amplitude, color='k', linestyle='--', linewidth=2, label='True Value')
-axes[1, 0].set_xlabel('Amplitude Estimate')
-axes[1, 0].set_ylabel('Count')
-axes[1, 0].set_title(f'Estimation Distribution Across {num_trials} Trials')
-axes[1, 0].legend()
-axes[1, 0].grid(True, alpha=0.3, axis='y')
-
-# MSE对比
-mse_values = [mse_lse, mse_mle, mse_bayes, crb_A]
-labels = ['LSE', 'MLE', 'Bayes', 'CRB']
-colors_mse = ['b', 'r', 'g', 'k']
-
-axes[1, 1].bar(labels, mse_values, color=colors_mse, alpha=0.7)
-axes[1, 1].set_ylabel('MSE')
-axes[1, 1].set_title('Estimator Performance (MSE)')
-axes[1, 1].grid(True, alpha=0.3, axis='y')
-
-plt.tight_layout()
-plt.savefig('assets/ch01_parameter_estimation.png', dpi=150, bbox_inches='tight')
-print("Figure saved to assets/ch01_parameter_estimation.png")
-
-print("\n" + "=" * 60)
-print("实验完成！")
-print("=" * 60)
+if __name__ == "__main__":
+    main()

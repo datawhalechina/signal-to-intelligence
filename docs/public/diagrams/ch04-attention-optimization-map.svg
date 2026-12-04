@@ -13,7 +13,7 @@
   </defs>
   <rect class="bg" width="1200" height="680" rx="24"/>
   <text class="title" x="60" y="58">先找瓶颈，再选注意力方案</text>
-  <text class="sub" x="60" y="90">这些方法改变的对象不同，可以组合，也需要分别验证代价。</text>
+  <text class="sub" x="60" y="90">沿分支查看连接、近似、KV 共享、位置表示与执行方式的改动。</text>
 
   <path class="line" marker-end="url(#arrow)" d="M510 308 C430 270,405 205,360 185"/>
   <path class="line" marker-end="url(#arrow)" d="M510 342 C420 350,405 355,360 355"/>
@@ -46,12 +46,12 @@
   <rect class="card" x="840" y="115" width="300" height="140" rx="18" stroke="#ea580c"/>
   <text class="head" x="866" y="151" fill="#c2410c">位置关系不足</text>
   <text class="body" x="866" y="184">相对位置偏置 / RoPE</text>
-  <text class="body" x="866" y="214">代价：长度外行为仍需验证</text>
+  <text class="body" x="866" y="214">检查：长序列上的任务质量</text>
   <text class="tag" x="866" y="239">改变位置信息注入</text>
 
   <rect class="card" x="840" y="465" width="300" height="140" rx="18" stroke="#16a34a"/>
   <text class="head" x="866" y="501" fill="#15803d">显存读写太多</text>
   <text class="body" x="866" y="534">分块 / 融合 / FlashAttention</text>
   <text class="body" x="866" y="564">约束：收益依赖硬件与形状</text>
-  <text class="tag" x="866" y="589">优化执行，不删连接</text>
+  <text class="tag" x="866" y="589">保留连接，优化显存访问</text>
 </svg>

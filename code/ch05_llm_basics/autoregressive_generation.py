@@ -1,7 +1,8 @@
 """
 实验5.1c：自回归生成过程演示
 对应章节：第5章 5.1 预训练
-目标：展示自回归生成中每步的 token 概率分布，以及不同采样策略的效果
+目标：在手工 logits 上对比单步采样分布，不运行模型或生成循环。
+完整训练—预测—生成实验见 tiny_attention_lm.py。
 """
 
 from pathlib import Path
@@ -36,10 +37,14 @@ def softmax(logits):
 
 
 def apply_temperature(logits, temperature):
+    if temperature <= 0:
+        raise ValueError("temperature must be positive")
     return softmax(logits / temperature)
 
 
 def top_k_filter(probs, k):
+    if not isinstance(k, (int, np.integer)) or not 1 <= k <= len(probs):
+        raise ValueError("k must be between 1 and vocabulary size")
     filtered = np.zeros_like(probs)
     top_k_idx = np.argsort(probs)[-k:]
     filtered[top_k_idx] = probs[top_k_idx]
@@ -48,6 +53,8 @@ def top_k_filter(probs, k):
 
 
 def top_p_filter(probs, p):
+    if not 0 < p <= 1:
+        raise ValueError("p must be in (0, 1]")
     sorted_idx = np.argsort(probs)[::-1]
     sorted_probs = probs[sorted_idx]
     cutoff = np.searchsorted(np.cumsum(sorted_probs), p) + 1
@@ -77,9 +84,10 @@ def run_experiment():
 
 def print_summary(result):
     print("=" * 70)
-    print("Autoregressive Generation: Token Probability Distributions")
+    print("Single-step sampling distributions from fixed illustrative logits")
     print("=" * 70)
     print('Context: "The cat sat on the ___"')
+    print("Context is a label only; logits are hand-set, not computed by a model.")
     print()
     for name in [
         "temperature_0_2",
@@ -96,8 +104,8 @@ def print_summary(result):
 def plot_results(result, output_path=OUTPUT_PATH):
     fig = plt.figure(figsize=(15, 8))
     fig.suptitle(
-        'Autoregressive Generation: Token Probability Distributions\n'
-        'Context: "The cat sat on the ___"',
+        'Single-step sampling: fixed illustrative logits (no model inference)\n'
+        'Example context label: "The cat sat on the ___"',
         fontsize=13,
         fontweight="bold",
     )
@@ -139,12 +147,12 @@ def plot_results(result, output_path=OUTPUT_PATH):
     ax6 = fig.add_subplot(gs[1, 2])
     ax6.axis("off")
     steps = [
-        ("Step 1", '"The"', "#E3F2FD"),
-        ("Step 2", '"The cat"', "#BBDEFB"),
-        ("Step 3", '"The cat sat"', "#90CAF9"),
-        ("Step 4", '"The cat sat on"', "#64B5F6"),
-        ("Step 5", '"The cat sat on the"', "#42A5F5"),
-        ("Step 6", '"The cat sat on the mat"', "#1E88E5"),
+        ("1", "Read prefix", "#E3F2FD"),
+        ("2", "Model computes logits", "#BBDEFB"),
+        ("3", "Choose sampling policy", "#90CAF9"),
+        ("4", "Select next token", "#64B5F6"),
+        ("5", "Append to prefix", "#42A5F5"),
+        ("6", "Stop at EOS or repeat", "#1E88E5"),
     ]
     for i, (step, text, color) in enumerate(steps):
         y = 0.88 - i * 0.14
@@ -161,10 +169,10 @@ def plot_results(result, output_path=OUTPUT_PATH):
         )
         ax6.text(
             0.06, y, step, transform=ax6.transAxes,
-            fontsize=8, color="white", fontweight="bold", va="center"
+            fontsize=8, color="black", fontweight="bold", va="center"
         )
         ax6.text(0.28, y, text, transform=ax6.transAxes,
-                 fontsize=8, color="white", va="center")
+                 fontsize=8, color="black", va="center")
         if i < len(steps) - 1:
             ax6.annotate(
                 "",
@@ -174,8 +182,10 @@ def plot_results(result, output_path=OUTPUT_PATH):
                 textcoords="axes fraction",
                 arrowprops=dict(arrowstyle="->", color="#555", lw=1.2),
             )
-    ax6.set_title("Autoregressive Steps", fontsize=9.5, fontweight="bold")
+    ax6.set_title("Loop schematic (not executed here)", fontsize=9.5, fontweight="bold")
 
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(output_path, dpi=120, bbox_inches="tight")
     plt.close(fig)
     return Path(output_path)

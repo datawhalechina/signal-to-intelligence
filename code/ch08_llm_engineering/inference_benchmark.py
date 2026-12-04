@@ -2,6 +2,7 @@
 """Inference simulation; outputs are estimates, never measured benchmarks."""
 
 from dataclasses import dataclass
+import math
 from typing import Dict, List
 
 
@@ -34,24 +35,32 @@ class BenchmarkResult:
     throughput_tokens_per_sec: float
     data_kind: str = "simulated_estimate"
 
+    @property
+    def kv_cache_mib(self) -> float:
+        """Binary mebibytes; kv_cache_mb is retained as a legacy field name."""
+        return self.kv_cache_mb
 
-def estimate_kv_cache_mb(config: InferenceConfig) -> float:
-    """Estimate KV cache memory for one active batch."""
-    if min(
-        config.batch_size,
-        config.prompt_tokens,
-        config.output_tokens,
-        config.num_layers,
-        config.hidden_size,
-        config.num_attention_heads,
-        config.kv_heads,
-        config.bytes_per_value,
-    ) <= 0:
-        raise ValueError("configuration values must be positive")
+
+def validate_config(config: InferenceConfig) -> None:
+    counts = (config.batch_size, config.prompt_tokens, config.output_tokens,
+              config.num_layers, config.hidden_size, config.num_attention_heads, config.kv_heads)
+    if any(type(value) is not int or value <= 0 for value in counts):
+        raise ValueError("counts must be positive integers")
+    for value in (config.bytes_per_value, config.prefill_ms_per_token, config.decode_ms_per_token):
+        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+            raise ValueError("byte and timing coefficients must be positive and finite")
+    if (type(config.batch_efficiency) not in (int, float)
+            or not math.isfinite(config.batch_efficiency) or not 0 < config.batch_efficiency <= 1):
+        raise ValueError("batch_efficiency must be finite and in (0, 1]")
     if config.hidden_size % config.num_attention_heads:
         raise ValueError("hidden_size must be divisible by num_attention_heads")
-    if config.kv_heads > config.num_attention_heads:
-        raise ValueError("kv_heads cannot exceed num_attention_heads")
+    if config.num_attention_heads % config.kv_heads:
+        raise ValueError("attention heads must be divisible by kv_heads")
+
+
+def estimate_kv_cache_mb(config: InferenceConfig) -> float:
+    """Legacy API: returns MiB, not decimal MB. Prefer estimate_kv_cache_mib."""
+    validate_config(config)
 
     tokens = config.prompt_tokens + config.output_tokens
     head_dim = config.hidden_size // config.num_attention_heads
@@ -66,8 +75,17 @@ def estimate_kv_cache_mb(config: InferenceConfig) -> float:
     return values * config.bytes_per_value / 1024 / 1024
 
 
+def estimate_kv_cache_mib(config: InferenceConfig) -> float:
+    return estimate_kv_cache_mb(config)
+
+
 def simulate_inference(config: InferenceConfig) -> BenchmarkResult:
-    """Estimate prefill/decode latency and output throughput."""
+    """Fixed-batch arithmetic, not queue/continuous-batching simulation.
+
+    TTFT is prefill only, excluding tokenization, queue and transport. The
+    decode coefficient averages all modeled decode steps, not observed ITL.
+    """
+    validate_config(config)
     batch_gain = max(1.0, config.batch_size * config.batch_efficiency)
     prefill_ms = config.prompt_tokens * config.prefill_ms_per_token * config.batch_size / batch_gain
     decode_ms = config.output_tokens * config.decode_ms_per_token * config.batch_size / batch_gain
@@ -92,7 +110,7 @@ def compare_serving_modes() -> List[BenchmarkResult]:
     """Compare typical serving configurations for the chapter example."""
     configs = [
         InferenceConfig(name="single request", batch_size=1, prompt_tokens=512, output_tokens=128),
-        InferenceConfig(name="continuous batching", batch_size=8, prompt_tokens=512, output_tokens=128),
+        InferenceConfig(name="fixed batch of 8", batch_size=8, prompt_tokens=512, output_tokens=128),
         InferenceConfig(name="long context", batch_size=4, prompt_tokens=4096, output_tokens=128),
     ]
     return [simulate_inference(config) for config in configs]
@@ -114,7 +132,7 @@ def main() -> None:
     for item in results:
         print(
             f"{item.name:20s} batch={item.batch_size:<2} "
-            f"kv_cache={item.kv_cache_mb:8.1f} MB "
+            f"kv_cache={item.kv_cache_mib:8.1f} MiB "
             f"ttft={item.ttft_ms:7.1f} ms tpot={item.tpot_ms:5.2f} ms "
             f"throughput={item.throughput_tokens_per_sec:6.1f} tok/s"
         )

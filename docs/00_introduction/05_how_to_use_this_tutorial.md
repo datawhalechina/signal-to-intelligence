@@ -1,31 +1,31 @@
 # 如何使用本教程
 
-教程内容分为正文、代码、Notebook 和项目。它们解决不同问题，不是四份重复教材。
+先用正文理解概念，再用代码或 Notebook 观察计算结果，需要完整的数据与评价流程时进入项目。
 
-| 入口 | 用途 | 内容源头 |
+| 入口 | 用途 | 位置 |
 |------|------|----------|
-| 在线文档 | 阅读概念、公式、边界和章节衔接 | `docs/` |
+| 在线文档 | 阅读概念、公式、例子和结果分析 | `docs/` |
 | Python 脚本与测试 | 复现实验、修改参数、验证行为 | `code/`、`tests/` |
 | Notebook | 交互运行和课堂演示 | `notebooks/`，核心逻辑复用 `code/` |
 | 项目 | 组织数据、对照、指标、失败案例和结论 | `projects/` |
 
-## 正文和扩展的边界
+## 按什么顺序阅读和实践
 
-正文面向工程理解：定义需要准确，类比需要说明边界，结论需要给出适用条件。扩展文章补充数学推导、专题背景和更重的实现，不是进入下一章的必要条件。
+正文解释方法怎样工作，并给出公式、例子和轻量实验。需要进一步推导或实现细节时，再阅读扩展文章。
 
 遇到跨章节术语时，先查[附录 G：术语表](../appendix/G_glossary.md)；需要核对符号和公式时查[附录 A：数学与符号参考](../appendix/A_math_reference.md)；需要判断某章的数学前置时查[附录 D：数学前置导航](../appendix/D_math_quick_reference.md)。
 
 每章的建议顺序是：
 
-```text
-主图与核心问题 → 正文 → 代码实验 → 最低实践
-                         ↓
-              需要时再读扩展或做项目
-```
+![从正文到单章实践，再到项目的学习路径](/diagrams/tutorial-reading-practice.svg)
 
-最低实践通常只需修改已有脚本。需要多个实验、统一指标或报告时，再建立项目目录。
+*图 0.5-1：先读正文，再选择脚本或 Notebook 运行实验，完成参数修改与结果解释后进入项目。虚线表示遇到问题时回查概念和前置知识。*
 
-## 运行边界
+最低实践通常通过修改已有脚本完成。希望进一步比较数据、模型和错误案例时，再选择相关项目。
+
+同一实验已有 Notebook 时可选择交互入口，并非各章所有脚本都有对应单元；实际覆盖见 [Notebook 指南](../../notebooks/README.md)。也可查看[阅读与实践简图](../public/diagrams/readme-practice-path.svg)。
+
+## 各章实验需要什么环境
 
 | 章节 | 默认实验 | 可选依赖 |
 |------|----------|----------|
@@ -49,7 +49,7 @@ make run-exp-ch04
 
 ## Notebook
 
-Notebook 用于逐步执行和调参，不复制完整正文。每章对应一个交互入口：
+Notebook 支持逐步执行和调参。每章对应一个交互入口：
 
 | 章节 | Notebook | Colab |
 |------|----------|-------|
@@ -62,11 +62,28 @@ Notebook 用于逐步执行和调参，不复制完整正文。每章对应一�
 | 第7章 | `ch07_multimodal_interactive.ipynb` | [打开](https://colab.research.google.com/github/datawhalechina/signal-to-intelligence/blob/main/notebooks/ch07_multimodal_interactive.ipynb) |
 | 第8章 | `ch08_engineering_interactive.ipynb` | [打开](https://colab.research.google.com/github/datawhalechina/signal-to-intelligence/blob/main/notebooks/ch08_engineering_interactive.ipynb) |
 
-本地启动使用 `jupyter notebook`。Notebook 通过 `notebooks/project.py` 加载仓库代码。
+本地先在仓库根目录安装 `python -m pip install -e '.[notebook]'`，再运行 `python -m jupyter notebook`。各入口实际包含的实验及其边界见 [Notebook 指南](../../notebooks/README.md)。Notebook 通过 `notebooks/bootstrap.py` 导出的加载函数复用仓库代码。
+
+Colab 链接只打开 Notebook，不会自动准备仓库。先在 Colab 新建单元格，执行以下准备步骤，再从正文第一个单元格开始运行：
+
+```python
+from pathlib import Path
+import os
+import subprocess
+import sys
+
+root = Path("/content/signal-to-intelligence")
+if not root.exists():
+    subprocess.run(["git", "clone", "https://github.com/datawhalechina/signal-to-intelligence.git", str(root)], check=True)
+os.chdir(root)
+subprocess.run([sys.executable, "-m", "pip", "install", "-e", ".[notebook]"], check=True)
+```
+
+这一步需要网络；后续默认章节实验使用本地代码，不调用模型 API。
 
 ## 项目
 
-项目不以“代码能运行”为完成标准，而要同时给出问题、数据、基线、指标、失败案例和结论。当前目录约定为：
+项目练习包括问题定义、数据准备、基线比较、指标计算和错误分析。运行前阅读项目 README，运行后到 `outputs/` 查看生成的图表与结果。目录通常包含：
 
 ```text
 projects/<project-name>/

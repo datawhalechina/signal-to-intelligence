@@ -39,6 +39,8 @@ $$\mathbf{A} = \mathbf{Q} \boldsymbol{\Lambda} \mathbf{Q}^H$$
 
 ### QR分解
 
+本段选读：QR 常用于数值求解；本章通向表示学习的主要计算使用 SVD、协方差与 PCA。
+
 **定义：** 对 $m\geq n$ 的矩阵，约化 QR 分解可写成具有标准正交列的矩阵与上三角矩阵的乘积。
 
 $$\mathbf{A} = \mathbf{Q} \mathbf{R}$$
@@ -94,7 +96,7 @@ $$
 **性质：**
 - Hermitian矩阵：$\mathbf{C} = \mathbf{C}^{\mathsf H}$
 - 半正定：所有特征值 $\geq 0$
-- 特征值反映信号的功率分布
+- 对协方差矩阵，特征值表示数据沿对应特征向量方向的方差
 
 ---
 
@@ -102,71 +104,23 @@ $$
 
 ### 信号子空间和噪声子空间
 
-**问题：** 给定观测 $\mathbf{y} = \mathbf{s} + \mathbf{w}$，如何分离信号和噪声？
+**问题：** 给定多次或滑窗观测构成的协方差矩阵，何时可以利用其特征结构区分信号模型与噪声？
 
-**方法：** 对协方差矩阵进行EVD。
+**方法：** 在信号由低维子空间生成、噪声近似空间白噪声且协方差估计足够准确等条件下，对协方差矩阵进行 EVD。
 
 $$\mathbf{R} = \mathbf{Q}_s \boldsymbol{\Lambda}_s \mathbf{Q}_s^H + \mathbf{Q}_w \boldsymbol{\Lambda}_w \mathbf{Q}_w^H$$
 
 其中：
-- $\mathbf{Q}_s$：信号子空间（对应大特征值）
-- $\mathbf{Q}_w$：噪声子空间（对应小特征值）
+- $\mathbf{Q}_s$：按模型阶数选出的信号子空间
+- $\mathbf{Q}_w$：其正交补空间；在白噪声模型下，对应接近噪声底的特征值
 
-**关键性质：** 信号子空间和噪声子空间正交。
+**关键性质：** Hermitian 协方差矩阵的不同特征子空间正交；能否把它们解释为信号与噪声，取决于上述数据模型和模型阶数。
 
 $$\mathbf{Q}_s^H \mathbf{Q}_w = 0$$
 
-### MUSIC算法（Multiple Signal Classification）
+### 频率估计的深入入口
 
-**问题：** 估计多个信号的频率。
-
-**观测模型：**
-$$y[n] = \sum_{k=1}^{K} A_k e^{j2\pi f_k n} + w[n]$$
-
-**MUSIC算法步骤：**
-
-1. **构造数据矩阵**
-   $$\mathbf{X} = [x[0], x[1], \ldots, x[N-M]]$$
-   其中 $x[n] = [y[n], y[n+1], \ldots, y[n+M-1]]^T$
-
-2. **计算协方差矩阵**
-   $$\mathbf{R} = \frac{1}{N-M+1} \mathbf{X} \mathbf{X}^H$$
-
-3. **EVD分解**
-   $$\mathbf{R} = \mathbf{Q}_s \boldsymbol{\Lambda}_s \mathbf{Q}_s^H + \mathbf{Q}_w \boldsymbol{\Lambda}_w \mathbf{Q}_w^H$$
-
-4. **MUSIC谱**
-   $$P_{\text{MUSIC}}(f) = \frac{1}{\|\mathbf{Q}_w^H \mathbf{a}(f)\|^2}$$
-   其中 $\mathbf{a}(f) = [1, e^{j2\pi f}, \ldots, e^{j2\pi f(M-1)}]^T$ 是导向向量
-
-5. **峰值检测**
-   找到 $P_{\text{MUSIC}}(f)$ 的 $K$ 个最大峰值
-
-**优点：**
-- 在模型阶数正确、快拍数和 SNR 足够等条件下，分辨率可以高于普通周期图
-- 在模型匹配和高 SNR 等条件下，估计方差可能接近 CRB
-
-![Matrix Decomposition](/assets/ch01_matrix_decomposition.png)
-
-**代码文件：** [`code/ch01_dsp/music_algorithm.py`](../../code/ch01_dsp/music_algorithm.py)  
-**运行方式：** `python code/ch01_dsp/music_algorithm.py`
-
-*图1.9：矩阵分解在信号子空间分析中的示意。通过分解协方差矩阵，可以把主要信号结构与噪声成分区分开。*
-
-**缺点：**
-- 需要知道信号个数 $K$
-- 计算复杂度较高
-
-### ESPRIT算法（Estimation of Signal Parameters via Rotational Invariance Techniques）
-
-**思想：** 利用信号的旋转不变性。
-
-**特点：**
-- 利用移位不变结构直接估计参数，不需要像 MUSIC 那样进行谱峰搜索
-- 仍依赖阵列或数据模型满足相应的移位不变条件
-- 计算量和估计性能取决于矩阵规模、模型匹配程度与 SNR
-
-**应用：** 频率估计、到达角估计
+若任务是分辨多个接近频率，进入 [MUSIC 与 ESPRIT 专题](extensions/subspace_frequency_estimation.md)。它们额外需要信号阶数和观测结构假设；主线继续用 PCA 与低秩近似观察压缩保留了什么。
 
 ---
 
@@ -201,12 +155,12 @@ $$y[n] = \sum_{k=1}^{K} A_k e^{j2\pi f_k n} + w[n]$$
 
 **1. 信号去噪**
 
-**思想：** 信号集中在少数几个主成分，噪声分散在所有主成分。
+**适用假设：** 有用结构主要位于高方差的低维子空间，而噪声在这些方向之外贡献较多能量。若目标信号本身方差很小，或噪声具有强相关结构，PCA 可能删除有用成分。
 
 **方法：**
 - 对信号进行PCA
 - 保留主要的主成分
-- 丢弃小的主成分（主要是噪声）
+- 在验证重构误差或下游指标后，丢弃选定的小方差成分
 - 重构信号
 
 **2. 特征提取**
@@ -220,9 +174,11 @@ $$y[n] = \sum_{k=1}^{K} A_k e^{j2\pi f_k n} + w[n]$$
 
 PCA、SVD 以及基于滤波器组的特征（如 MFCC、HOG、SIFT）都可用于压缩或描述信号。PCA 和 SVD 按线性代数准则选择方向，手工特征由设计者规定变换；神经网络则根据训练目标学习表示。三者的假设与适用范围不同，详见 [第3章深度学习基础](../03_deep_learning_fast/02_cnn_essence.md)。
 
-![Feature Extraction Comparison](/assets/ch01_feature_extraction.png)
+下面的示例从 200 个合成图像块计算 PCA，并按公式生成八个方向的 Gabor 滤波器，用来比较两种基函数的纹理；脚本没有训练 CNN。可学习卷积核的训练过程见 [3.2 CNN 实验](../03_deep_learning_fast/02_cnn_essence.md)。
 
-*图1.8b：传统特征提取与深度学习特征的对比。上行：PCA 主成分，通过统计方差最大化方向手工提取；中行：CNN 学到的 Gabor 类滤波器，通过任务驱动自动优化；下行：PCA 各主成分解释的方差比例，少数主成分即可覆盖大部分信息。*
+![PCA 主方向与公式生成的 Gabor 滤波器](/assets/ch01_feature_extraction.png)
+
+*图1.8b：上行为合成图像块的 PCA 主方向，中行为公式生成的不同方向 Gabor 滤波器，下行为各主成分及累积解释方差。比较前两行的纹理方向，再观察前几个主成分保留的方差。*
 
 **代码文件：** [`code/ch01_dsp/feature_extraction_comparison.py`](../../code/ch01_dsp/feature_extraction_comparison.py)  
 **运行方式：** `python code/ch01_dsp/feature_extraction_comparison.py`
@@ -270,9 +226,9 @@ $$\mathbf{Y} = \mathbf{S} + \mathbf{W}$$
 3. **重构**
    $$\hat{\mathbf{S}} = \mathbf{U} \hat{\boldsymbol{\Sigma}} \mathbf{V}^H$$
 
-**优点：**
-- 简单有效
-- 保留信号结构
+**适用条件与限制：**
+- 当目标矩阵近似低秩、噪声主要落在较小奇异值方向时，阈值截断可以降低重构误差
+- 阈值和保留秩需要根据噪声水平或验证指标选择；小奇异值方向也可能包含任务需要的信息
 
 ---
 
@@ -293,13 +249,15 @@ MUSIC 先把协方差矩阵的特征向量分成信号子空间和噪声子空�
 
 ## 本节小结
 
-本节的关键不是记住算法清单，而是理解三个操作：用特征值或奇异值判断主要维度，用子空间正交性寻找信号参数，用截断分解完成低秩重构。
+本节用三个操作分析观测：根据特征值或奇异值选择主要维度，用子空间正交性寻找信号参数，用截断分解完成低秩重构。
 
 ---
 
 ## 与后续章节的联系
 
-矩阵分解提供了后续章节会反复使用的语言：主方向对应表示压缩，低秩约束对应参数或特征的有效维度，正交化关系到数值稳定性。这里先掌握“分解—选择—重构”的过程，不需要提前套用到所有模型。
+后续可以用SVD或低秩分解压缩权重，用QR/SVD求解线性问题，用主方向观察表示中的方差分布。改变保留的秩时，同时记录重构误差和下游任务指标，检查被舍弃的分量是否影响任务。
+
+[2.8 从数据中发现结构](../02_optimization/08_data_mining_patterns.md)把PCA坐标用于聚类与异常检测。比较原始特征和降维坐标，观察尺度、距离与保留维数如何改变样本分组及异常排序。
 
 ---
 

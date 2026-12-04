@@ -1,0 +1,76 @@
+{
+  "data_kind": "measured_qwen_processor_only",
+  "model_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+  "revision": "66285546d2b821cf421d4f5eb2576359d3770cd3",
+  "manifest_sha256": "c2ec67e58e413dc78dad1d11d8fde32f4ab0d580b139d8e350ff90239fd6d028",
+  "image_id": 285,
+  "image_sha256": "f3a2974ce3686332609124c70e3e6a2e3aca43fccf1cd1bd7c5c03820977f57d",
+  "input_image_size": [
+    586,
+    640
+  ],
+  "prompt": "Describe the visible objects and their spatial relationships in one sentence.",
+  "pixel_budget": 200704,
+  "processor_use_fast": false,
+  "image_processor_config": {
+    "_processor_class": "Qwen2_5_VLProcessor",
+    "image_processor_type": "Qwen2VLImageProcessor",
+    "min_pixels": 200704,
+    "max_pixels": 200704,
+    "size": {
+      "shortest_edge": 3136,
+      "longest_edge": 12845056
+    },
+    "do_resize": true,
+    "resample": 3,
+    "do_rescale": true,
+    "rescale_factor": 0.00392156862745098,
+    "do_normalize": true,
+    "image_mean": [
+      0.48145466,
+      0.4578275,
+      0.40821073
+    ],
+    "image_std": [
+      0.26862954,
+      0.26130258,
+      0.27577711
+    ],
+    "patch_size": 14,
+    "temporal_patch_size": 2,
+    "merge_size": 2,
+    "do_convert_rgb": true
+  },
+  "image_grid_thw": [
+    1,
+    32,
+    30
+  ],
+  "pixel_values_shape": [
+    960,
+    1176
+  ],
+  "spatial_merge_size": 2,
+  "image_placeholder_count": 240,
+  "input_token_count": 273,
+  "processor_class": "Qwen2_5_VLProcessor",
+  "image_processor_class": "Qwen2VLImageProcessor",
+  "file_sha256": {
+    "chat_template.json": "ad60d90252ed0b0705ba14e2d0ad0fec0beac1ea955642b54059b36052d8bc96",
+    "config.json": "7ed3eed5be6924cc800e8a5e53fc405c1aab1aaf36bad65c33403b36c56827f5",
+    "generation_config.json": "533f191cc257b7de37a4fccd0a7a1706d75e1aa660f93efaa54e5a2a9f9aace9",
+    "merges.txt": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+    "model.safetensors.index.json": "c7dd78a4c6bea60b51332f1baf37b8f8124ecab2c35395a29a29825bf2619768",
+    "preprocessor_config.json": "f2058c716eef96ccaed1cc1e2d0c08306b62586d535b28d9d08e691b2fab7ca0",
+    "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "tokenizer_config.json": "4abd3520120e266da84c0864fee064d1fb10806f02225911a47253dd38dc5f56",
+    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  },
+  "implementation_sha256": "992e3989cc0d21aa2a4fd4bd1d55169a5a407313df48347a91c9ddbf7b0f1a47",
+  "environment": {
+    "python": "3.12.16",
+    "transformers": "4.57.1"
+  },
+  "model_forward_executed": false,
+  "scope": "real processor only; merger count calculated, no learned visual features or language forward checked"
+}

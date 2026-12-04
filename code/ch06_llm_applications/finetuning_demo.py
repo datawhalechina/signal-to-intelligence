@@ -6,6 +6,7 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
 
 plt.rcParams["font.family"] = "sans-serif"
 plt.rcParams["axes.unicode_minus"] = False
@@ -40,9 +41,10 @@ ratios  = [p / total_params * 100 for p in params]
 
 def plot_lora_parameters(output_path=OUTPUT_PATH):
     """保存 LoRA 参数量对比图。"""
+    display_methods = ["全量微调"] + methods[1:]
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
     fig.suptitle(
-        "Fine-tuning Parameter Comparison: Full vs LoRA (7B Model)",
+        "示例 7B 架构：全量微调与 LoRA 可训练参数量",
         fontsize=13,
         fontweight="bold",
     )
@@ -52,15 +54,15 @@ def plot_lora_parameters(output_path=OUTPUT_PATH):
     # 左图：绝对参数量（对数坐标）
     ax1 = axes[0]
     bars = ax1.bar(
-        methods,
+        display_methods,
         [p / 1e9 for p in params],
         color=colors,
         edgecolor="white",
         linewidth=0.8,
     )
     ax1.set_yscale("log")
-    ax1.set_ylabel("Trainable Parameters (Billions)", fontsize=11)
-    ax1.set_title("Absolute Parameter Count (log scale)", fontsize=11)
+    ax1.set_ylabel("可训练参数量（十亿）", fontsize=11)
+    ax1.set_title("绝对参数量（对数坐标）", fontsize=11)
     ax1.tick_params(axis="x", rotation=30)
 
     for bar, p in zip(bars, params):
@@ -75,9 +77,9 @@ def plot_lora_parameters(output_path=OUTPUT_PATH):
 
     # 右图：参数比例（线性坐标）
     ax2 = axes[1]
-    bars2 = ax2.bar(methods, ratios, color=colors, edgecolor="white", linewidth=0.8)
-    ax2.set_ylabel("Trainable Parameters (%)", fontsize=11)
-    ax2.set_title("Percentage of Total Parameters", fontsize=11)
+    bars2 = ax2.bar(display_methods, ratios, color=colors, edgecolor="white", linewidth=0.8)
+    ax2.set_ylabel("可训练参数占比（%）", fontsize=11)
+    ax2.set_title("占参考总参数量的比例", fontsize=11)
     ax2.tick_params(axis="x", rotation=30)
 
     for bar, r in zip(bars2, ratios):

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
 import numpy as np
 
 plt.rcParams["font.family"] = "sans-serif"
@@ -57,9 +58,9 @@ def plot_technique_comparison(ax, result):
         color="#C44E52",
         alpha=0.85,
     )
-    ax.set_xlabel("Task Type", fontsize=11)
-    ax.set_ylabel("Illustrative task score", fontsize=11)
-    ax.set_title("Illustrative Strategy Differences", fontsize=13, fontweight="bold")
+    ax.set_xlabel("任务类型", fontsize=11)
+    ax.set_ylabel("假设任务分数", fontsize=11)
+    ax.set_title("假设分数：不同任务的策略差异", fontsize=13, fontweight="bold")
     ax.set_xticks(x)
     ax.set_xticklabels(result["tasks"], fontsize=10)
     ax.set_ylim(0, 100)
@@ -88,10 +89,10 @@ def plot_cost_vs_effort(ax, result):
         alpha=0.08,
     )
     ax.add_patch(rect)
-    ax.text(2.75, 89.5, "Example region", ha="center", fontsize=9, color="#55A868", style="italic")
-    ax.set_xlabel("Engineering Effort (relative)", fontsize=11)
-    ax.set_ylabel("Illustrative quality score", fontsize=11)
-    ax.set_title("Illustrative Effort vs Quality", fontsize=13, fontweight="bold")
+    ax.text(2.75, 89.5, "教学设定区域", ha="center", fontsize=9, color="#55A868", style="italic")
+    ax.set_xlabel("相对工程投入（教学设定）", fontsize=11)
+    ax.set_ylabel("假设质量分数", fontsize=11)
+    ax.set_title("假设投入与质量（非实测排名）", fontsize=13, fontweight="bold")
     ax.set_xlim(0, 11)
     ax.set_ylim(55, 98)
     ax.grid(alpha=0.3)
@@ -101,7 +102,7 @@ def plot_iteration_workflow(ax, result):
     ax.set_xlim(0, 10)
     ax.set_ylim(0, 4)
     ax.axis("off")
-    ax.set_title("Iterative Prompt Optimization Workflow", fontsize=13, fontweight="bold")
+    ax.set_title("开发集修改提示，冻结后再测试", fontsize=13, fontweight="bold")
 
     for x, label, color in result["steps"]:
         circle = plt.Circle((x, 2), 0.75, color=color, alpha=0.85, zorder=3)
@@ -134,30 +135,36 @@ def plot_iteration_workflow(ax, result):
         xytext=(7.6, 1.1),
         arrowprops=dict(arrowstyle="->", lw=1.8, color="#888888", connectionstyle="arc3,rad=0"),
     )
-    ax.text(4.3, 0.55, "Iterate until quality target met", ha="center",
+    ax.text(4.3, 0.55, "开发集迭代后冻结提示", ha="center",
             fontsize=9, color="#888888", style="italic")
     ax.annotate(
         "",
-        xy=(9.3, 2),
+        xy=(9.0, 2),
         xytext=(8.35, 2),
         arrowprops=dict(arrowstyle="->", lw=2, color="#555555"),
     )
     ax.text(
-        9.6,
+        9.5,
         2,
-        "Done",
+        "独立\n测试",
         ha="center",
         va="center",
         fontsize=10,
         color="#555555",
         fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="#888888"),
     )
 
 
 def plot_results(result, output_path=OUTPUT_PATH):
+    result = dict(result)
+    result["tasks"] = ["分类", "数学推理", "代码生成", "摘要"]
+    result["methods"] = ["零样本", "少样本", "分步提示", "微调"]
+    labels = ["编写初始\n提示", "运行固定\n开发集", "分析错误\n样本", "修改提示"]
+    result["steps"] = [(x, label, color) for (x, _, color), label in zip(result["steps"], labels)]
     fig, axes = plt.subplots(1, 3, figsize=(16, 5))
     fig.suptitle(
-        "Prompt Engineering: Techniques, Trade-offs & Workflow",
+        "提示策略教学示意：假设分数与评价流程",
         fontsize=14,
         fontweight="bold",
         y=1.02,

@@ -69,11 +69,11 @@ AdamW 将权重衰减作为独立更新项，而不是把 L2 项直接混入自�
 
 ---
 
-## 代码实验
+## 实验：在相同更新次数下比较 LMS 与 Adam
 
 ![LMS vs Adam](/assets/ch02_lms_vs_adam.png)
 
-*图2.2：LMS 与 Adam 在一个参数估计任务上的收敛和误差。*
+*图2.2：相同单样本更新预算下，LMS 与 Adam 的训练 MSE、权重误差和独立测试集预测。横轴是参数更新次数，也等于本实验的样本访问次数。*
 
 **代码文件：** [`code/ch02_optimization/lms_vs_adam.py`](../../code/ch02_optimization/lms_vs_adam.py)
 
@@ -81,7 +81,9 @@ AdamW 将权重衰减作为独立更新项，而不是把 L2 项直接混入自�
 python code/ch02_optimization/lms_vs_adam.py
 ```
 
-至少比较两组学习率，并同时记录最终测试误差。若 Adam 更快下降，也要检查是否使用了相同更新次数和停止条件。
+两个优化器都从零权重开始，批大小均为 1，每轮按相同固定顺序访问训练样本；每轮各更新 N 次，Adam 的偏差修正按累计更新次数计算。损失统一为 MSE，梯度均包含因子 2。测试集独立生成并共享真实回归系数，不参与训练。
+
+在Python中调用 `run_experiment(learning_rate_lms=0.01, learning_rate_adam=0.001)` 可改变学习率。预先指定至少两组候选，记录训练误差、更新次数、样本访问次数与测试误差，按同一数据和预算比较优化器。若要选择配置，另划验证集，选定后再评价测试集。
 
 ---
 

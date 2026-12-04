@@ -1,7 +1,6 @@
-"""
-实验5.6a：LLM 评估基准对比
-对应章节：第5章 5.6 模型评估
-目标：展示主流 LLM 在标准基准上的性能对比，以及 ELO 评分系统的工作原理
+"""实验 5.6：用合成候选说明多指标评估与不确定性。
+
+候选名称和全部数值均为教学用假设，不对应真实模型或排行榜。
 """
 
 from pathlib import Path
@@ -9,142 +8,92 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-plt.rcParams["font.family"] = "sans-serif"
-plt.rcParams["axes.unicode_minus"] = False
 
 OUTPUT_PATH = Path("assets/ch05_benchmark_comparison.png")
 
 
 def run_experiment():
-    models = [
-        "GPT-4o",
-        "Claude-3.5\nSonnet",
-        "Gemini\n1.5 Pro",
-        "LLaMA-3\n70B",
-        "Qwen2.5\n72B",
-        "Mistral\nLarge",
-    ]
-    benchmarks = {
-        "MMLU\n(Knowledge)": [88.7, 88.3, 85.9, 82.0, 85.0, 81.2],
-        "HumanEval\n(Code)": [90.2, 92.0, 84.1, 81.1, 86.6, 73.2],
-        "GSM8K\n(Math)": [95.8, 96.4, 91.7, 93.0, 94.5, 88.7],
-        "MT-Bench\n(Dialog)": [9.1, 9.0, 8.9, 8.2, 8.7, 8.1],
+    candidates = ["Candidate A", "Candidate B", "Candidate C"]
+    metrics = {
+        "Task success": np.array([82, 78, 84], dtype=float),
+        "Factuality": np.array([74, 83, 76], dtype=float),
+        "Instruction fit": np.array([86, 80, 79], dtype=float),
     }
-    elo_scores = np.array([1314, 1298, 1261, 1207, 1258, 1158], dtype=float)
-    colors = ["#1565C0", "#2E7D32", "#E65100", "#6A1B9A", "#00838F", "#795548"]
-
-    normalized = {}
-    for bench, scores in benchmarks.items():
-        if "MT-Bench" in bench:
-            normalized[bench] = np.array(scores, dtype=float) * 10
-        else:
-            normalized[bench] = np.array(scores, dtype=float)
-
-    sorted_idx = np.argsort(elo_scores)[::-1]
-    sorted_models = [models[i].replace("\n", " ") for i in sorted_idx]
-    sorted_elo = elo_scores[sorted_idx]
-    sorted_colors = [colors[i] for i in sorted_idx]
-
+    confidence_half_width = np.array([3.0, 2.5, 4.0], dtype=float)
+    latency_ms = np.array([420, 260, 610], dtype=float)
+    fixed_load_cost = np.array([1.8, 1.2, 2.1], dtype=float)
+    failure_rate = np.array([12, 15, 10], dtype=float)
     return {
-        "models": models,
-        "benchmarks": benchmarks,
-        "normalized": normalized,
-        "elo_scores": elo_scores,
-        "colors": colors,
-        "sorted_models": sorted_models,
-        "sorted_elo": sorted_elo,
-        "sorted_colors": sorted_colors,
+        "candidates": candidates,
+        "metrics": metrics,
+        "confidence_half_width": confidence_half_width,
+        "latency_ms": latency_ms,
+        "fixed_load_cost": fixed_load_cost,
+        "failure_rate": failure_rate,
     }
-
-
-def print_summary(result):
-    print("=" * 70)
-    print("LLM Evaluation: Benchmark Comparison and ELO Ratings")
-    print("=" * 70)
-    print(f"Models tracked: {len(result['models'])}")
-    print(f"Benchmarks tracked: {len(result['benchmarks'])}")
-    print(f"Top ELO model: {result['sorted_models'][0]} ({result['sorted_elo'][0]:.0f})")
 
 
 def plot_results(result, output_path=OUTPUT_PATH):
-    fig, axes = plt.subplots(1, 2, figsize=(16, 7))
+    fig, axes = plt.subplots(1, 3, figsize=(17, 6))
     fig.suptitle(
-        "LLM Evaluation: Benchmark Comparison and ELO Ratings",
+        "Illustrative Comparison — Quality, Uncertainty, Latency, and Cost",
         fontsize=14,
         fontweight="bold",
     )
 
-    ax1 = axes[0]
-    bench_names = list(result["normalized"].keys())
-    x = np.arange(len(bench_names))
-    width = 0.12
-    for i, (model, color) in enumerate(zip(result["models"], result["colors"])):
-        scores = [result["normalized"][bench][i] for bench in bench_names]
-        offset = (i - len(result["models"]) / 2 + 0.5) * width
-        ax1.bar(
-            x + offset,
-            scores,
-            width,
-            label=model.replace("\n", " "),
-            color=color,
-            alpha=0.85,
-            edgecolor="white",
-            linewidth=0.5,
-        )
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(bench_names, fontsize=9.5)
-    ax1.set_ylabel("Score (%)", fontsize=10)
-    ax1.set_ylim(60, 105)
-    ax1.set_title("Benchmark Scores Across Tasks\n(normalized to 0-100%)", fontsize=11)
-    ax1.legend(fontsize=8, loc="lower right", ncol=2)
-    ax1.spines["top"].set_visible(False)
-    ax1.spines["right"].set_visible(False)
-    ax1.grid(True, alpha=0.2, axis="y")
+    x = np.arange(len(result["candidates"]))
+    width = 0.24
+    for offset, (name, scores) in enumerate(result["metrics"].items()):
+        axes[0].bar(x + (offset - 1) * width, scores, width, label=name)
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels(result["candidates"])
+    axes[0].set_ylim(0, 100)
+    axes[0].set_ylabel("Synthetic score")
+    axes[0].set_title("Metric choice changes the ranking")
+    axes[0].legend(fontsize=8)
+    axes[0].grid(True, axis="y", alpha=0.2)
 
-    ax2 = axes[1]
-    bars = ax2.barh(
-        range(len(result["sorted_models"])),
-        result["sorted_elo"],
-        color=result["sorted_colors"],
-        edgecolor="white",
-        linewidth=1,
-        alpha=0.85,
+    task_scores = result["metrics"]["Task success"]
+    axes[1].errorbar(
+        result["latency_ms"],
+        task_scores,
+        yerr=result["confidence_half_width"],
+        fmt="o",
+        markersize=9,
+        capsize=5,
+        color="#1565C0",
     )
-    ax2.set_yticks(range(len(result["sorted_models"])))
-    ax2.set_yticklabels(result["sorted_models"], fontsize=10)
-    ax2.set_xlabel("Chatbot Arena ELO Score", fontsize=10)
-    ax2.set_title("Chatbot Arena ELO Leaderboard\n(Human preference voting)", fontsize=11)
-    ax2.set_xlim(1100, 1360)
-    ax2.spines["top"].set_visible(False)
-    ax2.spines["right"].set_visible(False)
-    for bar, elo in zip(bars, result["sorted_elo"]):
-        ax2.text(
-            bar.get_width() + 2,
-            bar.get_y() + bar.get_height() / 2,
-            str(int(elo)),
-            va="center",
-            fontsize=9.5,
-            fontweight="bold",
-        )
-    ax2.text(
-        0.02,
-        0.08,
-        "ELO Update Rule:\n"
-        "E[A wins] = 1 / (1 + 10^((R_B - R_A)/400))\n"
-        "R_A_new = R_A + K × (actual - expected)\n"
-        "K=32 (update speed)",
-        transform=ax2.transAxes,
-        fontsize=8,
-        bbox=dict(
-            boxstyle="round,pad=0.4",
-            facecolor="#FFF9C4",
-            edgecolor="#F9A825",
-            alpha=0.9,
-        ),
-        verticalalignment="bottom",
-    )
+    for name, latency, score in zip(result["candidates"], result["latency_ms"], task_scores):
+        axes[1].annotate(name, (latency, score), xytext=(6, 6), textcoords="offset points")
+    axes[1].set_xlabel("End-to-end latency (ms, synthetic)")
+    axes[1].set_ylabel("Task success with interval")
+    axes[1].set_title("Quality, uncertainty, and latency")
+    axes[1].grid(True, alpha=0.2)
 
-    plt.tight_layout()
+    axes[2].scatter(
+        result["fixed_load_cost"],
+        result["failure_rate"],
+        s=120,
+        color=["#1565C0", "#2E7D32", "#E65100"],
+    )
+    for name, cost, failure in zip(
+        result["candidates"], result["fixed_load_cost"], result["failure_rate"]
+    ):
+        axes[2].annotate(name, (cost, failure), xytext=(6, 6), textcoords="offset points")
+    axes[2].set_xlabel("Fixed-load cost (relative, synthetic)")
+    axes[2].set_ylabel("Failure rate (%)")
+    axes[2].set_title("Operational evidence changes the decision")
+    axes[2].grid(True, alpha=0.2)
+
+    fig.text(
+        0.5,
+        0.01,
+        "Replace all values with a versioned task set, prompts, decoding settings, hardware conditions, and raw outputs.",
+        ha="center",
+        fontsize=9,
+        color="#526076",
+    )
+    plt.tight_layout(rect=(0, 0.04, 1, 0.94))
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(output_path, dpi=120, bbox_inches="tight")
@@ -154,9 +103,8 @@ def plot_results(result, output_path=OUTPUT_PATH):
 
 def main():
     result = run_experiment()
-    print_summary(result)
-    output_path = plot_results(result)
-    print(f"Saved: {output_path}")
+    print("Synthetic candidates:", ", ".join(result["candidates"]))
+    print(f"Saved: {plot_results(result)}")
 
 
 if __name__ == "__main__":
