@@ -1,24 +1,17 @@
-"""
-实验2.1：MMSE vs 神经网络
-对应章节：第2章 - 优化算法与传统机器学习
-目标：对比最小均方误差（MMSE）和神经网络在信号估计中的性能
-"""
+"""2.3：已知高斯模型的 MMSE 参考，与独立样本上的神经网络估计比较。"""
 
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-plt.rcParams["font.family"] = "sans-serif"
-plt.rcParams["axes.unicode_minus"] = False
-
 N_SAMPLES = 500
 SNR_DB = 10
-NOISE_POWER = 10 ** (-SNR_DB / 10)
 HIDDEN_SIZE = 16
 LEARNING_RATE = 0.01
 EPOCHS = 200
-OUTPUT_PATH = Path("assets/ch02_mmse_vs_nn.png")
+OUTPUT_PATH = Path(__file__).resolve().parents[2] / "assets/ch02_mmse_vs_nn.png"
 
 
 def generate_signal(n_samples=N_SAMPLES, snr_db=SNR_DB, seed=42):
@@ -26,24 +19,18 @@ def generate_signal(n_samples=N_SAMPLES, snr_db=SNR_DB, seed=42):
     noise_power = 10 ** (-snr_db / 10)
     s_true = rng.randn(n_samples)
     noise = np.sqrt(noise_power) * rng.randn(n_samples)
-    y = s_true + noise
-    return s_true, noise, y, noise_power
+    return s_true, noise, s_true + noise, noise_power
 
 
-def mmse_estimate(s_true, y):
-    sigma_s_sq = np.var(s_true)
-    sigma_n_sq = np.var(y - s_true)
-    gain = sigma_s_sq / (sigma_s_sq + sigma_n_sq)
-    s_mmse = gain * y
-    mse = np.mean((s_true - s_mmse) ** 2)
-    snr_out = np.var(s_mmse) / np.mean((s_true - s_mmse) ** 2)
+def mmse_estimate(y, signal_variance=1.0, noise_variance=0.1):
+    """已知零均值独立高斯分布的条件均值；预测不接收测试真值。"""
+    if signal_variance <= 0 or noise_variance <= 0:
+        raise ValueError("variances must be positive")
+    gain = signal_variance / (signal_variance + noise_variance)
     return {
-        "sigma_s_sq": sigma_s_sq,
-        "sigma_n_sq": sigma_n_sq,
         "gain": gain,
-        "estimate": s_mmse,
-        "mse": mse,
-        "snr_out": snr_out,
+        "estimate": gain * np.asarray(y),
+        "theoretical_mse": signal_variance * noise_variance / (signal_variance + noise_variance),
     }
 
 
@@ -58,207 +45,175 @@ class SimpleEstimatorNN:
     def forward(self, x):
         self.z1 = x @ self.W1 + self.b1
         self.a1 = np.tanh(self.z1)
-        self.z2 = self.a1 @ self.W2 + self.b2
-        return self.z2
+        return self.a1 @ self.W2 + self.b2
 
-    def train(self, x, y, learning_rate=LEARNING_RATE, epochs=EPOCHS):
-        losses = []
+    def loss_and_gradients(self, x, y):
+        target = np.asarray(y).reshape(-1, 1)
+        prediction = self.forward(x)
+        if prediction.shape != target.shape:
+            raise ValueError("this experiment uses one scalar target per sample")
+        loss = float(np.mean((prediction - target)**2))
+        dz2 = 2 * (prediction - target) / target.size
+        da1 = dz2 @ self.W2.T
+        dz1 = da1 * (1 - self.a1**2)
+        return loss, {
+            "W2": self.a1.T @ dz2,
+            "b2": np.sum(dz2, axis=0, keepdims=True),
+            "W1": x.T @ dz1,
+            "b1": np.sum(dz1, axis=0, keepdims=True),
+        }
+
+    def train(self, x, y, learning_rate=LEARNING_RATE, epochs=EPOCHS,
+              validation=None):
+        losses = [float(np.mean((self.predict(x) - y)**2))]
+        self.validation_losses = []
+        if validation is not None:
+            vx, vy = validation
+            self.validation_losses.append(float(np.mean((self.predict(vx) - vy)**2)))
         for _ in range(epochs):
-            pred = self.forward(x).flatten()
-            loss = np.mean((y - pred) ** 2)
-            losses.append(loss)
-
-            dz2 = (pred - y).reshape(-1, 1) / len(x)
-            dW2 = self.a1.T @ dz2
-            db2 = np.sum(dz2, axis=0, keepdims=True)
-
-            da1 = dz2 @ self.W2.T
-            dz1 = da1 * (1 - self.a1**2)
-            dW1 = x.T @ dz1
-            db1 = np.sum(dz1, axis=0, keepdims=True)
-
-            self.W1 -= learning_rate * dW1
-            self.b1 -= learning_rate * db1
-            self.W2 -= learning_rate * dW2
-            self.b2 -= learning_rate * db2
-
+            _, gradients = self.loss_and_gradients(x, y)
+            for name, gradient in gradients.items():
+                setattr(self, name, getattr(self, name) - learning_rate * gradient)
+            losses.append(float(np.mean((self.predict(x) - y)**2)))
+            if validation is not None:
+                self.validation_losses.append(float(np.mean((self.predict(vx) - vy)**2)))
         return losses
 
     def predict(self, x):
         return self.forward(x).flatten()
 
 
-def neural_estimate(
-    s_true,
-    y,
-    hidden_size=HIDDEN_SIZE,
-    learning_rate=LEARNING_RATE,
-    epochs=EPOCHS,
-    seed=42,
-):
-    x = y.reshape(-1, 1)
-    target = s_true
-    model = SimpleEstimatorNN(input_dim=1, hidden_dim=hidden_size, output_dim=1, seed=seed)
-    losses = model.train(x, target, learning_rate=learning_rate, epochs=epochs)
-    s_nn = model.predict(x)
-    mse = np.mean((target - s_nn) ** 2)
-    snr_out = np.var(s_nn) / np.mean((target - s_nn) ** 2)
+def select_model(train, validation, learning_rates, epochs, hidden_size, seed):
+    """每个候选使用相同初始化和更新预算，只用验证 MSE 选学习率。"""
+    candidates = []
+    for rate in learning_rates:
+        if not np.isfinite(rate) or rate <= 0:
+            raise ValueError("learning rates must be positive and finite")
+        model = SimpleEstimatorNN(hidden_dim=hidden_size, seed=seed)
+        losses = model.train(
+            train["y"][:, None], train["s_true"], learning_rate=rate, epochs=epochs,
+            validation=(validation["y"][:, None], validation["s_true"]),
+        )
+        candidates.append({
+            "model": model, "learning_rate": rate, "losses": losses,
+            "validation_losses": model.validation_losses,
+            "validation_mse": model.validation_losses[-1],
+        })
+    if not candidates:
+        raise ValueError("provide at least one candidate learning rate")
+    best = min(candidates, key=lambda candidate: candidate["validation_mse"])
+    return best, [
+        {"learning_rate": item["learning_rate"], "validation_mse": item["validation_mse"]}
+        for item in candidates
+    ]
+
+
+def run_experiment(seed=42, n_samples=N_SAMPLES, snr_db=SNR_DB, epochs=EPOCHS,
+                   learning_rates=(0.005, 0.01, 0.05), validation_samples=250,
+                   test_samples=500):
+    if min(n_samples, validation_samples, test_samples) < 2 or epochs < 1:
+        raise ValueError("each split needs at least two samples and epochs must be positive")
+    if not np.isfinite(snr_db):
+        raise ValueError("snr_db must be finite")
+    splits = {}
+    for offset, (name, size) in enumerate((
+        ("train", n_samples), ("validation", validation_samples), ("test", test_samples),
+    )):
+        truth, noise, observed, noise_power = generate_signal(size, snr_db, seed + offset)
+        splits[name] = {"s_true": truth, "noise": noise, "y": observed, "seed": seed + offset}
+    selected, candidates = select_model(
+        splits["train"], splits["validation"], learning_rates, epochs, HIDDEN_SIZE, seed,
+    )
+    # 选型结束后，才在测试数据上预测与评价。真值只参与指标计算。
+    metrics = {}
+    predictions = {}
+    for name, data in splits.items():
+        reference = mmse_estimate(data["y"], noise_variance=noise_power)
+        nn_prediction = selected["model"].predict(data["y"][:, None])
+        predictions[name] = {"mmse": reference["estimate"], "nn": nn_prediction}
+        metrics[name] = {
+            "mmse": float(np.mean((reference["estimate"] - data["s_true"])**2)),
+            "nn": float(np.mean((nn_prediction - data["s_true"])**2)),
+        }
+    test = splits["test"]
     return {
-        "model": model,
-        "estimate": s_nn,
-        "losses": losses,
-        "mse": mse,
-        "snr_out": snr_out,
-    }
-
-
-def run_experiment(seed=42):
-    s_true, noise, y, noise_power = generate_signal(seed=seed)
-    mmse = mmse_estimate(s_true, y)
-    nn = neural_estimate(s_true, y, seed=seed)
-
-    return {
-        "s_true": s_true,
-        "noise": noise,
-        "y": y,
-        "noise_power": noise_power,
-        "sigma_s_sq": mmse["sigma_s_sq"],
-        "sigma_n_sq": mmse["sigma_n_sq"],
-        "mmse_gain": mmse["gain"],
-        "s_mmse": mmse["estimate"],
-        "mse_mmse": mmse["mse"],
-        "snr_out_mmse": mmse["snr_out"],
-        "hidden_size": HIDDEN_SIZE,
-        "learning_rate": LEARNING_RATE,
-        "epochs": EPOCHS,
-        "s_nn": nn["estimate"],
-        "losses_nn": nn["losses"],
-        "mse_nn": nn["mse"],
-        "snr_out_nn": nn["snr_out"],
+        "splits": splits, "metrics": metrics, "predictions": predictions,
+        "model": selected["model"], "candidates": candidates,
+        "s_true": test["s_true"], "noise": test["noise"], "y": test["y"],
+        "noise_power": noise_power, "sigma_s_sq": 1.0, "sigma_n_sq": noise_power,
+        "mmse_gain": reference["gain"], "theoretical_mse": reference["theoretical_mse"],
+        "s_mmse": predictions["test"]["mmse"], "s_nn": predictions["test"]["nn"],
+        "mse_mmse": metrics["test"]["mmse"], "mse_nn": metrics["test"]["nn"],
+        # 兼容已有调用；这些字段均指独立测试集，不是选型分数。
+        "snr_out_mmse": float(np.var(test["s_true"]) / metrics["test"]["mmse"]),
+        "snr_out_nn": float(np.var(test["s_true"]) / metrics["test"]["nn"]),
+        "hidden_size": HIDDEN_SIZE, "learning_rate": selected["learning_rate"],
+        "epochs": epochs, "snr_db": snr_db, "losses_nn": selected["losses"],
+        "validation_losses_nn": selected["validation_losses"],
     }
 
 
 def print_summary(result):
-    print("=" * 70)
-    print("MMSE vs Neural Network: Estimation Performance")
-    print("=" * 70)
-    print(f"样本数: {len(result['s_true'])}")
-    print(f"输入信噪比: {SNR_DB} dB")
-    print(f"信号方差: {result['sigma_s_sq']:.4f}")
-    print(f"噪声方差: {result['sigma_n_sq']:.4f}")
-    print()
-
-    print("MMSE 估计器:")
-    print("-" * 70)
-    print(f"MMSE增益: {result['mmse_gain']:.4f}")
-    print(f"输出MSE: {result['mse_mmse']:.6f}")
-    print(f"输出信噪比: {10 * np.log10(result['snr_out_mmse']):.2f} dB")
-    print()
-
-    print("神经网络估计器:")
-    print("-" * 70)
-    print(f"隐层大小: {result['hidden_size']}")
-    print(f"训练轮数: {result['epochs']}")
-    print(f"学习率: {result['learning_rate']}")
-    print(f"输出MSE: {result['mse_nn']:.6f}")
-    print(f"输出信噪比: {10 * np.log10(result['snr_out_nn']):.2f} dB")
-    print()
-
-    print("性能对比:")
-    print("-" * 70)
-    mse_improvement = (result["mse_mmse"] - result["mse_nn"]) / result["mse_mmse"] * 100
-    print(
-        f"MSE改进: {mse_improvement:.2f}% "
-        f"{'(NN更好)' if mse_improvement > 0 else '(MMSE更好)'}"
-    )
-    snr_improvement = (result["snr_out_nn"] - result["snr_out_mmse"]) / result["snr_out_mmse"] * 100
-    print(
-        f"SNR改进: {snr_improvement:.2f}% "
-        f"{'(NN更好)' if snr_improvement > 0 else '(MMSE更好)'}"
-    )
-    print()
-    print("=" * 70)
+    print("Known Gaussian MMSE reference vs learned NN; independent data splits")
+    print("Reference knows population signal/noise variances; no test-truth calibration.")
+    print("Split sizes:", {name: len(data["y"]) for name, data in result["splits"].items()})
+    print("Learning-rate candidates (same initialization and update budget):", result["candidates"])
+    print(f"Validation-selected learning rate: {result['learning_rate']}; updates: {result['epochs']}")
+    for split, scores in result["metrics"].items():
+        print(f"{split} MSE: reference={scores['mmse']:.6f}, NN={scores['nn']:.6f}")
+    print(f"Reference population expected MSE: {result['theoretical_mse']:.6f}")
+    print("A finite test score does not establish that NN beats the true conditional mean.")
 
 
 def plot_results(result, output_path=OUTPUT_PATH):
-    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
-
+    fig, axes = plt.subplots(2, 2, figsize=(13, 9))
     ax = axes[0, 0]
     idx = slice(0, 100)
-    ax.plot(result["s_true"][idx], "k-", linewidth=2, label="True Signal", alpha=0.7)
-    ax.plot(result["y"][idx], "gray", linewidth=0.8, label="Noisy Signal", alpha=0.5)
-    ax.plot(result["s_mmse"][idx], "b--", linewidth=1.5, label="MMSE Estimate", alpha=0.8)
-    ax.plot(result["s_nn"][idx], "r--", linewidth=1.5, label="NN Estimate", alpha=0.8)
-    ax.set_xlabel("Sample Index")
-    ax.set_ylabel("Amplitude")
-    ax.set_title("Signal Estimation (First 100 Samples)")
-    ax.legend()
-    ax.grid(True, alpha=0.3)
-
+    for key, label in (("s_true", "Truth"), ("y", "Observation"),
+                       ("s_mmse", "Known Gaussian MMSE"), ("s_nn", "NN")):
+        ax.plot(result[key][idx], label=label, alpha=0.7)
+    ax.set(title="Held-out test predictions", xlabel="Test sample", ylabel="Signal")
+    ax.legend(fontsize=8)
     ax = axes[0, 1]
-    ax.semilogy(result["losses_nn"], "r-", linewidth=2, label="NN Training Loss")
-    ax.axhline(
-        result["mse_mmse"],
-        color="b",
-        linestyle="--",
-        linewidth=2,
-        label=f"MMSE MSE ({result['mse_mmse']:.6f})",
-    )
-    ax.set_xlabel("Epoch")
-    ax.set_ylabel("MSE Loss (log scale)")
-    ax.set_title("Training Convergence")
+    ax.semilogy(result["losses_nn"], label="NN train MSE")
+    ax.semilogy(result["validation_losses_nn"], label="NN validation MSE")
+    ax.set(title="Selected model: no test curve in tuning", xlabel="Updates", ylabel="MSE")
     ax.legend()
-    ax.grid(True, alpha=0.3, which="both")
-
     ax = axes[1, 0]
-    error_mmse = result["s_true"] - result["s_mmse"]
-    error_nn = result["s_true"] - result["s_nn"]
-    ax.hist(error_mmse, bins=30, alpha=0.6, label="MMSE Error", color="b", density=True)
-    ax.hist(error_nn, bins=30, alpha=0.6, label="NN Error", color="r", density=True)
-    ax.set_xlabel("Estimation Error")
-    ax.set_ylabel("Probability Density")
-    ax.set_title("Error Distribution")
+    for key, label in (("s_mmse", "Known Gaussian MMSE"), ("s_nn", "NN")):
+        ax.hist(result[key] - result["s_true"], bins=30, density=True, alpha=0.5, label=label)
+    ax.set(title="Held-out test errors", xlabel="Prediction - truth", ylabel="Density")
     ax.legend()
-    ax.grid(True, alpha=0.3, axis="y")
-
     ax = axes[1, 1]
-    methods = ["MMSE", "Neural Network"]
-    mse_values = [result["mse_mmse"], result["mse_nn"]]
-    snr_values = [10 * np.log10(result["snr_out_mmse"]), 10 * np.log10(result["snr_out_nn"])]
-
-    x_pos = np.arange(len(methods))
-    width = 0.35
-
-    ax2 = ax.twinx()
-    ax.bar(x_pos - width / 2, mse_values, width, label="MSE", color="steelblue", alpha=0.8)
-    ax2.bar(x_pos + width / 2, snr_values, width, label="Output SNR (dB)", color="coral", alpha=0.8)
-
-    ax.set_ylabel("MSE", color="steelblue")
-    ax2.set_ylabel("Output SNR (dB)", color="coral")
-    ax.set_title("Performance Comparison")
-    ax.set_xticks(x_pos)
-    ax.set_xticklabels(methods)
-    ax.tick_params(axis="y", labelcolor="steelblue")
-    ax2.tick_params(axis="y", labelcolor="coral")
-    ax.grid(True, alpha=0.3, axis="y")
-
-    lines1, labels1 = ax.get_legend_handles_labels()
-    lines2, labels2 = ax2.get_legend_handles_labels()
-    ax.legend(lines1 + lines2, labels1 + labels2, loc="upper left")
-
-    plt.tight_layout()
+    names = list(result["metrics"])
+    x = np.arange(len(names))
+    for offset, method, label in ((-0.18, "mmse", "Known Gaussian MMSE"), (0.18, "nn", "NN")):
+        ax.bar(x + offset, [result["metrics"][name][method] for name in names], 0.36, label=label)
+    ax.axhline(result["theoretical_mse"], color="black", linestyle="--", label="Population MMSE")
+    ax.set(xticks=x, xticklabels=names, title="Same split, same MSE definition", ylabel="MSE")
+    ax.legend(fontsize=8)
+    for ax in axes.flat:
+        ax.grid(alpha=0.25)
+    fig.tight_layout()
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    plt.savefig(output_path, dpi=100, bbox_inches="tight")
+    fig.savefig(output_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
     return output_path
 
 
 def main():
-    result = run_experiment()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--train-samples", type=int, default=N_SAMPLES)
+    parser.add_argument("--snr-db", type=float, default=SNR_DB)
+    parser.add_argument("--epochs", type=int, default=EPOCHS)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
+    args = parser.parse_args()
+    result = run_experiment(seed=args.seed, n_samples=args.train_samples,
+                            snr_db=args.snr_db, epochs=args.epochs)
     print_summary(result)
-    output_path = plot_results(result)
-    print(f"Figure saved to: {output_path}")
+    print(f"Figure saved to: {plot_results(result, args.output)}")
 
 
 if __name__ == "__main__":
