@@ -36,6 +36,8 @@ $$
 
 这里必须声明坐标变换方向。若另一资料把外参定义为“相机到世界”，其旋转和平移形式会与上式不同，不能直接复制公式。
 
+在内参矩阵最后一行为 $(0,0,1)$ 的常用约定下，s 就是该点的相机坐标深度；有效前向投影还要求深度为正。相机中心为 $-\mathbf R^{\mathsf T}\mathbf t$，一般不等于外参中的平移向量。
+
 ## 对应关系为什么是多视图几何的入口
 
 同一三维点在两个相机中形成两个像素观测。算法首先需要建立对应关系，它可以来自角点与局部描述子、光流、稠密匹配，或学习得到的匹配网络。
@@ -53,6 +55,8 @@ $$
 $$
 \mathbf E=[\mathbf t]_{\times}\mathbf R.
 $$
+
+本式的相对位姿满足 $\mathbf X_{c2}=\mathbf R\mathbf X_{c1}+\mathbf t$，即从相机1到相机2；对应 $\mathbf F=\mathbf K_2^{-\mathsf T}\mathbf E\mathbf K_1^{-1}$。单相机的世界外参与两视图相对位姿要先换到同一约定再使用。
 
 这些约束把候选匹配从整张图像限制到极线附近，但不能保证纹理重复、遮挡或动态物体中的匹配一定正确。实际系统通常还需要鲁棒估计和误差筛选。
 
@@ -130,6 +134,8 @@ $$
 
 $\mathcal O$ 表示实际观测到的点—相机组合，$\pi$ 是投影函数，$\rho$ 是可选的鲁棒损失。重投影误差较小只表示当前观测与模型一致，不自动证明真实尺度、纹理完整性或语义正确。
 
+优化前还需固定坐标与尺度的自由度。单目重建中，同时缩放三维点和相机平移仍可保持所有投影不变；仅固定一台相机通常不能确定米制尺度。现有项目默认固定前两台有非零基线的相机作为锚点，这是一项已提供的几何条件，不是从重投影误差中自动推得真实尺度。
+
 ## MVS 怎样从稀疏点走向稠密表面
 
 多视图立体（Multi-View Stereo，MVS）通常接收已知或已估计的相机参数，在多个视图中寻找稠密对应，输出深度图、稠密点云或表面表示。
@@ -196,7 +202,36 @@ SAM 本身不估计相机内外参，不建立可靠的跨视图对应，也不�
 
 ## 最低实践：观察视差误差怎样放大为深度误差
 
-固定焦距 $f=800$ 像素、基线 $B=0.1$ 米，分别取视差 $d=40,20,10,5$ 像素：
+从仓库根目录运行，复用已有空间感知项目。先固定焦距 $f=800$ 像素、基线 $B=0.1$ 米，分别取视差 $d=40,20,10,5$ 像素；再检查保持像素不变的尺度变换。
+
+```python
+import numpy as np
+from projects.spatial_perception.depth_estimation import depth_sensitivity
+from projects.spatial_perception.camera_geometry import make_intrinsics, project_points
+
+rows = depth_sensitivity([40, 20, 10, 5], 800, .1, .5)
+for row in rows:
+    print(row)
+assert np.allclose([row["depth_m"] for row in rows], [2, 4, 8, 16])
+assert np.all(np.diff([row["max_depth_error_m"] for row in rows]) > 0)
+
+intrinsics = make_intrinsics(800, 800, 320, 240)
+points = np.array([[0., 0., 2.], [.1, .1, 4.], [-.2, .15, 8.]])
+rotation = np.eye(3)
+translations = [np.zeros(3), np.array([-.1, 0., 0.])]
+scale_checks = []
+for translation in translations:
+    pixels, depths = project_points(points, intrinsics, rotation, translation)
+    scaled_pixels, scaled_depths = project_points(2*points, intrinsics, rotation, 2*translation)
+    assert np.allclose(pixels, scaled_pixels)
+    assert np.allclose(scaled_depths, 2*depths)
+    scale_checks.append(float(np.max(np.abs(pixels-scaled_pixels))))
+print("两视图缩放后的像素差", scale_checks)
+```
+
+预期深度分别为2、4、8、16米；0.5像素扰动带来的最大绝对误差约为0.025、0.103、0.421、1.778米。两视图同时缩放点与平移后，像素保持不变，深度却翻倍。这说明已知基线提供了尺度依据，投影一致本身不提供物理单位。
+
+最低实践：
 
 1. 用 $Z=fB/d$ 计算对应深度；
 2. 再令视差增加或减少 $0.5$ 像素，重新计算深度；
@@ -204,6 +239,8 @@ SAM 本身不估计相机内外参，不建立可靠的跨视图对应，也不�
 4. 解释为什么远距离、小基线或低分辨率配置更难得到稳定深度。
 
 完成标准：能够说明“更远的点视差更小”不只是现象，还意味着深度对像素误差更敏感；并能区分这一几何误差与单目模型的尺度或域偏移问题。
+
+迁移到多模态时，几何对应需要坐标、时间和单位，图文对应需要配对与任务评价。它们都要建立可核查的对应关系，但相似度高不能替代几何误差，像素重投影一致也不能替代语言事实或对象语义检查。
 
 ## 本节小结
 

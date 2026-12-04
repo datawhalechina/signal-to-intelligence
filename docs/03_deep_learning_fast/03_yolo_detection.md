@@ -164,15 +164,15 @@ YOLO检测：图里有什么？它在哪里？
 
 ---
 
-## 项目案例：为什么 YOLO 与 DETR 必须使用同一评价契约
+## 项目案例：在相同图片和指标下比较 YOLO 与 DETR
 
-只理解 YOLO 的网络结构，还不能回答它在实际任务中是否适用。为了把算法思想连接到可验证项目，本教程让 YOLOv8n 与 DETR ResNet-50 在同一批真实图片、同一类别和同一评价契约下运行。
+项目让 YOLOv8n 与 DETR ResNet-50 处理同一批真实图片，比较 `person` 类别的检测结果。两种输出都转换为边界框、分数和类别，再按相同规则计算指标。
 
 ![YOLO 与 DETR 统一检测实验流程](/diagrams/vision-detection-experiment-pipeline.svg)
 
-*图3.3-1：真实 COCO 图片分别进入 YOLO 和 DETR，模型输出统一为 `person + xyxy + score` 后，再比较 AP、Precision/Recall、延迟和错误案例。应重点观察评价契约：只有数据、类别、阈值、匹配和计时口径明确，模型差异才有解释意义。*
+*图3.3-1：COCO 图片分别进入 YOLO 和 DETR，模型输出统一为 `person + xyxy + score` 后，计算 AP、Precision/Recall，记录延迟与错误案例。*
 
-完整项目、COCO8 真实权重 smoke test 及其边界说明见[视觉目标检测方法对比](../../projects/vision_detection_comparison/README.md)。这一步把本节“检测是什么”的算法理解，推进到“如何公平测量检测系统”的工程实践。
+先固定数据、类别、阈值、匹配规则和计时范围，再分析漏检、误检与定位误差。运行步骤和 COCO8 最小验证见[视觉目标检测方法对比](../../projects/vision_detection_comparison/README.md)。
 
 ---
 
