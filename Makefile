@@ -12,7 +12,7 @@
         prepare-project-image-text-data run-project-image-text-real \
         run-project-audio-compression validate-project-audio-data \
         run-project-audio-real-baseline prepare-project-audio-data run-all-exp \
-        docker-up docker-up-gpu docker-down docker-logs \
+        docker-check docker-up docker-up-gpu docker-down docker-logs docker-logs-gpu \
         clean clean-cache
 
 help:
@@ -68,10 +68,12 @@ help:
 	@echo "  make lint-project-audio-event-detection  音频事件项目静态检查"
 	@echo ""
 	@echo "Docker（配置文件在 deploy/ 目录）："
-	@echo "  make docker-up        启动 CPU 版 Jupyter（第1-5章）"
-	@echo "  make docker-up-gpu    启动 GPU 版 Jupyter（第5-6章开源模型）"
+	@echo "  make docker-check     离线解析 CPU/GPU 配置，不启动服务"
+	@echo "  make docker-up        构建并启动 CPU 版 Jupyter（核心轻量实验）"
+	@echo "  make docker-up-gpu    按需构建 GPU 版 Jupyter（先核对镜像与设备）"
 	@echo "  make docker-down      停止容器"
 	@echo "  make docker-logs      查看容器日志"
+	@echo "  make docker-logs-gpu  查看 GPU 容器日志（含登录 token，勿公开）"
 	@echo ""
 	@echo "清理："
 	@echo "  make clean            删除构建产物"
@@ -299,20 +301,27 @@ format:
 
 # ── Docker（配置文件在 deploy/）────────────────────────────
 
+docker-check:
+	docker compose -f deploy/docker-compose.yml config --quiet
+	docker compose -f deploy/docker-compose.gpu.yml config --quiet
+
 docker-up:
-	docker compose -f deploy/docker-compose.yml up -d
-	@echo "Jupyter 已启动：http://localhost:8888"
+	docker compose -f deploy/docker-compose.yml up -d --build
+	@echo "查看本地登录链接和 token：make docker-logs（日志不要公开分享）"
 
 docker-up-gpu:
-	docker compose -f deploy/docker-compose.gpu.yml up -d
-	@echo "GPU 版 Jupyter 已启动：http://localhost:8888"
+	docker compose -f deploy/docker-compose.gpu.yml up -d --build
+	@echo "查看本地 GPU 登录 token：make docker-logs-gpu（默认宿主端口 8889）"
 
 docker-down:
 	docker compose -f deploy/docker-compose.yml down
-	docker compose -f deploy/docker-compose.gpu.yml down 2>/dev/null || true
+	docker compose -f deploy/docker-compose.gpu.yml down
 
 docker-logs:
 	docker compose -f deploy/docker-compose.yml logs -f jupyter
+
+docker-logs-gpu:
+	docker compose -f deploy/docker-compose.gpu.yml logs -f jupyter-gpu
 
 # ── 清理 ──────────────────────────────────────────────────
 

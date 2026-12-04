@@ -1,0 +1,12 @@
+# Send only build inputs, never credentials, cached weights, data or output files.
+**
+!pyproject.toml
+!README.md
+!code/
+!code/**
+!tests/
+!tests/**
+!deploy/
+!deploy/Dockerfile
+**/__pycache__
+**/*.pyc
