@@ -33,6 +33,8 @@ make test
 
 实验使用 CPU、合成输入和预设投影，输出 `(8, 32)` 的上下文表示与注意力权重统计，并生成 `assets/ch04_self_attention.png`。本例不训练模型。
 
+`make test` 会先同步文档图片；未安装可选依赖时，对应测试显示为跳过，例如图论演示的 `networkx` 测试。
+
 可选练习：在 `build_synthetic_sequence` 函数的 `return x` 前加上 `x[0, 0, 1] += 1.0`，重新运行，观察第一个位置的权重和输出变化。完整 Quickstart 见[根目录 README](https://github.com/datawhalechina/signal-to-intelligence/blob/main/README.md#本地运行)，其他环境见[环境配置](/appendix/B_environment_setup)。
 
 ## 学习主线

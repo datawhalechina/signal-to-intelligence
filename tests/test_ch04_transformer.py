@@ -1,5 +1,6 @@
 """Tests for Chapter 4: Transformer"""
 import numpy as np
+import pytest
 
 
 class TestSelfAttention:
@@ -183,6 +184,7 @@ class TestTransformerDemos:
         assert np.any(result["output_diffs"] > 0)
 
     def test_graph_theory_demo_properties(self, load_code_module):
+        pytest.importorskip("networkx", reason="Optional graph demo requires networkx")
         graph_demo = load_code_module("code/ch04_transformer/graph_theory_demo.py")
         result = graph_demo.run_experiment(seed=42)
 

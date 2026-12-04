@@ -49,6 +49,8 @@ make test
 - 生成图表 [`assets/ch04_self_attention.png`](assets/ch04_self_attention.png)，包括平均注意力、部分头的权重和权重分布；
 - 测试完成后显示通过结果。
 
+`make test` 会先同步文档图片；未安装可选依赖时，对应测试显示为跳过，例如图论演示的 `networkx` 测试。
+
 这个实验使用合成输入与预设投影，展示前向计算，不训练模型。
 
 可选练习：在 `code/ch04_transformer/self_attention.py` 的 `build_synthetic_sequence` 函数中，于 `return x` 前加上 `x[0, 0, 1] += 1.0`，重新运行，比较第一个位置对应的权重和输出。继续练习见[第 4 章最低实践](docs/04_transformer/README.md#最低实践任务)。

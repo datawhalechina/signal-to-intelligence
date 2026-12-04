@@ -251,10 +251,15 @@ run-jupyter:
 
 # ── 测试 ──────────────────────────────────────────────────
 
-test:
+.PHONY: sync-assets
+
+sync-assets:
+	python scripts/sync_assets.py
+
+test: sync-assets
 	env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/ -q
 
-test-cov:
+test-cov: sync-assets
 	env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p pytest_cov tests/ -q --cov=code --cov-report=html --cov-report=term-missing
 
 lint:

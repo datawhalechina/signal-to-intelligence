@@ -39,6 +39,7 @@ def test_query_scale_and_value_changes_have_distinct_effects():
 
 @pytest.mark.parametrize("seed", [0, 42])
 def test_plot_graph_edges_follow_value_message_direction(load_code_module, seed):
+    pytest.importorskip("networkx", reason="Optional graph demo requires networkx")
     module = load_code_module("code/ch04_transformer/graph_theory_demo.py")
     result = module.run_experiment(seed=seed)
     weights, graph = result["attention_weights"], result["attention_graph"]
