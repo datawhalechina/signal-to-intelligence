@@ -3,6 +3,8 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 OUTPUT_PATH = Path("assets/ch07_case_studies.png")
@@ -38,9 +40,26 @@ def _save_evaluation_map(cases=None, output_path=OUTPUT_PATH):
     if cases is None:
         cases = run_experiment()["cases"]
 
+    # Translate only the displayed copy; keep experiment metadata stable.
+    display_text = {
+        "Document Understanding": "文档理解",
+        "Page image": "文档页面图像",
+        "OCR / VLM  ->  JSON  ->  validation": "OCR／VLM → JSON → 校验",
+        "Field F1 | schema pass | review rate": "字段 F1｜格式通过率｜复核比例",
+        "Chart Analysis": "图表分析",
+        "Chart image": "图表图像",
+        "axes / legend  ->  data  ->  calculation": "坐标轴／图例 → 数据 → 计算",
+        "Value error | consistency | robustness": "数值误差｜一致性｜扰动后变化",
+        "Multilingual Vision": "多语言视觉任务",
+        "Image + language": "图像＋语言",
+        "same task  ->  grouped by language": "固定任务 → 按语言分组",
+        "OCR CER | task score | language follow": "OCR 字符错误率｜任务得分｜语言遵循"
+    }
+    cases = [{key: display_text.get(value, value) for key, value in item.items()} for item in cases]
+
     fig, ax = plt.subplots(figsize=(15, 6))
     fig.suptitle(
-        "Multimodal case studies: define evidence before comparing models",
+        "文档、图表与多语言任务：输入、处理与检查证据",
         fontsize=14,
         fontweight="bold",
     )
@@ -60,9 +79,9 @@ def _save_evaluation_map(cases=None, output_path=OUTPUT_PATH):
             fontweight="bold",
         )
         boxes = (
-            (2.9, case["input"], "Input"),
-            (7.4, case["pipeline"], "Process"),
-            (12.25, case["metrics"], "Evidence"),
+            (2.9, case["input"], "输入"),
+            (7.4, case["pipeline"], "处理"),
+            (12.25, case["metrics"], "检查证据"),
         )
         widths = (2.5, 4.0, 4.5)
         for (x, value, label), width in zip(boxes, widths):
@@ -93,8 +112,8 @@ def _save_evaluation_map(cases=None, output_path=OUTPUT_PATH):
     ax.text(
         7.5,
         0.12,
-        "Fix dataset, preprocessing, prompt, model version and hardware; "
-        "save raw predictions.",
+        "固定数据集、预处理、提示、模型版本和硬件；"
+        "保存原始预测。",
         ha="center",
         fontsize=10,
         color="#475569",

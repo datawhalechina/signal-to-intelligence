@@ -7,6 +7,8 @@ from pathlib import Path
 import hashlib
 
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
 import numpy as np
 
 plt.rcParams["font.family"] = "sans-serif"
@@ -171,24 +173,24 @@ def plot_clip_similarity(result, output_path=OUTPUT_PATH):
     ax = axes[0, 0]
     limit = max(np.abs(related_similarity).max(), np.abs(unrelated_similarity).max(), 1e-8)
     im = ax.imshow(related_similarity, cmap="coolwarm", aspect="auto", vmin=-limit, vmax=limit)
-    ax.set_xlabel("Text Index")
-    ax.set_ylabel("Image Index")
-    ax.set_title("Random vectors: related wording only")
+    ax.set_xlabel("文本编号")
+    ax.set_ylabel("图像编号")
+    ax.set_title("随机向量：仅描述文字相关")
     plt.colorbar(im, ax=ax)
 
     ax = axes[0, 1]
     im = ax.imshow(unrelated_similarity, cmap="coolwarm", aspect="auto", vmin=-limit, vmax=limit)
-    ax.set_xlabel("Text Index")
-    ax.set_ylabel("Image Index")
-    ax.set_title("Random vectors: unrelated wording only")
+    ax.set_xlabel("文本编号")
+    ax.set_ylabel("图像编号")
+    ax.set_title("随机向量：描述文字不相关")
     plt.colorbar(im, ax=ax)
 
     ax = axes[1, 0]
-    ax.hist(related_similarity.flatten(), bins=30, alpha=0.6, label="Related", color="green")
-    ax.hist(unrelated_similarity.flatten(), bins=30, alpha=0.6, label="Unrelated", color="red")
-    ax.set_xlabel("Cosine Similarity")
-    ax.set_ylabel("Frequency")
-    ax.set_title("Similarity Distribution")
+    ax.hist(related_similarity.flatten(), bins=30, alpha=0.6, label="相关描述组", color="green")
+    ax.hist(unrelated_similarity.flatten(), bins=30, alpha=0.6, label="不相关描述组", color="red")
+    ax.set_xlabel("余弦相似度")
+    ax.set_ylabel("频数")
+    ax.set_title("相似度分布")
     ax.legend()
     ax.grid(True, alpha=0.3, axis="y")
 
@@ -200,18 +202,18 @@ def plot_clip_similarity(result, output_path=OUTPUT_PATH):
     bp = ax.boxplot(
         data,
         positions=[1, 2],
-        labels=["Diagonal\n(index pairs)", "Off-diagonal\n(other pairs)"],
+        labels=["对角线\n（同编号配对）", "非对角线\n（其他配对）"],
         patch_artist=True,
     )
 
     for patch, color in zip(bp["boxes"], ["lightgreen", "lightcoral"]):
         patch.set_facecolor(color)
 
-    ax.set_ylabel("Cosine Similarity")
-    ax.set_title("Index pairing does not imply semantic alignment")
+    ax.set_ylabel("余弦相似度")
+    ax.set_title("同编号配对的随机向量未经过语义对齐")
     ax.grid(True, alpha=0.3, axis="y")
 
-    fig.suptitle("Cosine similarity of synthetic random vectors (no CLIP model)")
+    fig.suptitle("合成随机向量的余弦相似度（未使用 CLIP 模型）")
     plt.tight_layout(rect=(0, 0, 1, 0.97))
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)

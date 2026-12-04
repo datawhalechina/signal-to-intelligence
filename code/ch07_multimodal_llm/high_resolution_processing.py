@@ -3,6 +3,8 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
 import numpy as np
 
 IMAGE_SIZE = 1024
@@ -123,13 +125,13 @@ def plot_high_resolution_processing(result, output_path=OUTPUT_PATH):
     """Plot image geometry and derived token counts."""
     fig, axes = plt.subplots(2, 2, figsize=(13, 10))
     fig.suptitle(
-        "High-resolution processing: detail versus visual-token count",
+        "高分辨率处理：图像细节与视觉 token 数量",
         fontsize=14,
         fontweight="bold",
     )
 
     axes[0, 0].imshow(result["image"], cmap="gray")
-    axes[0, 0].set_title("Original synthetic image")
+    axes[0, 0].set_title("原始合成图像")
 
     axes[0, 1].imshow(result["image"], cmap="gray", alpha=0.65)
     grid_h, grid_w = result["patch_grid"]
@@ -142,16 +144,17 @@ def plot_high_resolution_processing(result, output_path=OUTPUT_PATH):
         axes[0, 1].axvline(
             col * result["patch_size"], color="#DC2626", linewidth=0.45
         )
-    axes[0, 1].set_title(f"Patch grid: {grid_h} x {grid_w}")
+    axes[0, 1].set_title(f"图块网格：{grid_h} × {grid_w}")
 
     axes[1, 0].imshow(result["resized"], cmap="gray")
-    axes[1, 0].set_title(f"Token-budget resize: {result['resized'].shape}")
+    axes[1, 0].set_title(f"按 token 预算缩放：{result['resized'].shape}")
 
     names = list(result["methods_info"])
     tokens = [result["methods_info"][name]["tokens"] for name in names]
-    axes[1, 1].bar(names, tokens, color=("#93C5FD", "#C4B5FD", "#86EFAC"))
-    axes[1, 1].set_ylabel("Derived visual-token count")
-    axes[1, 1].set_title("Geometry cost, not task accuracy")
+    display_names = {"Full patch grid": "完整图块网格", "Token-budget resize": "按 token 预算缩放", "Three scales": "三个尺度"}
+    axes[1, 1].bar([display_names[name] for name in names], tokens, color=("#93C5FD", "#C4B5FD", "#86EFAC"))
+    axes[1, 1].set_ylabel("按几何关系推算的视觉 token 数")
+    axes[1, 1].set_title("几何配置对应的 token 数（非任务准确率）")
     axes[1, 1].tick_params(axis="x", rotation=18)
     axes[1, 1].grid(axis="y", alpha=0.25)
 

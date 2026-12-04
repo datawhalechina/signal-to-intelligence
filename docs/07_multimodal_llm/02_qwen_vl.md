@@ -1,12 +1,14 @@
-# 7.3 高分辨率多模态架构
+# 7.3 多模态架构：编码器、接口与融合
 
-**核心问题：** 图像如何变成语言模型可处理的 token，高分辨率又增加了什么成本？
+**核心问题：** 模态编码器、投影器与语言模型怎样连接，跨模态信息在哪些位置交互？
+
+本节追踪模型内部的张量与交互位置。输入怎样缩放、分块、采样以及计算 token 数，集中见 [7.4](03_high_resolution.md)；这些输入配置的设备开销进入第 8 章测量。
 
 ---
 
-## 通用结构
+## 图像特征怎样进入语言模型的输入序列
 
-以 Qwen-VL、LLaVA 等模型为例，多模态生成系统通常包含：
+以将视觉 token 接入语言模型输入序列的结构为例，生成路径包含：
 
 ```text
 图像
@@ -19,45 +21,53 @@
 
 不同模型在视觉编码器、位置表示、动态分辨率、token 压缩和训练阶段上不同。具体实现应以锁定版本的配置和模型说明为准，而不是根据系列名称推断。
 
-![多模态架构对比](/assets/ch07_architecture_comparison.png)
+![多模态架构对比](../public/assets/ch07_architecture_comparison.png)
 
-*图 7.3-1：固定缩放与动态分辨率两种输入路径。读图时关注视觉 token 如何产生和进入语言模型，不把示意结构当作具体版本的完整实现。*
+*图 7.3-1：固定输入网格与可变输入网格两种架构示意。从视觉编码器追踪到语言模型，查看维度转换、序列压缩与文本输入的汇合位置。*
 
-## 动态分辨率
+## 输入网格与模型内部序列长度怎样交接
 
-固定把所有图像缩放到同一正方形，便于批处理，但可能拉伸宽高比或丢失小文字。动态分辨率根据原图尺寸选择 patch 网格，能够保留更多细节，同时使视觉 token 数随图像面积增加。
-
-若 patch 大小为 $p$，图像高宽为 $H,W$，未压缩 patch 数近似为：
-
-$$
-N_{patch}=\left\lceil\frac{H}{p}\right\rceil
-\left\lceil\frac{W}{p}\right\rceil
-$$
-
-若再以 $m\times m$ 的空间合并减少 token，数量近似为：
-
-$$
-N_{visual}=\left\lceil\frac{\lceil H/p\rceil}{m}\right\rceil
-\left\lceil\frac{\lceil W/p\rceil}{m}\right\rceil
-$$
-
-视觉 token 会占用上下文、KV cache 和注意力计算。更高分辨率是否改善任务，取决于文字或目标尺寸、预处理、训练数据和模型能力，不能由像素数直接推出。
+预处理把图像变成一个或多个视图及其 patch 网格，视觉编码器接收这些网格。模型还可以用空间合并或查询聚合减少送入语言模型的表示数量。两者分别控制输入几何与内部接口，实际数量由具体实现确定。7.4 给出网格与合并数量的估算方法。
 
 ## 投影与 token 压缩
 
-视觉编码器输出维度通常与语言模型隐藏维度不同，因此需要投影：
+<div class="concept-diagram" tabindex="0" role="region" aria-label="视觉位置数量与向量宽度的实际接口，可横向滚动">
+
+![固定单图中视觉编码、空间合并、语言占位与条件生成的张量关系](../public/diagrams/ch07-visual-language-interface.svg)
+
+</div>
+
+[打开 SVG 原图](../public/diagrams/ch07-visual-language-interface.svg)
+
+图中尺寸来自 [Qwen2.5-VL单图真实检查](../../projects/image_text_retrieval/GENERATION_INTERFACE.md)：960个视觉位置经接口变成240个2048维向量，并填入273位置的语言输入。33个其他位置包括提示和模板标记；视觉向量与语言输入对应位置逐元素一致。这个例子同时改变数量与维度，下面分别解释两条轴。
+
+视觉编码器输出的特征维度通常与语言模型隐藏维度不同。逐 token 线性映射只改变每个向量的维度，不改变 token 数：
 
 $$
 V\in\mathbb R^{N_v\times d_v}
-\quad\xrightarrow{f_{proj}}\quad
-Z\in\mathbb R^{N'_v\times d_{model}}
+\quad\xrightarrow{W\in\mathbb R^{d_v\times d_{model}}}\quad
+Z=VW\in\mathbb R^{N_v\times d_{model}}.
 $$
 
-线性层、MLP、空间合并和查询聚合都可以承担部分转换。主要取舍是：
+逐 token MLP 同样可以改变特征维度而保留数量。减少数量则需要另外的分组、池化或查询聚合等操作：
 
-- $N'_v$ 越小，上下文和模型推理成本越低；
+$$
+Z\in\mathbb R^{N_v\times d_{model}}
+\quad\xrightarrow{g}\quad
+\widetilde Z\in\mathbb R^{N'_v\times d_{model}},\qquad N'_v<N_v.
+$$
+
+具体模型可将数量和维度转换组合在一个模块中，但检查接口时应分别写出这两条轴。输出维度对上语言模型，只说明张量可以衔接；能否利用视觉内容还要靠训练与任务评价。主要取舍是：
+
+- 在其余条件固定时，$N'_v$ 减小通常降低语言模型处理视觉序列的开销；编码器与接口模块的成本仍需分别计算；
 - 压缩越强，小文字、坐标和局部目标越可能丢失；
 - 投影容量越大，训练参数与过拟合风险也会变化。
+
+## 文本解码器怎样读取独立视觉序列
+
+另一种生成接口不直接拼接视觉与文本 token。本文的 [BLIP 图像描述实验](../../projects/image_text_retrieval/CAPTION_GENERATION.md)先产生视觉编码序列，再把它作为文本解码器交叉注意力的来源；解码器根据已生成文本逐步预测后继 token。可把文字位置理解为 Query、视觉序列提供相应 Key/Value，具体映射由模型学习。
+
+这与 [4.4 的编码器—解码器](../04_transformer/04_architecture.md)呼应：编码器保留观测表示，解码器在条件信息上生成序列。BLIP 是固定的描述生成基线，不是本教程已训练的通用多模态大模型；模型接口见[固定版本官方说明](https://huggingface.co/docs/transformers/v4.53.2/en/model_doc/blip)。
 
 ## 多图与视频
 
@@ -65,9 +75,9 @@ $$
 
 系统应记录每张图像的缩放、裁剪、帧采样和视觉 token 数。只记录原始分辨率不足以复现实验。
 
-## 融合位置
+## 在输入、编码后或中间层交换跨模态信息
 
-![多模态融合策略](/assets/ch07_fusion_strategies.png)
+![多模态融合策略](../public/assets/ch07_fusion_strategies.png)
 
 *图 7.3-2：早期、晚期和中间融合在信息交互位置上的差异。融合更早会增加跨模态交互，也通常增加序列和计算成本。*
 
@@ -77,28 +87,35 @@ $$
 | 晚期融合 | 各模态先独立编码 | 深层交互有限 |
 | 中间融合 | 通过投影、查询或交叉注意力连接 | 结构和训练更复杂 |
 
-这些是分析框架，不是固定优劣排序。
+选择交互位置时，比较任务效果、联合序列长度和训练成本。
 
-## 代码实验
+## 案例：检查编码器与语言模型之间的序列接口
 
-![视觉 token 预算](/assets/ch07_qwen_vl_analysis.png)
+用一个 NumPy 例子分别改变维度与数量。输入和权重均为人工构造，没有图像编码或模型训练；相邻两项平均只用于展示数量变化，不代表某个真实模型的压缩模块。
 
-*图 7.3-3：在固定 patch 和空间合并设置下，输入像素增加会提高 patch 与视觉 token 数。图中只计算资源预算，不表示模型准确率。*
+```python
+import numpy as np
 
-**代码文件：** [`code/ch07_multimodal_llm/qwen_vl_analysis.py`](../../code/ch07_multimodal_llm/qwen_vl_analysis.py)
-
-```bash
-python code/ch07_multimodal_llm/qwen_vl_analysis.py
+visual = np.arange(32, dtype=float).reshape(8, 4) / 32
+projection = np.arange(24, dtype=float).reshape(4, 6) / 24
+projected = visual @ projection
+compressed = projected.reshape(4, 2, 6).mean(axis=1)
+assert projected.shape == (8, 6)
+assert compressed.shape == (4, 6)
+assert np.allclose(compressed[0], (projected[0] + projected[1]) / 2)
+print("输入、映射、压缩后的形状", visual.shape, projected.shape, compressed.shape)
 ```
 
-修改 `patch_size`、`merge_size` 或图像形状，比较视觉 token 数。完成标准是能够解释细节保留与上下文成本之间的关系。
+保存三组形状，再把每组 2 项改成 4 项平均，比较输出数量。均值不能保留组内所有差异，例如调换组内两项仍得到相同结果；若任务依赖组内顺序或细节，需要额外表示或其他接口。
+
+数量预算图和 `qwen_vl_analysis.py` 的假设配置实验见 [7.4](03_high_resolution.md)。完成后，指出哪步改变特征维度、哪步减少位置数量，并用输出形状说明。
 
 ---
 
 ## 本节小结
 
 - 多模态模型把视觉编码结果投影或压缩为语言模型可处理的 token。
-- 动态分辨率保留更多原图结构，也会增加视觉 token 和模型推理成本。
+- 逐 token 映射与序列压缩分别改变维度和数量，模型可以组合实现，但应分别核对。
 - 模型质量必须在具体任务上评估，不能从分辨率或模型名称直接推断。
 
 ---

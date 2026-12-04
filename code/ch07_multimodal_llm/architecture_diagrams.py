@@ -16,6 +16,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
 import numpy as np
 
 OUTPUT_VIT_CNN = Path("assets/ch07_vit_cnn_comparison.png")
@@ -24,10 +26,10 @@ OUTPUT_TEMPERATURE = Path("assets/ch07_temperature_effect.png")
 
 def build_vit_cnn_figure():
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-    fig.suptitle("CNN vs ViT: Receptive Field Comparison", fontsize=14, fontweight="bold")
+    fig.suptitle("CNN 与 ViT：信息聚合范围对照", fontsize=14, fontweight="bold")
 
     ax = axes[0]
-    ax.set_title("CNN: Local Receptive Field", fontsize=12)
+    ax.set_title("CNN：局部感受野", fontsize=12)
     ax.set_xlim(-0.1, 5.1)
     ax.set_ylim(-0.1, 5.1)
     ax.set_aspect("equal")
@@ -64,9 +66,9 @@ def build_vit_cnn_figure():
             )
 
     ax.add_patch(mpatches.Rectangle((1, 1), 3, 3, linewidth=2.5, edgecolor="#c62828", facecolor="none"))
-    ax.text(2.5, 2.5, "3×3\nkernel", ha="center", va="center", fontsize=10, fontweight="bold", color="#b71c1c")
+    ax.text(2.5, 2.5, "3×3\n卷积核", ha="center", va="center", fontsize=10, fontweight="bold", color="#b71c1c")
     ax.annotate(
-        "Only 9 pixels\nvisible at once",
+        "每个输出聚合\n局部 9 个像素",
         xy=(4.0, 1.5),
         xytext=(3.3, 0.2),
         fontsize=9,
@@ -74,11 +76,11 @@ def build_vit_cnn_figure():
         color="#c62828",
         arrowprops=dict(arrowstyle="->", color="#c62828", lw=1.2),
     )
-    ax.set_xlabel("Pixels", fontsize=10, labelpad=4)
+    ax.set_xlabel("像素数", fontsize=10, labelpad=4)
     ax.text(
         2.5,
         -0.35,
-        "Each output sees only a small local region",
+        "每个输出只聚合局部区域",
         ha="center",
         fontsize=9,
         color="gray",
@@ -86,7 +88,7 @@ def build_vit_cnn_figure():
     )
 
     ax = axes[1]
-    ax.set_title("ViT: Global Self-Attention", fontsize=12)
+    ax.set_title("ViT：全局自注意力", fontsize=12)
     ax.set_xlim(-0.1, 4.1)
     ax.set_ylim(-0.6, 4.1)
     ax.set_aspect("equal")
@@ -147,13 +149,13 @@ def build_vit_cnn_figure():
     ax.text(
         2.0,
         -0.45,
-        "Each patch attends to ALL other patches",
+        "每个图块可聚合全部图块的信息",
         ha="center",
         fontsize=9,
         color="#1565c0",
         style="italic",
     )
-    ax.set_xlabel("16×16 px patches", fontsize=10, labelpad=4)
+    ax.set_xlabel("16×16 像素图块", fontsize=10, labelpad=4)
 
     plt.tight_layout()
     return fig
@@ -161,15 +163,15 @@ def build_vit_cnn_figure():
 
 def build_temperature_figure():
     fig, axes = plt.subplots(1, 3, figsize=(13, 4))
-    fig.suptitle("Effect of Temperature τ on Softmax Distribution", fontsize=13, fontweight="bold")
+    fig.suptitle("固定相似度，比较温度 τ 对 softmax 分布的影响", fontsize=13, fontweight="bold")
 
     taus = [0.07, 0.5, 10.0]
-    subtitles = ["τ = 0.07  (too small)", "τ = 0.5  (CLIP default ~0.07)", "τ = 10.0  (too large)"]
-    notes = ["Sharp → unstable gradient", "Balanced signal", "Flat → weak learning signal"]
+    subtitles = ["τ = 0.07（较低温度）", "τ = 0.5", "τ = 10.0（较高温度）"]
+    notes = ["概率集中在最高分候选", "候选概率差异缩小", "概率接近均匀分布"]
     note_colors = ["#c62828", "#2e7d32", "#1565c0"]
 
     sims = np.array([0.90, 0.35, 0.25, 0.20, 0.30])
-    xlabels = ["Correct", "Neg 1", "Neg 2", "Neg 3", "Neg 4"]
+    xlabels = ["正样本", "负样本 1", "负样本 2", "负样本 3", "负样本 4"]
     bar_colors = ["#43a047", "#e57373", "#e57373", "#e57373", "#e57373"]
 
     for i, (tau, subtitle, note, nc) in enumerate(zip(taus, subtitles, notes, note_colors)):
@@ -193,7 +195,7 @@ def build_temperature_figure():
             )
         ax.set_title(subtitle, fontsize=10, fontweight="bold")
         ax.set_ylim(0, 1.15)
-        ax.set_ylabel("Probability" if i == 0 else "", fontsize=10)
+        ax.set_ylabel("概率" if i == 0 else "", fontsize=10)
         ax.tick_params(axis="x", labelsize=8.5)
         ax.tick_params(axis="y", labelsize=8)
         ax.spines["top"].set_visible(False)

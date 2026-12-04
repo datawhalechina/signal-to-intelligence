@@ -18,6 +18,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
 
 OUTPUT_ARCH = Path("assets/ch07_architecture_comparison.png")
 OUTPUT_FUSION = Path("assets/ch07_fusion_strategies.png")
@@ -48,7 +50,7 @@ def arrow(ax, x1, y1, x2, y2, color="#444444"):
 
 def build_architecture_comparison_figure():
     fig, axes = plt.subplots(1, 2, figsize=(13, 7))
-    fig.suptitle("LLaVA vs Qwen2.5-VL Architecture", fontsize=14, fontweight="bold", y=0.97)
+    fig.suptitle("视觉表示接入语言模型的两类接口", fontsize=14, fontweight="bold", y=0.97)
 
     colors = {
         "input": "#5c8ab8",
@@ -62,14 +64,14 @@ def build_architecture_comparison_figure():
     ax.set_xlim(0, 4)
     ax.set_ylim(0, 8.5)
     ax.axis("off")
-    ax.set_title("LLaVA", fontsize=12, fontweight="bold", color="#2c3e50", pad=8)
+    ax.set_title("固定输入网格", fontsize=12, fontweight="bold", color="#2c3e50", pad=8)
     items_l = [
-        (1.2, 7.2, 1.6, 0.55, "Image Input\n(any size)", colors["input"], 8),
-        (1.2, 6.2, 1.6, 0.55, "Resize → 336×336", "#607d8b", 8),
-        (1.2, 5.0, 1.6, 0.65, "ViT Encoder\n(CLIP ViT-L)", colors["vit"], 9),
-        (1.2, 3.9, 1.6, 0.55, "Single-layer MLP", colors["proj"], 9),
-        (1.2, 2.6, 1.6, 0.65, "LLM\n(LLaMA 7B)", colors["llm"], 9),
-        (1.2, 1.5, 1.6, 0.55, "Text Output", colors["output"], 9),
+        (1.2, 7.2, 1.6, 0.55, "图像输入\n（不同尺寸）", colors["input"], 8),
+        (1.2, 6.2, 1.6, 0.55, "缩放／补齐", "#607d8b", 8),
+        (1.2, 5.0, 1.6, 0.65, "视觉编码器", colors["vit"], 9),
+        (1.2, 3.9, 1.6, 0.55, "投影", colors["proj"], 9),
+        (1.2, 2.6, 1.6, 0.65, "语言模型", colors["llm"], 9),
+        (1.2, 1.5, 1.6, 0.55, "文本输出", colors["output"], 9),
     ]
     for x, y, w, h, lbl, c, fs in items_l:
         box(ax, x, y, w, h, lbl, c, fs)
@@ -77,13 +79,13 @@ def build_architecture_comparison_figure():
         _, y1, _, _, _, _, _ = items_l[i]
         _, y2, _, _, _, _, _ = items_l[i + 1]
         arrow(ax, 2.0, y1, 2.0, y2 + items_l[i + 1][3])
-    box(ax, 0.05, 5.0, 1.0, 0.55, "Text\nInput", colors["input"], 8)
-    arrow(ax, 0.55, 5.0, 0.55, 3.2)
+    box(ax, 0.05, 5.0, 1.0, 0.55, "文本\n输入", colors["input"], 8)
+    arrow(ax, 0.55, 5.0, 0.55, 2.925)
     ax.annotate("", xy=(1.2, 2.925), xytext=(0.55, 2.925), arrowprops=dict(arrowstyle="->", color="#444", lw=1.2))
     ax.text(
         0.1,
         0.3,
-        "Fixed 336×336 resolution\nSingle image only\nLate fusion",
+        "单个缩放图像视图\n视觉序列与文本组合\n核对图块数量与向量维度",
         fontsize=7.5,
         color="#c0392b",
         bbox=dict(boxstyle="round,pad=0.3", facecolor="#fdecea", edgecolor="#e74c3c", alpha=0.9),
@@ -93,27 +95,26 @@ def build_architecture_comparison_figure():
     ax.set_xlim(0, 5)
     ax.set_ylim(0, 8.5)
     ax.axis("off")
-    ax.set_title("Qwen2.5-VL", fontsize=12, fontweight="bold", color="#2c3e50", pad=8)
-    for xi, lbl in [(0.2, "Img 1"), (1.05, "Img 2"), (1.9, "Img N")]:
+    ax.set_title("可变输入网格", fontsize=12, fontweight="bold", color="#2c3e50", pad=8)
+    for xi, lbl in [(0.2, "图像 1"), (1.05, "图像 2"), (1.9, "图像 N")]:
         box(ax, xi, 7.3, 0.75, 0.45, lbl, colors["input"], 8)
         arrow(ax, xi + 0.375, 7.3, xi + 0.375, 6.85)
     ax.text(1.325, 7.15, "···", fontsize=14, ha="center", va="center", color="#555")
-    box(ax, 0.1, 6.15, 2.4, 0.6, "Dynamic Resolution", "#607d8b", 9, "(448–1024px, keep aspect ratio)")
-    box(ax, 0.1, 5.05, 2.4, 0.65, "ViT Encoder (ViT-L)", colors["vit"], 9, "+ tiling for large images")
-    box(ax, 0.1, 3.95, 2.4, 0.65, "2-layer MLP Projection", colors["proj"], 9, "bottleneck: 768 → 2048 → 3584")
-    box(ax, 2.65, 5.05, 1.5, 0.65, "Text Input\n+ System Prompt", colors["input"], 8)
-    box(ax, 0.1, 2.65, 4.05, 0.75, "Qwen2 LLM (7B / 32B)", colors["llm"], 10, "context: up to 32768 tokens  |  hybrid fusion")
-    box(ax, 0.1, 1.5, 4.05, 0.6, "Text Output", colors["output"], 9)
+    box(ax, 0.1, 6.15, 2.4, 0.6, "输入预处理", "#607d8b", 9, "缩放、补齐或选择视图")
+    box(ax, 0.1, 5.05, 2.4, 0.65, "视觉编码器", colors["vit"], 9, "带位置的图块序列")
+    box(ax, 0.1, 3.95, 2.4, 0.65, "投影／压缩", colors["proj"], 9, "N x d_visual → N' x d_model")
+    box(ax, 2.65, 5.05, 1.5, 0.65, "文本输入\n＋系统提示", colors["input"], 8)
+    box(ax, 0.1, 2.65, 4.05, 0.75, "语言模型", colors["llm"], 10, "视觉序列＋文本序列")
+    box(ax, 0.1, 1.5, 4.05, 0.6, "文本输出", colors["output"], 9)
     arrow(ax, 1.3, 6.15, 1.3, 5.7)
     arrow(ax, 1.3, 5.05, 1.3, 4.6)
     arrow(ax, 1.3, 3.95, 1.3, 3.4)
     arrow(ax, 3.4, 5.05, 3.4, 3.4)
-    ax.annotate("", xy=(4.15, 3.4), xytext=(3.4, 3.4), arrowprops=dict(arrowstyle="->", color="#444", lw=1.2))
     arrow(ax, 2.125, 2.65, 2.125, 2.1)
     ax.text(
         0.05,
         0.3,
-        "✓ 1024×1024 resolution\n✓ Multi-image support\n✓ Hybrid fusion",
+        "记录视图边界与位置\n核对序列长度与向量维度\n固定输入，评价任务质量",
         fontsize=7.5,
         color="#1a7a1a",
         bbox=dict(boxstyle="round,pad=0.3", facecolor="#eafaea", edgecolor="#2ecc71", alpha=0.9),
@@ -125,13 +126,13 @@ def build_architecture_comparison_figure():
 
 def build_fusion_strategies_figure():
     fig, axes = plt.subplots(1, 3, figsize=(14, 5.5))
-    fig.suptitle("Multimodal Fusion Strategies", fontsize=13, fontweight="bold", y=0.98)
+    fig.suptitle("多模态融合的位置与信息路径", fontsize=13, fontweight="bold", y=0.98)
 
     colors = {"img": "#5c8ab8", "txt": "#e08b3a", "fused": "#9b5fa5", "out": "#c0392b", "enc": "#6aaa64", "cross": "#2980b9"}
     panels = [
-        ("Early Fusion", "#fdecea", "#e74c3c", "High compute cost\nFull cross-modal interaction early", "#c0392b"),
-        ("Late Fusion", "#eafaea", "#2ecc71", "Efficient\nLimited cross-modal interaction", "#1a7a1a"),
-        ("Hybrid Fusion  (Qwen2.5-VL)", "#eaf2fb", "#3498db", "Balanced: multi-level interaction\nBest accuracy / cost trade-off", "#154360"),
+        ("早期融合", "#fdecea", "#e74c3c", "较早建立跨模态交互\n计算量随联合序列长度增加", "#c0392b"),
+        ("后期融合", "#eafaea", "#2ecc71", "分别编码后组合表示\n组合前缺少跨模态交互", "#1a7a1a"),
+        ("多层交互示意", "#eaf2fb", "#3498db", "在多个层次交换信息\n质量与开销需分别测量", "#154360"),
     ]
 
     for ax, (title, bg, bord, note, nc) in zip(axes, panels):
@@ -143,54 +144,57 @@ def build_fusion_strategies_figure():
         ax.add_patch(mpatches.FancyBboxPatch((0, 0), 3, 8, boxstyle="square,pad=0", facecolor=bg, edgecolor=bord, linewidth=2))
 
     ax = axes[0]
-    box(ax, 0.2, 6.8, 0.9, 0.6, "Image", colors["img"], 9)
-    box(ax, 1.9, 6.8, 0.9, 0.6, "Text", colors["txt"], 9)
+    note, nc = panels[0][3:]
+    box(ax, 0.2, 6.8, 0.9, 0.6, "图像", colors["img"], 9)
+    box(ax, 1.9, 6.8, 0.9, 0.6, "文本", colors["txt"], 9)
     arrow(ax, 0.65, 6.8, 1.0, 6.05)
     arrow(ax, 2.35, 6.8, 2.0, 6.05)
-    box(ax, 0.7, 5.35, 1.6, 0.6, "Concat + Joint\nSelf-Attention", colors["fused"], 8)
+    box(ax, 0.7, 5.35, 1.6, 0.6, "拼接＋联合\n自注意力", colors["fused"], 8)
     arrow(ax, 1.5, 5.35, 1.5, 4.75)
-    box(ax, 0.7, 4.1, 1.6, 0.6, "Joint Encoding\n(high dim)", colors["fused"], 8)
+    box(ax, 0.7, 4.1, 1.6, 0.6, "联合编码", colors["fused"], 8)
     arrow(ax, 1.5, 4.1, 1.5, 3.5)
-    box(ax, 0.7, 2.85, 1.6, 0.6, "Language Model", colors["out"], 9)
+    box(ax, 0.7, 2.85, 1.6, 0.6, "语言模型", colors["out"], 9)
     arrow(ax, 1.5, 2.85, 1.5, 2.25)
-    box(ax, 0.7, 1.6, 1.6, 0.55, "Output", colors["out"], 9)
+    box(ax, 0.7, 1.6, 1.6, 0.55, "输出", colors["out"], 9)
     ax.text(0.1, 0.2, note, fontsize=7.5, color=nc, bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.8))
-    ax.text(1.5, 4.95, "O((N_img+N_txt)²·d)", ha="center", fontsize=7, color="#c0392b", style="italic")
+    ax.text(1.5, 0.95, "O((N_img+N_txt)²·d)", ha="center", fontsize=7, color="#c0392b", style="italic")
 
     ax = axes[1]
-    box(ax, 0.1, 6.8, 1.1, 0.6, "Image", colors["img"], 9)
-    box(ax, 1.8, 6.8, 1.1, 0.6, "Text", colors["txt"], 9)
+    note, nc = panels[1][3:]
+    box(ax, 0.1, 6.8, 1.1, 0.6, "图像", colors["img"], 9)
+    box(ax, 1.8, 6.8, 1.1, 0.6, "文本", colors["txt"], 9)
     arrow(ax, 0.65, 6.8, 0.65, 6.2)
     arrow(ax, 2.35, 6.8, 2.35, 6.2)
-    box(ax, 0.1, 5.5, 1.1, 0.6, "Image\nEncoder", colors["enc"], 8)
-    box(ax, 1.8, 5.5, 1.1, 0.6, "Text\nEncoder", colors["enc"], 8)
+    box(ax, 0.1, 5.5, 1.1, 0.6, "图像\n编码器", colors["enc"], 8)
+    box(ax, 1.8, 5.5, 1.1, 0.6, "文本\n编码器", colors["enc"], 8)
     arrow(ax, 0.65, 5.5, 0.65, 4.9)
     arrow(ax, 2.35, 5.5, 2.35, 4.9)
-    box(ax, 0.1, 4.2, 1.1, 0.6, "Img Feat", colors["img"], 9)
-    box(ax, 1.8, 4.2, 1.1, 0.6, "Txt Feat", colors["txt"], 9)
+    box(ax, 0.1, 4.2, 1.1, 0.6, "图像特征", colors["img"], 9)
+    box(ax, 1.8, 4.2, 1.1, 0.6, "文本特征", colors["txt"], 9)
     arrow(ax, 0.65, 4.2, 1.2, 3.6)
     arrow(ax, 2.35, 4.2, 1.8, 3.6)
-    box(ax, 0.7, 2.9, 1.6, 0.6, "Late Concat\n/ Projection", colors["fused"], 8)
+    box(ax, 0.7, 2.9, 1.6, 0.6, "后期拼接\n／投影", colors["fused"], 8)
     arrow(ax, 1.5, 2.9, 1.5, 2.3)
-    box(ax, 0.7, 1.6, 1.6, 0.55, "Output", colors["out"], 9)
+    box(ax, 0.7, 1.6, 1.6, 0.55, "输出", colors["out"], 9)
     ax.text(0.1, 0.2, note, fontsize=7.5, color=nc, bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.8))
-    ax.text(1.5, 3.55, "O(N_img²) + O(N_txt²)", ha="center", fontsize=7, color="#1a7a1a", style="italic")
+    ax.text(1.5, 0.95, "O(N_img²) + O(N_txt²)", ha="center", fontsize=7, color="#1a7a1a", style="italic")
 
     ax = axes[2]
-    box(ax, 0.1, 7.1, 0.95, 0.55, "Image", colors["img"], 9)
-    box(ax, 1.95, 7.1, 0.95, 0.55, "Text", colors["txt"], 9)
+    note, nc = panels[2][3:]
+    box(ax, 0.1, 7.1, 0.95, 0.55, "图像", colors["img"], 9)
+    box(ax, 1.95, 7.1, 0.95, 0.55, "文本", colors["txt"], 9)
     arrow(ax, 0.575, 7.1, 0.575, 6.55)
     arrow(ax, 2.425, 7.1, 2.425, 6.55)
-    box(ax, 0.1, 5.9, 0.95, 0.55, "ViT\nEncoder", colors["enc"], 8)
-    box(ax, 1.95, 5.9, 0.95, 0.55, "Text\nEncoder", colors["enc"], 8)
+    box(ax, 0.1, 5.9, 0.95, 0.55, "ViT\n编码器", colors["enc"], 8)
+    box(ax, 1.95, 5.9, 0.95, 0.55, "文本\n编码器", colors["enc"], 8)
     arrow(ax, 0.575, 5.9, 0.575, 5.35)
-    box(ax, 0.1, 4.75, 2.8, 0.5, "Cross-Attention Layer 1  (visual ↔ text)", colors["cross"], 8)
+    box(ax, 0.1, 4.75, 2.8, 0.5, "交叉注意力层 1（视觉 ↔ 文本）", colors["cross"], 8)
     arrow(ax, 1.5, 4.75, 1.5, 4.2)
-    box(ax, 0.1, 3.55, 2.8, 0.5, "Cross-Attention Layer 2  (deeper fusion)", colors["fused"], 8)
+    box(ax, 0.1, 3.55, 2.8, 0.5, "交叉注意力层 2（继续交互）", colors["fused"], 8)
     arrow(ax, 1.5, 3.55, 1.5, 3.0)
-    box(ax, 0.1, 2.3, 2.8, 0.6, "LLM Layers (final fusion)", colors["out"], 9)
+    box(ax, 0.1, 2.3, 2.8, 0.6, "LLM 层（输出预测）", colors["out"], 9)
     arrow(ax, 1.5, 2.3, 1.5, 1.75)
-    box(ax, 0.1, 1.05, 2.8, 0.55, "Output", colors["out"], 9)
+    box(ax, 0.1, 1.05, 2.8, 0.55, "输出", colors["out"], 9)
     ax.text(2.425, 5.35, "→", ha="center", va="center", fontsize=14, color=colors["cross"])
     ax.text(0.1, 0.1, note, fontsize=7.5, color=nc, bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.8))
 
@@ -200,12 +204,12 @@ def build_fusion_strategies_figure():
 
 def build_dynamic_resolution_figure():
     fig, axes = plt.subplots(2, 3, figsize=(13, 6))
-    fig.suptitle("Dynamic Resolution Processing", fontsize=13, fontweight="bold", y=0.99)
+    fig.suptitle("不同宽高比图像的缩放示意", fontsize=13, fontweight="bold", y=0.99)
 
     cases = [
-        ("Wide image\n2048×1024", 2048, 1024, "#5c8ab8", "Resize to 1024×512\n(keep aspect ratio)"),
-        ("Square image\n1024×1024", 1024, 1024, "#6aaa64", "Keep 1024×1024\n(no resize needed)"),
-        ("Tall image\n512×2048", 512, 2048, "#e08b3a", "Resize to 512×1024\n→ short edge ≤ 1024"),
+        ("横向图像\n2048×1024", 2048, 1024, "#5c8ab8", "缩放至 1024×512\n（保持宽高比）"),
+        ("方形图像\n1024×1024", 1024, 1024, "#6aaa64", "保留 1024×1024\n（无需缩放）"),
+        ("纵向图像\n512×2048", 512, 2048, "#e08b3a", "缩放至 256×1024\n（保持宽高比）"),
     ]
 
     max_dim = 2048
@@ -215,7 +219,7 @@ def build_dynamic_resolution_figure():
         ax_in.set_ylim(0, max_dim)
         ax_in.set_aspect("equal")
         ax_in.axis("off")
-        ax_in.set_title(f"Input: {title}", fontsize=9, fontweight="bold", color="#333")
+        ax_in.set_title(f"输入：{title}", fontsize=9, fontweight="bold", color="#333")
         ox = (max_dim - w) / 2
         oy = (max_dim - h) / 2
         ax_in.add_patch(
@@ -230,7 +234,7 @@ def build_dynamic_resolution_figure():
                 alpha=0.85,
             )
         )
-        ax_in.text(max_dim / 2, max_dim / 2, f"{w}×{h}", ha="center", va="center", fontsize=11, fontweight="bold", color="white")
+        ax_in.text(max_dim / 2, max_dim / 2, f"{w}×{h}", ha="center", va="center", fontsize=11, fontweight="bold", color="white", rotation=90 if w < h else 0)
         ax_in.annotate("", xy=(ox + w, oy - 80), xytext=(ox, oy - 80), arrowprops=dict(arrowstyle="<->", color="#333", lw=1.2))
         ax_in.text(max_dim / 2, oy - 180, f"w={w}", ha="center", fontsize=8, color="#333")
 
@@ -239,7 +243,7 @@ def build_dynamic_resolution_figure():
         ax_out.set_ylim(0, max_dim)
         ax_out.set_aspect("equal")
         ax_out.axis("off")
-        ax_out.set_title(f"Output: {note}", fontsize=8.5, color="#1a5276")
+        ax_out.set_title(f"输出：{note}", fontsize=8.5, color="#1a5276")
 
         if w > h:
             ow, oh = 1024, int(1024 * h / w)
@@ -262,7 +266,7 @@ def build_dynamic_resolution_figure():
                 alpha=0.95,
             )
         )
-        ax_out.text(max_dim / 2, max_dim / 2, f"{ow}×{oh}", ha="center", va="center", fontsize=11, fontweight="bold", color="white")
+        ax_out.text(max_dim / 2, max_dim / 2, f"{ow}×{oh}", ha="center", va="center", fontsize=11, fontweight="bold", color="white", rotation=90 if ow < oh else 0)
 
     plt.subplots_adjust(hspace=0.35)
     plt.tight_layout(rect=[0, 0, 1, 0.96])
@@ -271,7 +275,7 @@ def build_dynamic_resolution_figure():
 
 def build_image_tiling_figure():
     fig, axes = plt.subplots(1, 2, figsize=(13, 6))
-    fig.suptitle("Image Tiling Strategy (Tile Size=512, Stride=256, Overlap=50%)", fontsize=12, fontweight="bold")
+    fig.suptitle("图像分块：块大小 512，步长 256，重叠 50%", fontsize=12, fontweight="bold")
 
     IMG = 2048
     TILE = 512
@@ -281,10 +285,10 @@ def build_image_tiling_figure():
 
     ax = axes[0]
     ax.set_xlim(-50, IMG + 100)
-    ax.set_ylim(-150, IMG + 50)
+    ax.set_ylim(-420, IMG + 50)
     ax.set_aspect("equal")
     ax.axis("off")
-    ax.set_title(f"2048×2048 Image → {n}×{n}={n*n} Tiles\n(tile 512×512, stride 256, overlap 50%)", fontsize=9, pad=8)
+    ax.set_title(f"2048×2048 图像 → {n}×{n}={n*n} 个图块\n（图块 512×512，步长 256，重叠 50%）", fontsize=9, pad=8)
     ax.add_patch(mpatches.Rectangle((0, 0), IMG, IMG, linewidth=2, edgecolor="#333", facecolor="#f5f5f5"))
     for ri in range(n):
         for ci in range(n):
@@ -304,37 +308,36 @@ def build_image_tiling_figure():
             )
     ax.add_patch(mpatches.Rectangle((0, 0), TILE, TILE, linewidth=2.5, edgecolor="#e74c3c", facecolor="#e74c3c", alpha=0.15))
     ax.add_patch(mpatches.Rectangle((STRIDE, 0), TILE, TILE, linewidth=2.5, edgecolor="#2980b9", facecolor="#2980b9", alpha=0.15))
-    ax.text(TILE / 2, -80, "Tile 1", ha="center", fontsize=8.5, color="#c0392b", fontweight="bold")
-    ax.text(STRIDE + TILE / 2, -80, "Tile 2", ha="center", fontsize=8.5, color="#1a5276", fontweight="bold")
+    ax.text(STRIDE / 2, 70, "图块 1", ha="center", fontsize=8, color="#c0392b", fontweight="bold")
+    ax.text(TILE + STRIDE / 2, 70, "图块 2", ha="center", fontsize=8, color="#1a5276", fontweight="bold")
     ax.add_patch(mpatches.Rectangle((STRIDE, 0), TILE - STRIDE, TILE, linewidth=2, edgecolor="#8e44ad", facecolor="#8e44ad", alpha=0.35))
-    ax.text(STRIDE + (TILE - STRIDE) / 2, TILE / 2, "Overlap\n(50%)", ha="center", va="center", fontsize=7.5, color="white", fontweight="bold")
-    ax.annotate("", xy=(TILE, -40), xytext=(0, -40), arrowprops=dict(arrowstyle="<->", color="#c0392b", lw=1.5))
-    ax.text(TILE / 2, -100, "512px (tile)", ha="center", fontsize=8, color="#c0392b")
-    ax.annotate("", xy=(STRIDE * 2, -120), xytext=(0, -120), arrowprops=dict(arrowstyle="<->", color="#555", lw=1.2))
-    ax.text(STRIDE, -145, f"stride={STRIDE}", ha="center", fontsize=8, color="#555")
+    ax.text(STRIDE + (TILE - STRIDE) / 2, TILE / 2, "重叠区域\n(50%)", ha="center", va="center", fontsize=7.5, color="white", fontweight="bold")
+    ax.annotate("", xy=(TILE, -80), xytext=(0, -80), arrowprops=dict(arrowstyle="<->", color="#c0392b", lw=1.5))
+    ax.text(TILE / 2, -160, "512 像素（图块）", ha="center", fontsize=8, color="#c0392b")
+    ax.annotate("", xy=(STRIDE, -240), xytext=(0, -240), arrowprops=dict(arrowstyle="<->", color="#555", lw=1.2))
+    ax.text(STRIDE / 2, -320, f"步长={STRIDE}", ha="center", fontsize=8, color="#555")
     for i in range(n + 1):
         ax.plot([i * STRIDE, i * STRIDE], [0, IMG], color="gray", linewidth=0.4, alpha=0.5)
         ax.plot([0, IMG], [i * STRIDE, i * STRIDE], color="gray", linewidth=0.4, alpha=0.5)
-    ax.text(IMG / 2, IMG + 30, f"Total tiles: {n}×{n} = {n*n}", ha="center", fontsize=9, color="#1a5276", fontweight="bold")
+    ax.text(IMG / 2, IMG + 30, f"图块总数：{n}×{n} = {n*n}", ha="center", fontsize=9, color="#1a5276", fontweight="bold")
 
     ax2 = axes[1]
     ax2.set_xlim(0, 5)
     ax2.set_ylim(0, 8)
     ax2.axis("off")
-    ax2.set_title("Tile Count Formula", fontsize=10, fontweight="bold", pad=8)
+    ax2.set_title("图块数量计算", fontsize=10, fontweight="bold", pad=8)
     lines_txt = [
-        (4.2, "Formula:", 11, "bold", "#2c3e50"),
-        (3.6, "n = ⌈(W − tile) / stride⌉ + 1", 10, "normal", "#2980b9"),
-        (3.0, "= ⌈(2048 − 512) / 256⌉ + 1", 10, "normal", "#555"),
-        (2.4, "= ⌈6⌉ + 1 = 7  per side", 10, "normal", "#555"),
-        (1.7, "Total = 7 × 7 = 49 tiles", 11, "bold", "#c0392b"),
-        (1.0, "[X]  2048/256 = 64  (wrong -- ignores\n    tile size vs stride difference)", 8.5, "normal", "#c0392b"),
+        (7.2, "计算公式：", 11, "bold", "#2c3e50"),
+        (6.65, r"$n = \lceil (W - tile) / stride \rceil + 1$", 10, "normal", "#2980b9"),
+        (6.1, r"$= \lceil (2048 - 512) / 256 \rceil + 1$", 10, "normal", "#555"),
+        (5.55, r"$= \lceil 6 \rceil + 1 = 7$（每边）", 10, "normal", "#555"),
+        (5.0, "总计 7 × 7 = 49 个图块", 11, "bold", "#c0392b"),
     ]
     for y, txt, fs, fw, color in lines_txt:
         ax2.text(0.3, y, txt, fontsize=fs, fontweight=fw, color=color, va="center")
     info = [
-        (5.5, "#eafaea", "#2ecc71", "Overlap benefits", "• Boundary info captured by 2 tiles\n• No hard edge artifacts\n• Smooth stitching"),
-        (3.8, "#fdecea", "#e74c3c", "Compute cost", f"• {n*n} tiles × ViT forward pass\n• ~{n*n}× slower than single image\n• Trade-off: detail vs speed"),
+        (3.6, "#eafaea", "#2ecc71", "相邻图块的重叠区域", "• 相邻图块重叠 256 像素\n• 保存图块坐标以便拼接\n• 比较边界区域的预测"),
+        (1.7, "#fdecea", "#e74c3c", "待处理的图块输入", f"• {n*n} 个 512 × 512 图块\n• 批处理影响时间与内存\n• 在目标硬件上测量延迟"),
     ]
     for y, fc, ec, title, body in info:
         ax2.add_patch(mpatches.FancyBboxPatch((0.1, y - 0.8), 4.8, 1.5, boxstyle="round,pad=0.1", facecolor=fc, edgecolor=ec, linewidth=1.5))
