@@ -4,7 +4,7 @@
 
 ---
 
-## 推理的两个阶段
+## Prefill 处理输入，Decode 逐步生成 token
 
 自回归生成分成两个阶段：
 
@@ -15,13 +15,15 @@
 
 长 Prompt 会让 Prefill 变重，长输出会让 Decode 持续占用资源。
 
-![LLM 推理请求的生命周期](/diagrams/ch08-inference-request-lifecycle.svg)
+![LLM 推理请求的生命周期](../public/diagrams/ch08-inference-request-lifecycle.svg)
 
-*图8.2-1：请求从入口控制、分词和调度进入 Prefill 与 Decode 两阶段，随后流式返回；生产指标再反馈到路由和配置。应先根据问题发生在哪个阶段选择优化手段：TTFT 异常优先检查输入与 Prefill，生成速度和并发异常优先检查 Decode、KV cache 与调度。*
+*图8.2-1：沿实线追踪入口、分词、调度、Prefill、Decode和返回；反馈路径将生产指标交回路由与配置。*
+
+排查耗时时，先定位等待发生在哪一步：首token变慢时检查排队、输入处理与Prefill；后续生成变慢时检查Decode、KV cache和调度。
 
 ---
 
-## KV Cache
+## 缓存历史 Key/Value，复用已有上下文计算
 
 KV cache 保存历史 token 的 Key/Value，避免每生成一个 token 都重新计算全部上下文。
 
@@ -35,9 +37,17 @@ KV cache 保存历史 token 的 Key/Value，避免每生成一个 token 都重�
 
 代价是显存占用会随上下文长度、batch size 和层数增长。长上下文服务的核心问题之一，就是 KV cache 管理。
 
+标准逐层 K/V 缓存的近似字节数为
+
+$$
+M_{\mathrm{KV}}=2BLTH_{kv}d_{head}b,
+$$
+
+其中 $B$ 是批大小，$L$ 是层数，$T$ 是缓存长度，$H_{kv}$ 是每层 KV 头数，$d_{head}$ 是头维度，$b$ 是每元素字节数。它不包含页表、分配碎片、量化尺度和临时数组。MQA/GQA 的头共享见[注意力变体](../04_transformer/extensions/attention_variants.md)，这里用实际 KV 头数代入，而非 Query 头数。
+
 ---
 
-## 批处理与调度
+## 将多个请求组织成批次并调度生成步骤
 
 批处理可以提高 GPU 利用率，但会影响单个请求延迟。
 
@@ -51,20 +61,34 @@ KV cache 保存历史 token 的 Key/Value，避免每生成一个 token 都重�
 
 ---
 
-## Flash Attention
+## Flash Attention 用分块减少注意力的显存读写
 
 标准 attention 需要读写完整注意力矩阵，IO 成本高。Flash Attention 通过分块计算减少显存读写，提高训练和推理效率。
 
 它主要解决 IO 和显存访问问题，在相同掩码和注意力定义下计算同一数学算子；由于浮点精度和归约顺序不同，数值结果不要求逐位一致。
 
+分块结合片上中间统计避免显式保存完整分数矩阵，主要降低内存访问与中间存储。标准全注意力的计算量仍近似随长度二次增长；具体速度取决于设备、数据类型、序列形状、Mask 与内核版本。
+
+## 长上下文怎样分别改变输入、连接与缓存
+
+| 改动 | 改变什么 | 同时检查什么 |
+|---|---|---|
+| 滑动窗口或稀疏连接 | 每个位置的可见范围 | 远距离证据能否传递 |
+| 分块摘要或检索片段 | 实际进入模型的内容 | 遗漏、召回和引用支持度 |
+| 分页 KV 管理 | 缓存分配与复用 | 碎片、并发与调度开销 |
+| 缓存低精度存储 | 每个元素的位宽 | 缓存载荷与任务质量变化 |
+
+这几种改动作用于不同环节，比较时先定位瓶颈，再只改变一个配置。不能把输入缩短后的吞吐与原始长输入直接解释为同一工作负载的内核加速。
+
 ---
 
-## 优化指标
+## 同时记录 TTFT、生成间隔、吞吐与峰值显存
 
 上线时至少同时看：
 
 - 首 token 延迟（TTFT）：排队、分词和 Prefill 后多久开始返回；
-- token 间延迟（TPOT）或生成速率：Decode 阶段的交互体验；
+- 逐 token 间隔（ITL）：相邻可观察输出 token 的时间差，记录是否被流式缓冲合并；
+- 每个输出 token 的平均耗时（TPOT）：注明是否排除首 token。以首 token 到末 token 的时长计算时，输出为 N 个 token 则除以 N−1；N≤1 时该值不适用；
 - 端到端延迟：从请求进入到完成，报告 p50/p95/p99；
 - 吞吐：请求/秒与 token/秒，并注明输入和输出 token 是否分开；
 - 并发、队列长度、峰值显存和 OOM 率；
@@ -72,16 +96,25 @@ KV cache 保存历史 token 的 Key/Value，避免每生成一个 token 都重�
 
 只优化吞吐可能牺牲交互体验，只优化延迟可能导致 GPU 利用率过低。
 
-本章的 [`inference_benchmark.py`](../../code/ch08_llm_engineering/inference_benchmark.py) 是公式和方向性关系模拟器，输出带有 `simulated_estimate` 标记，不代表任何硬件或推理框架的实测 Benchmark。生产选型需要在固定模型、版本、输入输出分布和并发条件下重新测量。
+## 示例：按输入长度、批大小和 KV 头数估算开销
+
+[`inference_benchmark.py`](../../code/ch08_llm_engineering/inference_benchmark.py) 用模型尺寸公式和预设的每 token 耗时估算结果，输出标记为 `simulated_estimate`。运行：
+
+```bash
+python code/ch08_llm_engineering/inference_benchmark.py
+```
+
+分别修改 `InferenceConfig` 的 `prompt_tokens`、`batch_size` 或 `kv_heads`，比较估算缓存量与时间。脚本是固定批量算术，未模拟连续批处理的进入、退出或排队；批量收益由预设效率系数给定，不是调度收益实测。
+
+缓存以 MiB（1024² 字节）报告；`estimate_kv_cache_mb` 和 `kv_cache_mb` 是兼容旧调用的名称，值仍为 MiB，新调用优先使用 `estimate_kv_cache_mib` 和 `kv_cache_mib`。本算例 TTFT 仅取 Prefill 估算，不含排队、分词和网络；`tpot_ms` 为全部模拟 Decode 步的平均耗时，与排除首 token 的服务 TPOT 分开。实际部署时，固定模型、版本、输入输出长度分布和并发条件，在目标设备上测量，并补充任务质量与错误率。
 
 ---
 
 ## 本节小结
 
-- Prefill 主要受输入长度影响，Decode 主要受生成长度和调度影响
-- KV cache 是自回归推理提速的关键，但会显著占用显存
-- 批处理提升吞吐，但会引入延迟和调度复杂度
-- 推理优化必须同时评估吞吐、延迟、显存和稳定性
+- Prefill处理输入并建立缓存，Decode读取已有缓存逐步生成。
+- KV cache减少重复计算，批处理改变资源共享与调度方式；二者都影响显存和请求等待。
+- 对照运行时固定模型、输入输出长度分布及并发条件，分别记录首token、后续生成和整体完成时间。
 
 ---
 

@@ -52,7 +52,7 @@ class TestInferenceBenchmarkScripts:
         by_name = {item.name: item for item in results}
 
         assert (
-            by_name["continuous batching"].throughput_tokens_per_sec
+            by_name["fixed batch of 8"].throughput_tokens_per_sec
             > by_name["single request"].throughput_tokens_per_sec
         )
         assert by_name["long context"].kv_cache_mb > by_name["single request"].kv_cache_mb
