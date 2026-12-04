@@ -120,7 +120,7 @@ python code/ch05_llm_basics/llm_api_demo.py
 
 ## Hugging Face 本地推理
 
-用于更高级的控制和微调。
+直接加载模型与分词器，并配置输入处理和生成参数。需要更新模型参数时，继续阅读[任务微调](../06_llm_applications/02_finetuning.md)及其训练配置说明。
 
 ### 安装依赖
 

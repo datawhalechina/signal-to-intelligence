@@ -28,7 +28,7 @@ make test-cov
 
 # 按章节运行（使用 Makefile）
 make run-exp-ch01   # 离线，<5s
-make run-exp-ch05   # 离线（8个脚本）
+make run-exp-ch05   # 离线（9个脚本）
 make run-exp-ch05-api  # 需要 llama.cpp / Ollama 或 API Key
 make run-exp-ch08   # 离线，运行第8章 4 个模拟/估算脚本
 make test
@@ -149,9 +149,9 @@ Colab 可运行各章 Notebook，但可用 CPU/GPU、会话时长和预装依赖
 | `time_freq_analysis.py` | 时频分析（STFT/小波） | scipy | `ch01_time_freq_*.png` |
 | `random_signals.py` | 随机信号与功率谱 | scipy | `ch01_random_signals.png` |
 | `signal_detection.py` | 信号检测与假设检验 | scipy | `ch01_signal_detection.png` |
-| `parameter_estimation.py` | 参数估计（MLE/贝叶斯） | scipy | `ch01_parameter_estimation.png` |
-| `music_algorithm.py` | MUSIC 超分辨率算法 | scipy | `ch01_matrix_decomposition*.png` |
-| `stochastic_processes_demo.py` | 随机过程演示 | scipy | `ch01_stochastic_processes.png` |
+| `parameter_estimation.py` | 已知模板的幅度估计（LS＝MLE、高斯后验、重复试验与 CRB） | numpy、matplotlib | `ch01_parameter_estimation.png` |
+| `music_algorithm.py` | 实／复信号的子空间维数与 MUSIC 局部峰；导入不绘图，直接运行保留原两组图 | numpy、scipy、matplotlib | `ch01_matrix_decomposition*.png` |
+| `stochastic_processes_demo.py` | 理论分布、平稳 AR(1) 与固定观测的 Kalman 对照；导入不运行 | numpy / matplotlib | `ch01_stochastic_processes.png` |
 
 #### 测试文件：`tests/test_ch01_dsp.py`
 
@@ -160,8 +160,10 @@ Colab 可运行各章 Notebook，但可用 CPU/GPU、会话时长和预装依赖
 | `TestFFTSpectrum` | FFT 输出形状、对称性、频率检测精度、噪声鲁棒性 |
 | `TestPositionalEncoding` | PE 形状、数值稳定性、周期性、无 NaN |
 
+幅度估计的解析后验、重复试验方差与 CRB、偏差—方差分解，以及第 2 章 MMSE 对照的梯度与数据独立性，见 `tests/test_estimation_experiments.py`。
+
 ```bash
-env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch01_dsp.py -q
+env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch01_dsp.py tests/test_estimation_experiments.py -q
 ```
 
 ---
@@ -174,22 +176,24 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch01_dsp.py -q
 
 | 脚本 | 说明 | 输出图表 | 运行时间 |
 |------|------|---------|---------|
-| `lms_vs_adam.py` | LMS 与 Adam 收敛速度对比 | `assets/ch02_lms_vs_adam.png` | <1s |
-| `mmse_vs_nn.py` | MMSE 估计与神经网络对比 | `assets/ch02_mmse_vs_nn.png` | <1s |
+| `linear_logistic_regression.py --workflow` | 训练更新、验证集选学习率与选定模型的测试评价 | `assets/ch02_training_workflow.png`；逐步记录见 `data/generated/ch02_training_workflow/metrics.json` | 依配置与 CPU 而变 |
+| `lms_vs_adam.py` | 等更新/样本访问预算的训练 MSE 与独立测试对照 | `assets/ch02_lms_vs_adam.png` | 依配置与 CPU 而变 |
+| `mmse_vs_nn.py` | 已知高斯 MMSE 参考与神经网络；独立训练/验证/测试，验证选学习率 | `assets/ch02_mmse_vs_nn.png` | <1s |
 
 #### 扩展脚本（按需运行）
 
 | 脚本 | 说明 | 额外依赖 | 输出图表 |
 |------|------|---------|---------|
 | `linear_logistic_regression.py` | 线性/逻辑回归可视化 | — | `ch02_linear_logistic_regression.png` |
-| `convex_analysis_demo.py` | 凸函数与梯度下降演示 | mpl_toolkits (已内置) | `ch02_convex_analysis.png` |
+| `convex_analysis_demo.py` | 稳定步长下的条件数、越界反例与对偶；导入不运行 | numpy、matplotlib | `ch02_convex_analysis.png` |
 | `decision_tree_random_forest.py` | 决策树与随机森林 | — | `ch02_decision_tree_random_forest.png` |
 | `svm_kernel.py` | SVM 核函数可视化 | — | `ch02_svm_kernel.png` |
 
-#### 测试文件：`tests/test_ch02_optimization.py`、`tests/test_ch02_ml_extended.py`
+#### 测试文件：`tests/test_ch02_optimization.py`、`tests/test_ch02_ml_extended.py`、`tests/test_training_workflow.py`
 
 | 文件 | 测试类 | 覆盖内容 |
 |------|-------|---------|
+| `test_training_workflow.py` | 函数级测试 | 手算与数值梯度、数据划分、验证选型、测试隔离、结果输出 |
 | `test_ch02_optimization.py` | `TestLMSOptimizer` | LMS 收敛、权重估计 |
 | `test_ch02_optimization.py` | `TestAdamOptimizer` | Adam 收敛、Adam vs LMS 性能 |
 | `test_ch02_ml_extended.py` | `TestLinearRegression` | 线性回归收敛、参数估计 |
@@ -200,12 +204,14 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch01_dsp.py -q
 | `test_ch02_ml_extended.py` | `TestRandomForest` | Bootstrap 采样 |
 
 ```bash
-env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch02_optimization.py tests/test_ch02_ml_extended.py -q
+env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch02_optimization.py tests/test_ch02_ml_extended.py tests/test_training_workflow.py -q
 ```
 
 ---
 
 ### 第3章：深度学习快速通道
+
+`mnist_cnn.py` 同时输出 `assets/ch03_representation_learning.png` 与 `data/generated/ch03_representation/{metrics.json,probe.npz}`，比较同一测试样本训练前后的核、特征图和概率。`--learning-rate`、`--epochs` 与 `--report-dir` 可用于另存训练对照，专项测试见 `tests/test_representation_learning.py`。
 
 > ⭐ **完全离线** — 仅需 numpy, matplotlib，无需任何 API 或模型（所有脚本纯 numpy 手写实现）
 
@@ -214,7 +220,7 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch02_optimizati
 | 脚本 | 说明 | 输出图表 | 运行时间 |
 |------|------|---------|---------|
 | `polynomial_vs_mlp.py` | 多项式拟合 vs MLP 对比 | `assets/ch03_polynomial_vs_mlp.png` | <1s |
-| `mnist_cnn.py` | CNN 特征提取结构演示（纯 numpy） | `assets/ch03_mnist_cnn.png` | <1s |
+| `mnist_cnn.py` | 十类合成条纹上的 CNN 训练（非 MNIST，纯 NumPy） | `assets/ch03_mnist_cnn.png` | 依配置与 CPU 而变 |
 | `rnn_structure.py` | RNN 隐状态演化可视化 | `assets/ch03_rnn_structure.png` | <1s |
 
 #### 扩展脚本（按需运行）
@@ -222,13 +228,13 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch02_optimizati
 | 脚本 | 说明 | 额外依赖 | 输出图表 |
 |------|------|---------|---------|
 | `detection_segmentation_demo.py` | 目标检测与分割对比 | — | `ch03_yolo_vs_segmentation.png` 等 |
-| `sequence_models_1d_signal.py` | 序列模型处理一维信号 | — | `ch03_sequence_models.png` |
+| `sequence_models_1d_signal.py` | 固定卷积/递推/距离加权与内容相关 Q/K/V 聚合，均未训练 | — | `ch03_sequence_models.png` |
 
 #### 测试文件：`tests/test_ch03_deep_learning.py`
 
 | 测试类 | 覆盖内容 |
 |-------|---------|
-| `TestPolynomialVsMLP` | MLP 输出形状、非线性能力 |
+| `TestPolynomialVsMLP` | MSE 梯度、输出形状、损失变化、同数据同初始化预算对照与训练均值基线 |
 | `TestCNNStructure` | CNN 卷积与池化结构 |
 | `TestRNNStructure` | 隐状态形状、隐状态演化、激活值有界性 |
 | `TestSequenceModels1DSignal` | 一维序列模型输出与形状 |
@@ -274,24 +280,27 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch04_transforme
 
 ### 第5章：LLM基础
 
+`tiny_attention_lm.py` 另保存 `data/generated/ch05_learning_trace/trace.json`，包含同一输入的逐张量前向、一次独立句子更新和生成记录，由 `tests/test_tiny_attention_lm.py` 核对。
+
 **依赖：** numpy, matplotlib, scipy（离线脚本）；openai 或 anthropic（API 脚本）
 **安装（离线）：** `pip install -e .`
 **安装（API）：** `pip install -e ".[llm]"`
 
-#### 主力脚本——离线（`make run-exp-ch05`，8 个）
+#### 主力脚本——离线（`make run-exp-ch05`，9 个）
 
-> ⭐ **这 8 个脚本完全离线，使用纯模拟数据和轻量计算，无需 PyTorch / 模型下载**
+这 9 个脚本使用 NumPy、Matplotlib 和小型人工语料，在 CPU 上离线运行。其中微型语言模型执行梯度训练；其他示例包含分词计算、矩阵近似、公式曲线与假设数据绘图。
 
 | 脚本 | 说明 | 输出图表 | 运行时间 |
 |------|------|---------|---------|
 | `bpe_tokenization.py` | BPE 分词算法演示 | `assets/ch05_bpe_tokenization.png` | <1s |
-| `scaling_laws.py` | 缩放律拟合与可视化 | `assets/ch05_scaling_laws.png` | <1s |
-| `autoregressive_generation.py` | 自回归生成过程演示 | `assets/ch05_autoregressive_generation.png` | <1s |
-| `training_data_composition.py` | 训练数据构成分析 | `assets/ch05_training_data_composition.png` | <1s |
-| `model_families_evolution.py` | 模型家族演化时间线 | `assets/ch05_model_families_evolution.png` | <1s |
+| `scaling_laws.py` | 幂律曲线与离散评分示意 | `assets/ch05_scaling_laws.png` | <1s |
+| `tiny_attention_lm.py` | 微型因果注意力模型：交叉熵训练与逐步生成 | `assets/ch05_tiny_attention_lm.png` | 依配置与 CPU 而变 |
+| `autoregressive_generation.py` | 手工 logits 的单步采样分布对照 | `assets/ch05_autoregressive_generation.png` | <1s |
+| `training_data_composition.py` | 假设 token 配比与对照记录示例 | `assets/ch05_training_data_composition.png` | <1s |
+| `model_families_evolution.py` | 模型架构、交付方式与选型记录 | `assets/ch05_model_families_evolution.png` | <1s |
 | `lora_visualization.py` | LoRA 参数量可视化 | `assets/ch05_lora_visualization.png` | <1s |
-| `rlhf_pipeline.py` | RLHF 流程图 | `assets/ch05_rlhf_pipeline.png` | <1s |
-| `benchmark_comparison.py` | 基准测试对比图 | `assets/ch05_benchmark_comparison.png` | <1s |
+| `rlhf_pipeline.py` | 偏好训练目标与合成奖励/KL 曲线 | `assets/ch05_rlhf_pipeline.png` | <1s |
+| `benchmark_comparison.py` | 假设分数、区间与运行开销对照 | `assets/ch05_benchmark_comparison.png` | <1s |
 
 #### 主力脚本——API（`make run-exp-ch05-api`）
 
@@ -326,7 +335,29 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch05_llm_basics
 
 ### 第6章：LLM应用
 
-> ⭐ **完全离线** — 所有脚本使用模拟数据和轻量计算，无需 LangChain/FAISS/API/模型
+跨章实例从 [6.5](../06_llm_applications/05_system_design.md)定义“按描述找图”的请求与输出，在第 7 章训练投影器，第 8 章比较压缩配置；该实例不调用 LLM。
+
+默认演示和已保存结果的复算均可离线运行。下面的历史绘图脚本使用教学设定或轻量计算；真实提示实验的模型重跑需额外准备权重与依赖，不调用付费 API。
+
+第 6 章最低实践优先运行：
+
+```bash
+python -m projects.prompt_comparison.main
+python -m projects.prompt_comparison.tool_workflow
+python -m projects.prompt_comparison.plot
+```
+
+第一条复算公开 BGL 日志的真实模型输出，第二条检查合成只读工具流程，第三条生成 `assets/ch06_prompt_real_comparison.png`。数据许可、独立划分、失败样本与可选模型重跑见[项目说明](../../projects/prompt_comparison/README.md)。
+
+第 5—8 章新增入口分别说明计算层次：
+
+```bash
+python code/ch05_llm_basics/grpo_math.py
+python -m projects.prompt_comparison.lora_training
+python -m projects.prompt_comparison.workstation
+```
+
+第一条计算固定候选的优势、裁剪与 KL，不训练模型；后两条默认复算真实 LoRA 和 CPU 测量报告。真实训练／生成需按[项目说明](../../projects/prompt_comparison/README.md)显式指定固定模型快照，默认测试与文档构建不加载外部模型。
 
 #### 章节实验（`make run-exp-ch06`）
 
@@ -371,11 +402,18 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch06_llm_applic
 | `high_resolution_processing.py` | 高分辨率动态分块演示 | `assets/ch07_high_resolution_processing.png` | <1s |
 | `qwen_vl_analysis.py` | 图像尺寸与视觉 token 预算 | `assets/ch07_qwen_vl_analysis.png` | <1s |
 | `architecture_diagrams.py` | ViT vs CNN 结构对比、温度参数效果 | `assets/ch07_vit_cnn_comparison.png`, `assets/ch07_temperature_effect.png` | <1s |
-| `explainer_diagrams.py` | LLaVA vs Qwen2.5-VL 架构、融合策略、动态分辨率 | `assets/ch07_architecture_comparison.png` 等 4 张 | <1s |
+| `explainer_diagrams.py` | 固定与可变网格的视觉—语言接口、融合策略、输入分辨率 | `assets/ch07_architecture_comparison.png` 等 4 张 | <1s |
 | `multimodal_applications.py` | 应用输入、指标与失败模式 | `assets/ch07_multimodal_applications.png` | <1s |
 | `case_studies.py` | 案例处理流程与验收指标 | `assets/ch07_case_studies.png` | <1s |
 
 #### 离线章节项目：图文检索与音频对齐
+
+新增两个独立入口，均使用 NumPy／Matplotlib，无需下载权重：
+
+| 命令 | 内容与输出 | 专项测试 |
+|---|---|---|
+| `make run-project-alignment-training` | 训练 64 参数投影器；`projects/image_text_retrieval/outputs/alignment_training/` 保存记录与分数；`assets/ch07_alignment_training.png` 展示训练和匹配变化 | `tests/test_alignment_training.py` |
+| `make run-project-retrieval-comparison` | 同一任务的权重载荷、质量与本机计时；输出 `outputs/system_comparison/metrics.json` 与 `assets/ch08_retrieval_system_comparison.png` | `tests/test_retrieval_system_comparison.py` |
 
 两个章节项目可独立运行，不包含在 `make run-exp-ch07` 中：
 
@@ -397,6 +435,38 @@ make run-project-audio-compression
 尚无本地录音时，可显式运行 `make prepare-project-audio-data` 联网获取官方固定版本的四类子集，约 71 MB；缓存到被 Git 忽略的 `data/external/esc10-four-class/`，生成冻结清单和 Git blob 校验记录。默认测试不会调用这个入口，详见[数据准备说明](../../projects/audio_event_detection/README.md#从官方固定版本准备四类录音)。
 
 清单校验后，可运行 `make run-project-audio-real-baseline ESC_ROOT=/path/to/ESC-50 ESC_MANIFEST=/path/to/esc10_manifest.json`，比较全局与分箱频带特征的类别原型，并输出分类与多正样本检索报告。固定版本四类录音的首次结果已记录，详见[基线说明](../../projects/audio_event_detection/README.md#本地录音的类别原型与检索基线)与[真实结果](../../projects/audio_event_detection/REAL_AUDIO_RESULTS.md)。
+
+真实音频的 [`real_encoder.py`](../../projects/audio_event_detection/real_encoder.py)增加独立 CLAP 对照，复用原清单、原型报告和同一组类别文本；不重新拟合基线。协议、固定 safetensors 修订和显式缓存准备见[音频—文本编码器对照](../../projects/audio_event_detection/REAL_ENCODER_COMPARISON.md)。`tests/test_real_audio_encoder.py` 仅验证重采样、测试集隔离、多正样本评价与措辞对照，不用夹具结果声称模型有效。
+
+#### 公开图文数据：COCO + CLIP
+
+[真实图文检索入口](../../projects/image_text_retrieval/COCO_RETRIEVAL.md)与默认离线项目分开运行：`prepare_coco.py` 筛选许可、关联多描述并冻结文件哈希；`real_retrieval.py` 使用固定修订的 CLIP，复用共享双向指标并保存错误报告。已完成 50 图/250 描述的真实推理与助手错误样本检查，环境和结果见[COCO 实测报告](../../projects/image_text_retrieval/COCO_RESULTS.md)。独立数据池上的参数训练见下文，不能与该评价图库混用。
+
+已有数据时可用 `make prepare-project-image-text-data COCO_CAPTIONS=... COCO_IMAGES=... COCO_MANIFEST=...` 校验；推理使用 `make run-project-image-text-real COCO_IMAGES=... COCO_MANIFEST=... COCO_OUTPUT=...`。图片与模型下载只通过文档中的显式 CLI 参数开启；推理需要可选视觉依赖，默认 CPU、仅用模型缓存。
+
+专项测试 `tests/test_coco_retrieval.py` 使用离线夹具，不下载 COCO 或模型，不产生真实模型成绩。
+
+真实特征训练使用独立的 [`real_alignment.py`](../../projects/image_text_retrieval/real_alignment.py)，复用同一 CLIP 编码器与多正样本损失。先以 `prepare_coco --exclude-manifest` 排除旧评价图库，再按图分组；准备命令、冻结配置与实测结果见[投影训练记录](../../projects/image_text_retrieval/REAL_ALIGNMENT.md)。本次验证损失降低，测试首位命中未变且图→文 mAP 回退。`tests/test_real_alignment.py` 只检查离线契约，不用夹具结果冒充实测。
+
+图像描述使用 [`caption_generation.py`](../../projects/image_text_retrieval/caption_generation.py)，固定 BLIP 修订、CPU float32 和贪心解码，对原图与低细节版本各生成一次。已有 10 图/20 条真实输出，记录见[生成与视觉检查](../../projects/image_text_retrieval/CAPTION_GENERATION.md)；前 3 图由助手逐项检查，独立人工复核尚待完成。`tests/test_caption_generation.py` 只用离线图像夹具。
+
+工作站实测使用 [`workstation_benchmark.py`](../../projects/image_text_retrieval/workstation_benchmark.py)，先核对参考报告与像素，再预热并重复计时。已有当前工作站 CPU float32 的 60 次调用、延迟分布及进程 RSS，[完整记录](../../projects/image_text_retrieval/WORKSTATION_BASELINE.md)区分加载时间、调用延迟与生命周期峰值。`tests/test_workstation_benchmark.py` 检查计时分组、预热排除、输出比较与内存单位，不下载模型或产生机器成绩。GPU、端侧和功耗仍未测量。
+
+同脚本显式选择 `--precision dynamic-int8 --quant-engine x86` 可转换 CPU 线性层，默认入口不变。[动态 INT8 对照](../../projects/image_text_retrieval/WORKSTATION_INT8.md)已独立重测 FP32 和 INT8 各 60 次，保存 170 层转换覆盖、转换时间、RSS 阶段及输出变化；不能因调用更快就视为任务质量通过。`compare_reports()` 在比较前核对模型、输入、线程与计时协议，`tests/test_dynamic_quantization.py` 只用小模块和假报告检查这些契约。
+
+[`prepare_caption_review.py`](../../projects/image_text_retrieval/prepare_caption_review.py)从已有报告和经校验的本地图像准备[独立复核材料](../../projects/image_text_retrieval/CAPTION_REVIEW.md)，不加载模型或下载数据。公开给审阅者的目录只含输入视图、A/B 描述与空白事实字段；精度映射与源报告身份单独保存。首次材料已生成，6 个视图／12 条描述仍待独立判断。`tests/test_caption_review.py` 验证选择、输出稳定性、匿名映射、像素与拒绝覆盖，不产生事实质量成绩。
+
+[`memory_diagnostics.py`](../../projects/image_text_retrieval/memory_diagnostics.py)是独立的 Linux 内存诊断入口，不改计时基线。它读取各阶段 `smaps`，按解析后的模型缓存文件、共享库、匿名映射和其他文件分组，并检查普通参数存储指针；不展开量化权重或清理缓存。[实测记录](../../projects/image_text_retrieval/MEMORY_DIAGNOSTICS.md)区分映射驻留、逻辑参数容量和未细分的匿名占用。`tests/test_memory_diagnostics.py` 用固定映射文本与存储替身验证单位、分组、路径空格和去重，不下载模型。
+
+真实输入预算使用 [`input_budget.py`](../../projects/image_text_retrieval/input_budget.py)，默认命令 `python -m projects.image_text_retrieval.input_budget` 只读取指标、复算时延摘要并校验编码位置。显式 `--run-model` 使用固定本地 CLIP 与原50图／250描述，四个新进程分别运行224、160、96和96放回224；不自动下载、训练或挑选部署配置。完整协议、600次前向、位置 hook、双向检索与RSS见[输入预算记录](../../projects/image_text_retrieval/INPUT_BUDGET.md)。`python -m projects.image_text_retrieval.plot_input_budget` 从保存记录生成中文图，`tests/test_input_budget.py` 只验证离线契约与保存结果。
+
+#### Qwen生成预算：回看记录与实际运行分开 {#qwen-generation-budget}
+
+`python -m projects.image_text_retrieval.generation_budget` 只复算保存的计时与稳定性，不加载权重。单图接口与三档GPU实测已完成，教学入口分别见 [7.4输入案例](../07_multimodal_llm/03_high_resolution.md#generation-budget-case)和 [8.6资源案例](../08_llm_engineering/06_edge_multimodal_deployment.md#generation-budget-resources)。`generation_interface` 默认只提示显式运行条件，不执行模型。
+
+真实Qwen运行需缓存权重、数据、CUDA BF16和匹配接口的版本；本次使用Python3.12.16、PyTorch2.8.0+cu128、Transformers4.57.1，具体命令及文件版本见 [单图协议](../../projects/image_text_retrieval/GENERATION_INTERFACE.md)。历史CLIP输入预算的环境已不存在，旧报告保留原版本，不以当前环境重写。不要把通用依赖的最低版本当作所有真实模型接口均兼容的保证。
+
+`automatic_caption_checks` 默认只做保存文本的机械检查，仍需显式指定新输出目录；`--run-clip` 才读取已缓存CLIP并计算匹配分数。Qwen事实抽查只在需要时进行，详见 [自动评价说明](../../projects/image_text_retrieval/AUTOMATIC_CAPTION_CHECKS.md)。这些新入口尚未加入Notebook，不改变默认章节实验。
 
 #### 重度脚本（`make run-exp-ch07-heavy`，需额外依赖 + 下载模型）
 
@@ -529,7 +599,7 @@ python -c "import os; print(bool(os.environ.get('OPENAI_API_KEY')))"
 - 按任务难度和失败成本路由模型，并用当前价格卡重新计算
 - 减少 token 数量（缩短 prompt 和 response）
 - 使用缓存和批处理
-- 参考 [第6章 6.5 LLM 系统设计](../06_llm_applications/05_system_design.md) 的成本估算
+- 参考 [8.3 成本计算](../08_llm_engineering/03_cost_optimization.md)记录请求量、输入输出长度和缓存口径；应用流程与执行记录见 [6.5](../06_llm_applications/05_system_design.md)
 
 ### Q4: 如何在离线环境中运行代码？
 
