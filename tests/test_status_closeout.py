@@ -13,7 +13,7 @@ def test_current_project_status_does_not_requeue_completed_budget():
 
 
 def test_maintenance_separates_cpu_history_gpu_evidence_and_optional_human_checks():
-    text = (ROOT/"docs/appendix/E_project_maintenance.md").read_text()
+    text = (ROOT/"docs/appendix/E_construction_history.md").read_text()
     assert "后续Qwen GPU预算见F4" in text
     assert "自动信号优先、人工可选抽查" in text
     assert "当前收口顺序" in text

@@ -15,6 +15,8 @@
 
 长 Prompt 会让 Prefill 变重，长输出会让 Decode 持续占用资源。
 
+与流式信号处理对照时，先看“哪些历史量可以保留”：滤波递推保存状态，因果生成缓存历史 K/V，二者都减少重复计算。K/V 随序列增长占用内存，且依赖模型权重、位置和历史输入；它与固定维度滤波状态的大小和更新规则不同。
+
 ![LLM 推理请求的生命周期](../public/diagrams/ch08-inference-request-lifecycle.svg)
 
 *图8.2-1：沿实线追踪入口、分词、调度、Prefill、Decode和返回；反馈路径将生产指标交回路由与配置。*
@@ -106,7 +108,7 @@ python code/ch08_llm_engineering/inference_benchmark.py
 
 分别修改 `InferenceConfig` 的 `prompt_tokens`、`batch_size` 或 `kv_heads`，比较估算缓存量与时间。脚本是固定批量算术，未模拟连续批处理的进入、退出或排队；批量收益由预设效率系数给定，不是调度收益实测。
 
-缓存以 MiB（1024² 字节）报告；`estimate_kv_cache_mb` 和 `kv_cache_mb` 是兼容旧调用的名称，值仍为 MiB，新调用优先使用 `estimate_kv_cache_mib` 和 `kv_cache_mib`。本算例 TTFT 仅取 Prefill 估算，不含排队、分词和网络；`tpot_ms` 为全部模拟 Decode 步的平均耗时，与排除首 token 的服务 TPOT 分开。实际部署时，固定模型、版本、输入输出长度分布和并发条件，在目标设备上测量，并补充任务质量与错误率。
+缓存以 MiB（1024² 字节）报告，接口名称见[代码指南](../appendix/C_code_guide.md#kv-cache-units)。本算例 TTFT 仅取 Prefill 估算，不含排队、分词和网络；`tpot_ms` 为全部模拟 Decode 步的平均耗时，与排除首 token 的服务 TPOT 分开。实际部署时，固定模型、版本、输入输出长度分布和并发条件，在目标设备上测量，并补充任务质量与错误率。
 
 ---
 
@@ -118,4 +120,4 @@ python code/ch08_llm_engineering/inference_benchmark.py
 
 ---
 
-**下一节：** [8.3 成本优化](03_cost_optimization.md)
+**下一节：** [8.3 模型压缩](01_quantization_distillation.md)

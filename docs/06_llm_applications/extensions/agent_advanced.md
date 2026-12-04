@@ -113,7 +113,7 @@ status, result_reference, error_type, stop_reason
 model_revision, input_tokens, output_tokens, measured_cost
 ```
 
-日志保存必要摘要和受控引用，敏感参数、凭据与完整用户内容按规则脱敏，不直接写入普通日志。模型调用、工具执行、重试和人工处理分别计量；并行调用的耗时不能直接相加当作任务总延迟。真实负载与计时方法见 [8.4](../../08_llm_engineering/04_evaluation_benchmark.md)。
+日志保存必要摘要和受控引用，敏感参数、凭据与完整用户内容按规则脱敏，不直接写入普通日志。模型调用、工具执行、重试和人工处理分别计量；并行调用的耗时不能直接相加当作任务总延迟。真实负载与计时方法见 [8.1](../../08_llm_engineering/04_evaluation_benchmark.md)。
 
 ## 注入失败，检查是否停止、重复执行或误报成功 {#agent-质量评估}
 

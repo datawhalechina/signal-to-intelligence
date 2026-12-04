@@ -133,7 +133,7 @@ outputs/
 - [2.8 从数据中发现结构](../../docs/02_optimization/08_data_mining_patterns.md)
 - [7.1 视觉—语言对齐](../../docs/07_multimodal_llm/01_vision_language.md)
 - [6.5 应用流程设计](../../docs/06_llm_applications/05_system_design.md)：定义输入、输出与固定工作流。
-- [8.1 量化配置对照](../../docs/08_llm_engineering/01_quantization_distillation.md)：运行 `make run-project-retrieval-comparison`，比较同一任务的质量、权重载荷与本机计时，按验证集条件采用或回退。
+- [8.3 量化配置对照](../../docs/08_llm_engineering/01_quantization_distillation.md)：运行 `make run-project-retrieval-comparison`，比较同一任务的质量、权重载荷与本机计时，按验证集条件采用或回退。
 
 ## 轻量对齐训练怎样改变匹配
 

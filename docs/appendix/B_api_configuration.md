@@ -102,11 +102,16 @@ OPENAI_API_KEY=your-key-here
 ANTHROPIC_API_KEY=your-key-here
 ```
 
-然后在 Python 中加载：
+`.env` 文件本身不会自动进入 Python 环境；当前 `llm_api_demo.py` 读取进程环境变量。可用方式 1，或先安装可选加载器 `python -m pip install python-dotenv`，在同一进程加载后执行：
 ```python
+import runpy
 from dotenv import load_dotenv
+
 load_dotenv()
+runpy.run_path('code/ch05_llm_basics/llm_api_demo.py', run_name='__main__')
 ```
+
+`.env` 只在本地保存，不提交；不要把真实凭据写入共享 Notebook 或持久化到公开配置。
 
 ---
 
@@ -219,4 +224,4 @@ print(response.choices[0].message.content)
 - 📖 [快速开始](B_environment_setup.md)
 - 🎮 [本地推理指南](B_local_inference.md)
 - 🧪 [代码运行指南](C_code_guide.md)
-- 📚 [完整导航](INDEX.md)
+- 📚 [附录首页](README.md)

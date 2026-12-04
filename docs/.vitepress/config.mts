@@ -8,7 +8,7 @@ const rootReadmePath = fileURLToPath(new URL('../../README.md', import.meta.url)
 const chapterHomeSources = [
   '00_introduction', '01_dsp', '02_optimization', '03_deep_learning_fast',
   '04_transformer', '05_llm_basics', '06_llm_applications',
-  '07_multimodal_llm', '08_llm_engineering',
+  '07_multimodal_llm', '08_llm_engineering', 'appendix',
 ]
 
 const isEdgeOne = process.env.EDGEONE === '1'
@@ -33,9 +33,13 @@ export default defineConfig({
   description: "以思想迁移串联信号表示、参数学习、语言生成与多模态实践",
   base: baseConfig,
   ignoreDeadLinks: true,
-  rewrites: Object.fromEntries(chapterHomeSources.map(chapter => [
-    `${chapter}/README.md`, `${chapter}/index.md`,
-  ])),
+  rewrites: Object.fromEntries([
+    ...chapterHomeSources.map(chapter => [
+      `${chapter}/README.md`, `${chapter}/index.md`,
+    ]),
+    // VitePress normalizes page chunk names: INDEX and index must not collide.
+    ['appendix/INDEX.md', 'appendix/legacy-navigation.md'],
+  ]),
   async buildEnd(siteConfig) {
     for (const chapter of chapterHomeSources) {
       await writeFile(join(siteConfig.outDir, chapter, 'README.html'),
@@ -43,6 +47,10 @@ export default defineConfig({
         '<script>location.replace("./" + location.search + location.hash)</script>' +
         '<a href="./">进入章节首页</a>')
     }
+    await writeFile(join(siteConfig.outDir, 'appendix', 'INDEX.html'),
+      '<!doctype html><meta charset="utf-8"><title>附录旧入口</title>' +
+      '<script>location.replace("./legacy-navigation.html" + location.search + location.hash)</script>' +
+      '<a href="./legacy-navigation.html">进入附录兼容导航</a>')
   },
   markdown: {
     math: true,
@@ -314,12 +322,12 @@ export default defineConfig({
         text: '8. LLM 工程实践与部署',
         link: '/08_llm_engineering/',
         items: [
-          { text: '先读 8.4：评估与基准', link: '/08_llm_engineering/04_evaluation_benchmark' },
-          { text: '8.1 模型压缩：量化、剪枝与蒸馏', link: '/08_llm_engineering/01_quantization_distillation' },
+          { text: '8.1 基线、指标与测量', link: '/08_llm_engineering/04_evaluation_benchmark' },
           { text: '8.2 推理优化', link: '/08_llm_engineering/02_inference_optimization' },
-          { text: '8.3 成本优化', link: '/08_llm_engineering/03_cost_optimization' },
+          { text: '8.3 模型压缩：量化、剪枝与蒸馏', link: '/08_llm_engineering/01_quantization_distillation' },
+          { text: '8.4 成本优化', link: '/08_llm_engineering/03_cost_optimization' },
           { text: '8.5 生产系统设计', link: '/08_llm_engineering/05_production_system' },
-          { text: '8.6 端侧多模态验收', link: '/08_llm_engineering/06_edge_multimodal_deployment' },
+          { text: '8.6 多模态输入预算与设备验收', link: '/08_llm_engineering/06_edge_multimodal_deployment' },
           {
             text: '专题阅读',
             items: [

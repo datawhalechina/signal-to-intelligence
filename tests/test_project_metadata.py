@@ -171,7 +171,7 @@ def test_image_text_retrieval_project_is_routed_from_tutorial_and_makefile():
 
 def test_public_retrieval_stage_is_explicit_and_remaining_work_is_split():
     project = (ROOT / "projects/image_text_retrieval/COCO_RETRIEVAL.md").read_text()
-    plan = (ROOT / "docs/appendix/E_project_maintenance.md").read_text()
+    plan = (ROOT / "docs/appendix/E_construction_history.md").read_text()
     assert "首次真实 CLIP 推理" in project
     report = (ROOT / "projects/image_text_retrieval/COCO_RESULTS.md").read_text()
     assert "没有训练或配置选型" in report

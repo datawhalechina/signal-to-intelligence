@@ -104,7 +104,7 @@ print(positive_mask.shape, round(loss, 6), gradient.shape)
 - 损失、梯度与参数变化：确认优化目标和更新确实发生。
 - 双向检索、每图正描述数量和困难负样本：确认匹配在固定候选集中的变化。
 - 定位、OCR 或生成输出：仅在对应任务实际运行后报告，不由检索分数外推。
-- 计算与资源：记录真实测量范围，按 [8.4](../../08_llm_engineering/04_evaluation_benchmark.md)继续验证。
+- 计算与资源：记录真实测量范围，按 [8.1](../../08_llm_engineering/04_evaluation_benchmark.md)继续验证。
 
 最低实践：先跑现有合成投影训练核对一次更新，再运行上面的矩形目标检查，说明两者的正样本定义为何不同。需要真实编码器时，继续[冻结 CLIP 特征的训练](../../../projects/image_text_retrieval/REAL_ALIGNMENT.md)；该实验已有独立划分和运行记录，但没有显示本次测试检索收益，不计入默认离线最低任务。
 

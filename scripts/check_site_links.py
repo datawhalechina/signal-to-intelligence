@@ -64,6 +64,11 @@ def check_site(root, base="/"):
                 if target not in pages:
                     findings.append((str(path.relative_to(root)), ref, "missing redirect target"))
                     continue
+            if target.name == "INDEX.html" and 'location.replace("./legacy-navigation.html"' in texts.get(target, ""):
+                target = target.with_name("legacy-navigation.html")
+                if target not in pages:
+                    findings.append((str(path.relative_to(root)), ref, "missing redirect target"))
+                    continue
             if url.fragment and target in pages and unquote(url.fragment) not in pages[target].ids:
                 findings.append((str(path.relative_to(root)), ref, "missing anchor"))
     return checks, findings

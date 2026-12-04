@@ -50,7 +50,7 @@ make run-project-retrieval-comparison
 | 时间分箱减少 | 音频、模板与候选文本 | 时段混淆、检索排名、数组字节数 |
 | 投影权重量化 | 选定模型、划分与候选库 | 量化误差、验证条件、测试排名与权重载荷 |
 
-分别记录数组载荷、本机NumPy耗时和设备峰值内存，按各自单位与测量范围解释结果。测量方法与采用条件分别见 [8.6](../08_llm_engineering/06_edge_multimodal_deployment.md)和 [8.1](../08_llm_engineering/01_quantization_distillation.md)。
+分别记录数组载荷、本机NumPy耗时和设备峰值内存，按各自单位与测量范围解释结果。测量方法与采用条件分别见 [8.6](../08_llm_engineering/06_edge_multimodal_deployment.md)和 [8.3](../08_llm_engineering/01_quantization_distillation.md)。
 
 ## 生成对照：细节遗漏与无依据补充怎样区分
 

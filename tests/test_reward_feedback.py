@@ -107,7 +107,7 @@ def test_feedback_vocabulary_and_task_finetuning_entry_are_consistent():
 
 
 def test_maintenance_does_not_call_completed_lora_training_pending():
-    text = (ROOT / 'docs/appendix/E_project_maintenance.md').read_text(encoding='utf-8')
+    text = (ROOT / 'docs/appendix/E_construction_history.md').read_text(encoding='utf-8')
     assert '真实微调、完整 RAG 生成和真实模型工具选择仍属于后续实验' not in text
     assert '尚未实测的模型微调、重载和服务集成' not in text
     assert '真实 GRPO 与 Agentic RL 参数训练也尚未执行' in text

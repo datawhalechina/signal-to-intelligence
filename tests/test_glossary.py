@@ -74,7 +74,6 @@ def test_glossary_is_linked_from_tutorial_entrypoints():
     linked_files = (
         DOCS / "index.md",
         DOCS / "appendix" / "README.md",
-        DOCS / "appendix" / "INDEX.md",
         DOCS / "00_introduction" / "05_how_to_use_this_tutorial.md",
         DOCS / ".vitepress" / "config.mts",
     )
@@ -82,3 +81,5 @@ def test_glossary_is_linked_from_tutorial_entrypoints():
     for path in linked_files:
         content = path.read_text(encoding="utf-8")
         assert "G_glossary" in content
+    legacy_index = (DOCS / "appendix" / "INDEX.md").read_text(encoding="utf-8")
+    assert "[附录首页](README.md)" in legacy_index

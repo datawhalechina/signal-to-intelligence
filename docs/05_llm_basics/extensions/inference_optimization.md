@@ -86,11 +86,11 @@ assert stale_error > 1e-6
 
 <span id="权重量化"></span>
 
-低精度表示会改变数值误差与运行条件，机制公式与质量对照集中在 [8.1](../../08_llm_engineering/01_quantization_distillation.md)。它不改变“预测后继 token”的任务定义，但可能改变模型给出的概率。
+低精度表示会改变数值误差与运行条件，机制公式与质量对照集中在 [8.3](../../08_llm_engineering/01_quantization_distillation.md)。它不改变“预测后继 token”的任务定义，但可能改变模型给出的概率。
 
 ## 从输出一致性检查进入资源测量 {#最小性能记录}
 
-进入资源比较前，按 [8.4 的基线要求](../../08_llm_engineering/04_evaluation_benchmark.md)固定样本与版本；完整部署记录使用[第 8 章部署实验](../../08_llm_engineering/extensions/inference_deployment.md)。
+进入资源比较前，按 [8.1 的基线要求](../../08_llm_engineering/04_evaluation_benchmark.md)固定样本与版本；完整部署记录使用[第 8 章部署实验](../../08_llm_engineering/extensions/inference_deployment.md)。
 
 ---
 

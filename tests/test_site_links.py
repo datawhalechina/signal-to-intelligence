@@ -40,6 +40,15 @@ def test_detects_files_fragments_base_and_escape(tmp_path):
     }
 
 
+def test_legacy_appendix_redirect_preserves_anchor_checks(tmp_path):
+    (tmp_path / "index.html").write_text('<a href="INDEX.html#old">old</a>')
+    (tmp_path / "INDEX.html").write_text('<script>location.replace("./legacy-navigation.html" + location.hash)</script>')
+    (tmp_path / "legacy-navigation.html").write_text('<span id="old"></span>')
+    assert checker.check_site(tmp_path, "/") == (1, [])
+    (tmp_path / "legacy-navigation.html").write_text('<h1>No old anchor</h1>')
+    assert checker.check_site(tmp_path, "/")[1][0][2] == "missing anchor"
+
+
 def test_extensionless_directory_and_readme_redirect(tmp_path):
     chapter = tmp_path / "chapter"
     chapter.mkdir()

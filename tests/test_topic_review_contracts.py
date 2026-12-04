@@ -61,6 +61,6 @@ def test_topics_keep_their_own_evidence_not_shared_checklists():
     assert "融合不能补授权限" in rag
     assert "校准数据与最终测试分开" in hardware
     assert "../04_evaluation_benchmark.md" in hardware
-    assert "本页没有提供已经实测的转换产物" in hardware
+    assert "需在目标运行时验证后填写" in hardware
     assert "CPU 回退" in hardware
     assert "到达过程" in serving and "服务配置增量" in serving

@@ -10,6 +10,19 @@ def read(path):
     return (DOCS/path).read_text()
 
 
+def test_interface_compatibility_lives_in_code_guide_not_teaching_body():
+    body = read("08_llm_engineering/02_inference_optimization.md")
+    guide = read("appendix/C_code_guide.md")
+    assert "C_code_guide.md#kv-cache-units" in body
+    assert "MiB（1024² 字节）" in body
+    assert "estimate_kv_cache_mb" not in body
+    assert "{#kv-cache-units}" in guide
+    for name in ("estimate_kv_cache_mib", "kv_cache_mib",
+                 "estimate_kv_cache_mb", "kv_cache_mb"):
+        assert name in guide
+    assert "兼容别名" in guide
+
+
 def test_prompt_and_lora_numbers_remain_in_teaching_body():
     project = ROOT/"projects/prompt_comparison"
     prompt = json.loads((project/"reference_results.json").read_text())["metrics"]

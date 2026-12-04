@@ -20,7 +20,7 @@
 
 先读 7.1 的视觉表示与图文匹配，再读 7.2 的音频对照；随后选择架构、输入处理或应用评测。任务所需的视觉观测与指标见 [7.1](01_vision_language.md#分别检查图文匹配、区域定位与空间测量)。
 
-实践从可控表示与配对开始，再训练小投影器，最后用 [COCO与CLIP](../../projects/image_text_retrieval/COCO_RESULTS.md)检查真实图文检索。生成任务见 [7.5](04_applications.md)：改变图像细节，比较描述中的对象、属性和关系；运行开销见 [8.4](../08_llm_engineering/04_evaluation_benchmark.md#workstation-cpu-baseline)。
+实践从可控表示与配对开始，再训练小投影器，最后用 [COCO与CLIP](../../projects/image_text_retrieval/COCO_RESULTS.md)检查真实图文检索。生成任务见 [7.5](04_applications.md)：改变图像细节，比较描述中的对象、属性和关系；运行开销见 [8.1](../08_llm_engineering/04_evaluation_benchmark.md#workstation-cpu-baseline)。
 
 | 小节 | 要回答的问题 |
 |---|---|

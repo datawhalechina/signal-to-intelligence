@@ -57,4 +57,4 @@ python -m projects.prompt_comparison.tool_workflow
 
 该入口用合成订单、固定规则和只读工具演示执行轨迹。训练策略则需要可采样模型、环境重置、可靠奖励、参数更新与独立测试；这些是从执行记录进入Agentic RL训练的新增环节。
 
-**返回：** [5.5 后训练](../05_rl_alignment.md) · **执行控制：** [第 6 章工具专题](../../06_llm_applications/extensions/agent_advanced.md) · **资源测量：** [8.4](../../08_llm_engineering/04_evaluation_benchmark.md)
+**返回：** [5.5 后训练](../05_rl_alignment.md) · **执行控制：** [第 6 章工具专题](../../06_llm_applications/extensions/agent_advanced.md) · **资源测量：** [8.1](../../08_llm_engineering/04_evaluation_benchmark.md)

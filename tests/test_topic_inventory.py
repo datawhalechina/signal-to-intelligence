@@ -41,7 +41,7 @@ def test_inventory_evidence_and_followups_are_present():
 
 
 def test_maintenance_links_inventory_and_matches_completed_lora():
-    text = (INVENTORY.parent / 'E_project_maintenance.md').read_text(encoding='utf-8')
+    text = (INVENTORY.parent / 'E_construction_history.md').read_text(encoding='utf-8')
     assert '[专题审核清单](topic_review_inventory.md)' in text
     row = next(line for line in text.splitlines() if line.startswith('| C2-6（已完成）'))
     assert '已完成真实 LoRA 更新与独立重载' in row

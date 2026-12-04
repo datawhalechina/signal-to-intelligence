@@ -34,6 +34,37 @@ make run-exp-ch08   # 离线，运行第8章 4 个模拟/估算脚本
 make test
 ```
 
+## 常用 Make 命令
+
+| 命令 | 作用 |
+|------|------|
+| `make install` | 安装核心 Python 依赖，等价于 `pip install -e .` |
+| `make install-ml` | 安装深度学习依赖 |
+| `make install-llm` | 安装 LLM API 依赖 |
+| `make install-rag` | 安装 RAG 依赖 |
+| `make install-hf` | 安装 Hugging Face 生态依赖 |
+| `make test` | 运行全部测试 |
+| `make test-cov` | 运行测试并生成覆盖率报告 |
+| `make lint-ch04` | 检查第 4 章代码结构试点与对应测试 |
+| `make run-exp-ch01` | 运行第 1 章主要离线实验 |
+| `make run-exp-ch02` | 运行第 2 章主要离线实验 |
+| `make run-exp-ch03` | 运行第 3 章主要离线实验 |
+| `make run-exp-ch04` | 运行第 4 章主要离线实验 |
+| `make run-exp-ch05` | 运行第 5 章离线实验 |
+| `make run-exp-ch06` | 运行第 6 章 Prompt、微调、RAG、Agent 与系统选型实验 |
+| `make run-exp-ch07` | 运行第 7 章轻量多模态实验 |
+| `make run-exp-ch08` | 运行第 8 章工程实践演示 |
+| `make run-all-exp` | 运行所有默认离线实验 |
+| `make clean` | 删除 Python 构建产物和缓存 |
+| `make clean-cache` | 删除测试、类型检查和覆盖率缓存 |
+| `make docker-check` | 解析 CPU/GPU Compose，不启动服务 |
+| `make docker-up` | 联网构建 CPU 镜像并启动本机认证 Notebook |
+| `make docker-up-gpu` | 按需构建 GPU 镜像并启动；先核对驱动和基础镜像 |
+| `make docker-down` | 停止两套教程服务，保留挂载输出；详情见 [容器说明](../../deploy/README.md) |
+
+命令实现以仓库 Makefile 为准，`make help` 查看完整目标。不使用 Make 时，可运行下方实验清单中的 Python 命令。安装与环境准备见[环境配置](B_environment_setup.md)，贡献与测试约定见[维护说明](E_project_maintenance.md)。
+
+
 ## 目录职责与项目入口
 
 ```text
@@ -108,7 +139,7 @@ Colab 可运行各章 Notebook，但可用 CPU/GPU、会话时长和预装依赖
 | 第1章 DSP | numpy, matplotlib, scipy | — | — |
 | 第2章 优化 | numpy, matplotlib | — | — |
 | 第3章 深度学习 | numpy, matplotlib | — | — |
-| 第4章 Transformer | numpy, matplotlib, networkx¹ | — | — |
+| 第4章 Transformer | numpy, matplotlib | networkx¹ | — |
 | 第5章 LLM基础 | numpy, matplotlib, scipy | openai, anthropic² | llama.cpp / Ollama（本地）或任一 API Key |
 | 第6章 LLM应用 | numpy, matplotlib | langchain, faiss-cpu³ | — |
 | 第7章 多模态 | numpy, matplotlib | torch, Pillow, seaborn, openai-clip⁴ | `clip_alignment_demo.py` 首次运行下载 CLIP 权重⁵ |
@@ -510,6 +541,10 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch07_multimodal
 | `cost_calculator.py` | 使用示意价格卡演示成本算术 | 终端输出 | <1s |
 | `llm_engineering_demo.py` | 可注入模型目录、成本、重试与告警阈值 | 终端输出 | <1s |
 
+#### KV cache 接口与单位 {#kv-cache-units}
+
+`inference_benchmark.py` 使用 `estimate_kv_cache_mib` 与 `kv_cache_mib`，缓存量以 MiB（1024² 字节）报告。旧名称 `estimate_kv_cache_mb` 与 `kv_cache_mb` 为兼容别名，数值同样是 MiB，不是十进制 MB。新调用使用带 `_mib` 的名称。
+
 #### 测试文件：`tests/test_ch08_engineering.py`
 
 | 测试类 | 覆盖内容 |
@@ -534,77 +569,23 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch08_engineerin
 
 ### Q1: 如何配置 LLM API 密钥？
 
-**方法1：** 设置环境变量
-
-```bash
-# Linux/macOS
-export DEEPSEEK_API_KEY="your-key"
-export DASHSCOPE_API_KEY="your-key"
-export ZHIPUAI_API_KEY="your-key"
-export OPENAI_API_KEY="sk-..."
-export ANTHROPIC_API_KEY="sk-ant-..."
-
-# 本地 llama.cpp / Ollama（无需 API Key）
-export LOCAL_LLM_BASE_URL="http://localhost:11434/v1"
-export LOCAL_LLM_MODEL="qwen2.5:7b"
-export OLLAMA_BASE_URL="http://localhost:11434/v1"
-export OLLAMA_MODEL="qwen2.5:7b"
-
-# Windows (PowerShell)
-$env:DEEPSEEK_API_KEY="your-key"
-$env:DASHSCOPE_API_KEY="your-key"
-$env:ZHIPUAI_API_KEY="your-key"
-$env:OPENAI_API_KEY="sk-..."
-$env:ANTHROPIC_API_KEY="sk-ant-..."
-```
-
-**方法2：** 使用不提交到 Git 的 `.env` 文件
-
-创建 `.env` 文件：
-```
-DEEPSEEK_API_KEY=your-key
-DASHSCOPE_API_KEY=your-key
-ZHIPUAI_API_KEY=your-key
-OPENAI_API_KEY=sk-...
-ANTHROPIC_API_KEY=sk-ant-...
-LOCAL_LLM_BASE_URL=http://localhost:11434/v1
-LOCAL_LLM_MODEL=qwen2.5:7b
-OLLAMA_BASE_URL=http://localhost:11434/v1
-OLLAMA_MODEL=qwen2.5:7b
-```
-
-然后在代码中加载：
-```python
-from dotenv import load_dotenv
-load_dotenv()
-```
+凭据注入、接口地址与第 5 章调用步骤统一见[API 配置](B_api_configuration.md#设置环境变量)。不要把密钥或包含密钥的完整环境输出贴入日志、Notebook 或问题报告。
 
 ### Q2: LLM API 调用超时或失败？
 
-**原因：** 网络连接问题、API 配额限制或密钥无效
-
-**解决方案：**
-```bash
-# 检查网络连接
-ping api.openai.com
-
-# 只检查变量是否存在，不打印密钥内容
-python -c "import os; print(bool(os.environ.get('OPENAI_API_KEY')))"
-
-# 再根据当前供应商控制台或 SDK 错误信息检查配额和权限
-```
+先核对脚本实际选择的服务与模型，再按[API 故障排查](B_api_configuration.md#常见问题)检查错误信息、权限和配额。本地服务的进程、端口与变量优先级见[本地推理](B_local_inference.md#常见问题)。
 
 ### Q3: 如何降低 LLM API 的成本？
 
 - 按任务难度和失败成本路由模型，并用当前价格卡重新计算
 - 减少 token 数量（缩短 prompt 和 response）
 - 使用缓存和批处理
-- 参考 [8.3 成本计算](../08_llm_engineering/03_cost_optimization.md)记录请求量、输入输出长度和缓存口径；应用流程与执行记录见 [6.5](../06_llm_applications/05_system_design.md)
+- 参考 [8.4 成本计算](../08_llm_engineering/03_cost_optimization.md)记录请求量、输入输出长度和缓存口径；应用流程与执行记录见 [6.5](../06_llm_applications/05_system_design.md)
 
 ### Q4: 如何在离线环境中运行代码？
 
 某些实验需要网络连接（LLM API 调用），但可以：
-- 运行第1-4章的所有实验（不需要网络）
+- 运行第1-4章的默认轻量实验（图论绘图另需可选依赖）
 - 运行第5章、第6章、第8章的默认离线实验
 - 运行第7章默认离线实验（不下载模型）
 - 使用本地模型替代 API（如 Ollama、LLaMA）

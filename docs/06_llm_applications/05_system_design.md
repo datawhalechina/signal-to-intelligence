@@ -48,7 +48,7 @@ for baseline in ("coarse_without_shape", "full_attributes"):
 |---|---|---|
 | 本节 | 固定请求、候选库与处理顺序 | 输入、输出、候选来源和错误记录 |
 | [7.1](../07_multimodal_llm/01_vision_language.md) | 用独立划分训练小投影器 | 初始与选定权重、正例排名 |
-| [8.1](../08_llm_engineering/01_quantization_distillation.md) | 比较选定权重的数值精度 | 任务指标、权重载荷与回退条件 |
+| [8.3](../08_llm_engineering/01_quantization_distillation.md) | 比较选定权重的数值精度 | 任务指标、权重载荷与回退条件 |
 
 <a id="prompt、微调、rag-和-agent-分别改变什么"></a>
 <a id="决策树"></a>
@@ -105,7 +105,7 @@ python -m projects.prompt_comparison.tool_workflow
 | 原始输出、校验结果与错误类型 | 失败来自表示、资料、生成还是执行？ |
 | 请求次数、输入输出长度与失败处理 | 哪些开销需要交给工程实验测量？ |
 
-模型候选按 [5.3](../05_llm_basics/03_model_families.md)核对架构、训练阶段和交付方式。另写明数据能否离开本地、允许延迟、质量下限与预算，再进入 [8.4 的基线评价](../08_llm_engineering/04_evaluation_benchmark.md)和[部署实验](../08_llm_engineering/extensions/inference_deployment.md)。任务复杂度与模型规模只能帮助建立候选集，实际选择依据是固定任务上的质量与资源测量。
+模型候选按 [5.3](../05_llm_basics/03_model_families.md)核对架构、训练阶段和交付方式。另写明数据能否离开本地、允许延迟、质量下限与预算，再进入 [8.1 的基线评价](../08_llm_engineering/04_evaluation_benchmark.md)和[部署实验](../08_llm_engineering/extensions/inference_deployment.md)。任务复杂度与模型规模只能帮助建立候选集，实际选择依据是固定任务上的质量与资源测量。
 
 ## 本节小结
 
@@ -115,7 +115,7 @@ python -m projects.prompt_comparison.tool_workflow
 
 <a id="示例-用假设配置比较应用路线与成本"></a>
 
-选读：[`system_design_demo.py`](../../code/ch06_llm_applications/system_design_demo.py)可绘制假设配置图，分数和费用为教学设定，不用于给方法排序。费用计算见 [8.3](../08_llm_engineering/03_cost_optimization.md)。
+选读：[`system_design_demo.py`](../../code/ch06_llm_applications/system_design_demo.py)可绘制假设配置图，分数和费用为教学设定，不用于给方法排序。费用计算见 [8.4](../08_llm_engineering/03_cost_optimization.md)。
 
 **继续工程测量：** [第 8 章部署实验](../08_llm_engineering/extensions/inference_deployment.md)
 

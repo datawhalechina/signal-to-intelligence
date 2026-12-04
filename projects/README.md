@@ -115,4 +115,4 @@ projects/
 
 综合多个章节，增加外部信息或工具接入，并设置一个明确的端侧配置作为验收环境。项目同时记录信号保真、跨模态对齐、任务输出、峰值内存、延迟和功耗；设备验收同时检查模型、运行时和硬件配置；表示质量用独立任务指标评价，运行速度与内存不能单独归因于表示效率。
 
-这是后续规划，不是已有完整系统。当前 `image_text_retrieval/system_comparison.py` 只完成合成检索流程的质量与存储对照，不含 LLM 生成、真实设备峰值内存或功耗测量。具体子任务与验收条件见[维护清单](../docs/appendix/E_project_maintenance.md#多模态增强与遗留任务拆分)。
+这是后续规划，不是已有完整系统。当前 `image_text_retrieval/system_comparison.py` 只完成合成检索流程的质量与存储对照，不含 LLM 生成、真实设备峰值内存或功耗测量。具体子任务与验收条件见[建设记录](../docs/appendix/E_construction_history.md#多模态增强与遗留任务拆分)。
