@@ -67,13 +67,13 @@ print("原图区域", restored)
 
 缩放与分块策略见 [7.4](../03_high_resolution.md)。系统组合时重点检查：裁剪框是否仍对应同一原图区域，OCR 坐标是否使用新变换，多图顺序和来源标签是否保持一致。改变输入后应同步更新这些记录，而非只改图像数组。
 
-视觉 token 与质量共同记录；设备峰值内存、时延和部署配置由[第 8 章](../../08_llm_engineering/extensions/inference_deployment.md)统一测量。
+共同记录视觉 token 与任务质量，再按[第 8 章的部署实验](../../08_llm_engineering/extensions/inference_deployment.md)测量设备峰值内存和时延，并保存部署配置。
 
 ## 把类别文本模板留在检索实验中比较 {#零样本图像分类提示}
 
 类别名的不同措辞会改变文本编码输入，属于 [图文检索项目](../../../projects/image_text_retrieval/README.md)的候选表示问题，不是 OCR/工具组合步骤。需要增加模板对照时，另建开发样本，在验证集选模板，固定类别映射后再评价测试集。
 
-当前 [COCO 实测](../../../projects/image_text_retrieval/COCO_RESULTS.md)使用人工描述且不加文本模板，尚未实现类别模板比较。不能用该冻结评价图库选模板，也不把检索成绩写成零样本分类成绩。
+[COCO 实测](../../../projects/image_text_retrieval/COCO_RESULTS.md)使用人工描述，评价的是图文检索。类别模板对照需另定类别集合、标签和分类指标；模板在开发/验证数据上选择，冻结评价图库只用于最终评价。
 
 ## 按组件交接位置检查失败 {#最小系统评测}
 

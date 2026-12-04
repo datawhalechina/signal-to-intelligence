@@ -56,7 +56,7 @@ def test_topics_keep_their_own_evidence_not_shared_checklists():
     serving = (DOCS / "08_llm_engineering/extensions/operations_research_serving.md").read_text()
     assert "独立于训练数据 D" in theory
     assert "不直接套用于分类交叉熵" in theory
-    assert "本页不新增已训练结果" in theory
+    assert "将上述理论判断与实验记录对照" in theory
     assert "开发/验证查询" in rag and "测试查询不用于调整" in rag
     assert "融合不能补授权限" in rag
     assert "校准数据与最终测试分开" in hardware

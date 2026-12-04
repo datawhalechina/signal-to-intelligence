@@ -56,7 +56,8 @@ def test_topic_owns_handoffs_and_preserves_links():
         assert target in text
     assert "ch07_case_studies.png" in text
     assert "不读取任务图像或产生模型预测" in text
-    assert "尚未实现类别模板比较" in text
+    assert "评价的是图文检索" in text
+    assert "冻结评价图库只用于最终评价" in text
     for anchor in ("扩展-多模态系统组合", "多模态-rag", "ocr-与多模态模型的组合",
                    "视觉-agent", "图像尺寸与资源控制", "零样本图像分类提示", "最小系统评测",
                    "文档、图表与多语言任务的迁移练习", "示意-整理文档、图表和多语言任务的评测流程"):

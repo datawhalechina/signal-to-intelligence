@@ -94,4 +94,8 @@ projects/<project-name>/
 └── outputs/            # 本地生成，不提交
 ```
 
-详细要求见[项目说明](../../projects/README.md)。维护文档、图片、代码和 Notebook 时，遵循[项目维护说明](../appendix/E_project_maintenance.md)。
+详细要求见[项目说明](../../projects/README.md)。
+
+## 参与贡献
+
+提交文档、图片、代码或 Notebook 修改前，阅读[项目维护说明](../appendix/E_project_maintenance.md)中的编辑与验证约定。
