@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 800" role="img" aria-labelledby="title desc">
-  <title id="title">从正文、代码或 Notebook 到最低实践和项目</title>
-  <desc id="desc">先读当前章节的概念和例子，再选择代码或 Notebook 运行实验，修改一个参数并解释结果，最后按目标选择更完整的项目。无法解释结果时回查正文和前置知识。实线表示学习步骤，虚线表示回查。</desc>
+  <title id="title">从正文到章节实践与项目扩展</title>
+  <desc id="desc">先读当前章节，再选择脚本、项目基础流程或已有 Notebook 运行实验。改变参数或比较已有配置，保存并解释结果，最后按目标继续项目扩展。无法解释结果时回查正文和前置知识。实线表示学习步骤，虚线表示回查。</desc>
   <style>
     text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
     .title{font-size:28px;font-weight:700}.subtitle{font-size:18px;fill:#526076}.heading{font-size:25px;font-weight:700}.body{font-size:21px}
@@ -10,7 +10,7 @@
   </style>
   <rect width="760" height="800" rx="24" fill="#f8fafc"/>
   <text x="40" y="48" class="title">读一节，运行一次，再解释一个变化</text>
-  <text x="40" y="80" class="subtitle">先完成单章练习，需要更多方法和数据时选择项目。</text>
+  <text x="40" y="80" class="subtitle">章节实践可用项目基础入口，更多对照按需要继续。</text>
 
   <g transform="translate(60 110)">
     <rect width="620" height="120" rx="16" fill="#dbeafe"/>
@@ -21,19 +21,19 @@
   <g transform="translate(60 280)">
     <rect width="620" height="120" rx="16" fill="#ede9fe"/>
     <circle cx="36" cy="34" r="18" fill="#7c3aed"/><text x="36" y="42" class="num">2</text>
-    <text x="70" y="43" class="heading">选代码或 Notebook，运行默认实验</text>
-    <text x="24" y="83" class="body">code/ 运行脚本；notebooks/ 分步执行与调参。</text>
+    <text x="70" y="43" class="heading">选章节入口，运行实验</text>
+    <text x="24" y="83" class="body">脚本、projects/ 基础流程或已有 Notebook。</text>
   </g>
   <g transform="translate(60 450)">
     <rect width="620" height="120" rx="16" fill="#ffedd5"/>
     <circle cx="36" cy="34" r="18" fill="#ea580c"/><text x="36" y="42" class="num">3</text>
     <text x="70" y="43" class="heading">完成章节中的最低实践任务</text>
-    <text x="24" y="83" class="body">只改一个参数，保存图表，解释结果变化。</text>
+    <text x="24" y="83" class="body">改变参数或比较已有配置，保存并解释结果。</text>
   </g>
   <g transform="translate(60 620)">
     <rect width="620" height="120" rx="16" fill="#dcfce7"/>
     <circle cx="36" cy="34" r="18" fill="#16a34a"/><text x="36" y="42" class="num">4</text>
-    <text x="70" y="43" class="heading">按目标选择 projects/ 中的项目</text>
+    <text x="70" y="43" class="heading">按目标继续 projects/ 中的扩展</text>
     <text x="24" y="83" class="body">比较基线与数据，计算指标，分析失败样本。</text>
   </g>
 
