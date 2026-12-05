@@ -169,6 +169,8 @@ make run-project-audio-compression
 
 自动检查先定位空输出、截断、重复片段和匹配异常；需要判断具体事实时，再按疑点选查输入视图。格式通过或匹配分数较高，不自动填成事实正确。
 
+数值保真与任务保真也分别记录：[1.8 的短事件反例](../01_dsp/08_matrix_decomposition.md#task-information-retention)说明总能量几乎保留时，目标事件仍可能被压缩掉。选预算时，先明确要保留什么，再填写事件、对象或生成质量指标。
+
 ## 最低实践任务
 
 图像、音频与生成任选一条路线，按上表保留基线、候选和指标来源。
@@ -191,6 +193,50 @@ make run-project-audio-compression
 ### 生成：复算保存记录，区分速度变化与质量证据
 
 运行 `python -m projects.image_text_retrieval.generation_budget` 读取三档保存结果。选择其中两档，按上表记录实际视觉位置、输出长度、生成中位时间和 CUDA 两类峰值；再查看[自动检查](../../projects/image_text_retrieval/AUTOMATIC_CAPTION_CHECKS.md)，记录达到输出上限的样本与匹配信号。说明为什么当前证据仍不足以决定采用哪一档，并提出一项需要补测的任务质量指标。该入口默认不加载模型，重新推理需按项目说明准备环境。
+
+在仓库根目录启动 Python，执行下面的代码，可把同一预算的记录合成一行。它只读取已保存的 JSON，不需要图片、模型权重或 GPU。
+
+```python
+import json
+from statistics import median
+from projects.image_text_retrieval.generation_budget import REFERENCE, summarize
+from projects.image_text_retrieval.automatic_caption_checks import build_checks
+
+report = json.loads(REFERENCE.read_text(encoding="utf-8"))
+checks = build_checks(report)
+flags_by_budget = {item["budget"]: item for item in checks["conditions"]}
+print("model:", report["common"]["model_id"])
+print("revision:", report["common"]["revision"])
+print("manifest:", report["common"]["manifest_sha256"])
+print("decode:", report["common"]["decode"])
+
+budget_rows = []
+for condition in report["conditions"]:
+    summary = summarize(condition["calls"])
+    positions = [item["counts"]["language_visual_positions"]
+                 for item in condition["diagnostics"]]
+    memory = condition["memory"]["measured"]
+    row = {
+        "budget": condition["budget"],
+        "visual_positions": (min(positions), max(positions)),
+        "output_tokens_median": median(call["output_tokens"] for call in condition["calls"]),
+        "generate_median_seconds": summary["median_seconds"],
+        "generate_p95_seconds": summary["p95_seconds"],
+        "peak_allocated_GiB": memory["cuda_peak_allocated_bytes"] / 2**30,
+        "peak_reserved_GiB": memory["cuda_peak_reserved_bytes"] / 2**30,
+        "cap_count": flags_by_budget[condition["budget"]]["cap_count"],
+        "independent_images": summary["independent_images"],
+    }
+    budget_rows.append(row)
+    print(row)
+print("factual_review_status:", checks["factual_review_status"])
+```
+
+预期三行的视觉位置范围为 54—56、228—247、1036—1080，输出长度中位数为 27.5、32、32。这里读取的是合并后进入语言模型的视觉位置，不是视觉编码器合并前的位置。`cap_count` 为 4、6、6，分母各为 10 张独立图片，表示达到长度上限且未输出结束标记；耗时则由每档 30 次调用复算。`factual_review_status` 为 `not_reviewed`，本例也不计算图文匹配分数。
+
+从三行中选两行填写比较表，并补一句采用判断。例如：“64 档本次生成耗时较低；任务要求的小目标召回尚未测量，因此先保留原配置，待固定标注与质量下限后再比较。”将质量证据不足写成待补测项，不从耗时表推导事实正确率。
+
+若继续做预算选型，先按[质量验收方案](../../projects/image_text_retrieval/CAPTION_QUALITY.md)冻结独立数据、质量下限与资源目标，再生成候选结果；本节回放完成不等于该选型实验已完成。
 
 ## 可选任务：联合验收表示压缩与模型精度 {#进阶任务-把表示压缩与模型精度一起验收}
 

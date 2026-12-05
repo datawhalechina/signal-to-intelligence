@@ -1,5 +1,10 @@
 """Current experiment state is distinct from historical protocols and quality claims."""
 from pathlib import Path
+import json
+import re
+import shlex
+import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -10,6 +15,42 @@ def test_current_project_status_does_not_requeue_completed_budget():
     assert "判断字段保持为空" not in text
     assert "reviewer_01 引导式人工观察" in text
     assert "不能称为独立盲评" in text
+
+
+def test_topic_inventory_separates_completed_budget_from_quality_acceptance():
+    text = (ROOT / 'docs/appendix/topic_review_inventory.md').read_text()
+    assert 'GENERATION_BUDGET_RESULTS.md' in text
+    assert '任务质量门槛和采用判断尚未完成' in text
+    assert '生成模型语言接口预算、GRPO／Agentic RL 训练' not in text
+
+
+def test_quality_protocol_replay_commands_produce_mechanical_signals(tmp_path):
+    page = ROOT / 'projects/image_text_retrieval/CAPTION_QUALITY.md'
+    blocks = re.findall(r'```bash\n(.*?)```', page.read_text(), re.DOTALL)
+    commands = blocks[0].replace('\\\n', '').strip().splitlines()
+    output = tmp_path / 'quality_checks'
+    for command in commands:
+        args = shlex.split(command)
+        assert args[0] == 'python'
+        args[0] = sys.executable
+        if '--output-dir' in args:
+            args[args.index('--output-dir') + 1] = str(output)
+        subprocess.run(args, cwd=ROOT, capture_output=True, text=True, check=True)
+    report = json.loads((output / 'report.json').read_text())
+    assert [item['cap_count'] for item in report['conditions']] == [4, 6, 6]
+    assert report['factual_review_status'] == 'not_reviewed'
+    assert 'clip' not in report
+
+
+def test_quality_protocol_is_linked_without_claiming_new_scores():
+    project = ROOT / 'projects/image_text_retrieval'
+    for filename in ('README.md', 'AUTOMATIC_CAPTION_CHECKS.md', 'GENERATION_BUDGET_RESULTS.md'):
+        assert '(CAPTION_QUALITY.md)' in (project / filename).read_text()
+    text = (project / 'CAPTION_QUALITY.md').read_text()
+    assert '参考指标、对象解析和新划分尚未实现' in text
+    assert '标注 SHA-256' in text
+    assert '不直接算幻觉' in text
+    assert '不能事后补填并声称通过' in text
 
 
 def test_maintenance_separates_cpu_history_gpu_evidence_and_optional_human_checks():

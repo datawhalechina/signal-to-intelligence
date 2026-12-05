@@ -76,4 +76,4 @@
 
 本轮清单中的内容复核已收尾：31 篇完成各自标注范围的专项检查，1 篇作为兼容导读；这不是全部命题、真实模型或设备均已验证。后续发现具体错误再定位修订，不继续以“剩余专题”泛化扩写。已有图文项目后续完成[CLIP真实输入预算](../../projects/image_text_retrieval/INPUT_BUDGET.md)，联合记录位置、检索、视觉前向与进程RSS，不把它记作语言接口压缩或端侧成绩。
 
-页面展示另查近期改动的公式、代码块、图片和窄屏滚动。图像生成的独立人工判断仍按[复核说明](../../projects/image_text_retrieval/CAPTION_REVIEW.md)办理；本清单和页面截图不能代替事实复核。CLIP编码预算已实测，生成模型语言接口预算、GRPO／Agentic RL 训练、目标设备验收仍为增量，不计入专题审核完成数量。
+页面展示另查近期改动的公式、代码块、图片和窄屏滚动。图像生成的独立人工判断仍按[复核说明](../../projects/image_text_retrieval/CAPTION_REVIEW.md)办理；本清单和页面截图不能代替事实复核。CLIP 编码预算与 [Qwen 三档语言接口预算](../../projects/image_text_retrieval/GENERATION_BUDGET_RESULTS.md)已实测；后者已核对实际视觉位置、生成输出与工作站资源，任务质量门槛和采用判断尚未完成。真实 GRPO／Agentic RL 参数训练与目标设备验收仍为增量，不计入专题审核完成数量。
