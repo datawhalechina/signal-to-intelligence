@@ -22,7 +22,44 @@ OUTPUT_PATH = Path("assets/ch02_linear_logistic_regression.png")
 
 
 def sigmoid(z):
-    return 1 / (1 + np.exp(-np.clip(z, -500, 500)))
+    z = np.asarray(z, dtype=float)
+    small = np.exp(-np.abs(z))
+    return np.where(z >= 0, 1 / (1 + small), small / (1 + small))
+
+
+def _binary_data(x, y):
+    """Normalize binary labels before arithmetic, avoiding unsigned wrap/broadcast."""
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    if y.ndim == 1:
+        y = y.reshape(-1, 1)
+    if x.ndim != 2 or not all(x.shape) or y.shape != (len(x), 1):
+        raise ValueError("Expected nonempty X (n, d) and binary y (n,) or (n, 1).")
+    if not np.isfinite(x).all() or not np.isfinite(y).all() or not np.isin(y, [0, 1]).all():
+        raise ValueError("Expected finite features and binary labels 0 or 1.")
+    return x, y
+
+
+def _logistic_scores(x, w, b):
+    w = np.asarray(w, dtype=float)
+    if w.shape != (x.shape[1], 1) or np.ndim(b) != 0:
+        raise ValueError("Expected weights (d, 1) and a scalar bias.")
+    if not np.isfinite(w).all() or not np.isfinite(b):
+        raise ValueError("Expected finite weights and bias.")
+    return x @ w + b
+
+
+def logistic_loss_and_gradients(x, y, w, b):
+    """Binary cross-entropy from logits, with gradients of the same objective.
+
+    Labels may have shape (n,) or (n, 1); predictions use (n, 1).
+    The signed-margin form avoids
+    probability clipping and cancellation for large, correctly signed logits.
+    """
+    x, y = _binary_data(x, y)
+    logits = _logistic_scores(x, w, b)
+    loss = np.logaddexp(0, (1 - 2 * y) * logits).mean()
+    residual = sigmoid(logits) - y
+    return float(loss), x.T @ residual / len(x), float(residual.mean())
 
 
 def generate_linear_regression_data(n_samples=N_SAMPLES, noise_std=0.5, seed=42):
@@ -189,19 +226,15 @@ def generate_logistic_regression_data(n_samples=N_SAMPLES, seed=42):
 
 
 def train_logistic_regression(x, y, learning_rate=LEARNING_RATE, epochs=EPOCHS, seed=42):
+    x, y = _binary_data(x, y)
     rng = np.random.RandomState(seed + 3)
     w = rng.randn(x.shape[1], 1) * 0.1
     b = 0.0
     losses = []
 
     for _ in range(epochs):
-        z = x @ w + b
-        y_pred = sigmoid(z)
-        loss = -np.mean(y * np.log(y_pred + 1e-8) + (1 - y) * np.log(1 - y_pred + 1e-8))
+        loss, dw, db = logistic_loss_and_gradients(x, y, w, b)
         losses.append(loss)
-
-        dw = x.T @ (y_pred - y) / len(x)
-        db = np.mean(y_pred - y)
 
         w -= learning_rate * dw
         b -= learning_rate * db
@@ -210,7 +243,8 @@ def train_logistic_regression(x, y, learning_rate=LEARNING_RATE, epochs=EPOCHS, 
 
 
 def classification_accuracy(x, y, w, b):
-    y_pred = sigmoid(x @ w + b)
+    x, y = _binary_data(x, y)
+    y_pred = sigmoid(_logistic_scores(x, w, b))
     y_pred_class = (y_pred > 0.5).astype(int)
     return np.mean(y_pred_class == y)
 
@@ -249,7 +283,10 @@ def print_summary(result):
     print(f"学习到的参数: w={result['w_lr'][0, 0]:.4f}, b={result['b_lr']:.4f}")
     print("真实参数: w=2.0000, b=1.0000")
     print(f"初始损失: {result['losses_lr'][0]:.6f}")
-    print(f"最终损失: {result['losses_lr'][-1]:.6f}")
+    final_mse, _, _ = linear_mse_and_gradients(
+        result['X_lr'], result['y_lr'], result['w_lr'], result['b_lr']
+    )
+    print(f"更新后损失: {final_mse:.6f}")
     print()
 
     print("=" * 70)
@@ -257,8 +294,12 @@ def print_summary(result):
     print("=" * 70)
     print(f"学习到的参数: w={result['w_logistic'].flatten()}")
     print(f"初始损失: {result['losses_logistic'][0]:.6f}")
-    print(f"最终损失: {result['losses_logistic'][-1]:.6f}")
-    print(f"分类准确率: {result['accuracy']:.4f}")
+    final_cross_entropy, _, _ = logistic_loss_and_gradients(
+        result['X_logistic'], result['y_logistic'],
+        result['w_logistic'], result['b_logistic']
+    )
+    print(f"更新后损失: {final_cross_entropy:.6f}")
+    print(f"训练分类准确率: {result['accuracy']:.4f}")
     print()
 
 
@@ -300,7 +341,8 @@ def plot_results(result, output_path=OUTPUT_PATH):
     z = sigmoid(np.c_[xx.ravel(), yy.ravel()] @ w_logistic + b_logistic)
     z = z.reshape(xx.shape)
 
-    ax.contourf(xx, yy, z, levels=20, cmap="RdBu", alpha=0.6)
+    ax.contourf(xx, yy, z, levels=np.linspace(0, 1, 21), cmap="RdBu_r", alpha=0.6)
+    ax.contour(xx, yy, z, levels=[0.5], colors="black", linewidths=1)
     ax.scatter(
         x_logistic[y_logistic.flatten() == 0, 0],
         x_logistic[y_logistic.flatten() == 0, 1],
@@ -376,7 +418,7 @@ def main():
         print(f"Report saved to: {args.report_path}")
         print(f"Figure saved to: {plot_training_workflow(report, args.figure_path)}")
         return
-    result = run_experiment()
+    result = run_experiment(seed=args.seed)
     print_summary(result)
     output_path = plot_results(result)
     print(f"Figure saved to: {output_path}")

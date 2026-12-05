@@ -90,6 +90,15 @@ $$
 \frac{\partial L}{\partial b}=\frac{1}{n}\sum_{i=1}^{n}(\hat{y}_i-y_i)
 $$
 
+直接对接近 0 或 1 的概率取对数容易产生数值问题。脚本从分数 $z_i=(Xw+b)_i$ 计算同一个交叉熵：
+
+$$
+L=\frac{1}{n}\sum_i\operatorname{softplus}((1-2y_i)z_i),\qquad
+\operatorname{softplus}(u)=\log(1+e^u).
+$$
+
+代码用 [`np.logaddexp(0, u)`](https://numpy.org/doc/stable/reference/generated/numpy.logaddexp.html) 实现稳定计算。若真值为 1、分数为 −1000，损失应约为 1000；给概率加一个小常数再取对数，会掩盖这种高置信错误。
+
 逻辑回归输出位于 0 到 1 的概率估计，但实际校准程度需要用独立数据检查；其决策边界在原始特征空间中仍是线性的。
 
 [5.6 的概率评分算例](../05_llm_basics/06_evaluation.md#probability-calibration)会固定预测标签，只改变分数尺度，检查准确率不变时 Brier 与负对数似然怎样变化。
@@ -127,12 +136,40 @@ $$
 
 ![Linear and Logistic Regression](/assets/ch02_linear_logistic_regression.png)
 
-*图2.5：连续值拟合与二分类的输出、损失和决策边界。*
+*图2.5：连续值拟合与二分类的训练损失。分类面板中蓝色对应类别 0、红色对应类别 1，黑线是正类概率为 0.5 的分界。*
 
 **代码文件：** [`code/ch02_optimization/linear_logistic_regression.py`](../../code/ch02_optimization/linear_logistic_regression.py)  
 **运行方式：** `python code/ch02_optimization/linear_logistic_regression.py`
 
-运行后改变特征尺度或学习率，观察损失曲线和边界是否变化。
+逻辑回归接口接收 `(n, d)` 特征和 `(n,)` 或 `(n, 1)` 的 0／1 标签，统一为浮点列向量后计算损失与准确率。训练曲线记录每次更新前的损失；终端的“更新后损失”使用返回的参数重新计算，与输出的训练准确率对应同一个模型。
+
+### 固定数据，比较 20 次与 200 次逻辑回归更新
+
+在仓库根目录运行以下代码；复用脚本的数据、梯度与初始化，只改变更新次数：
+
+```python
+import importlib.util
+import numpy as np
+
+spec = importlib.util.spec_from_file_location(
+    "regression_demo", "code/ch02_optimization/linear_logistic_regression.py"
+)
+regression_demo = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(regression_demo)
+x, y = regression_demo.generate_logistic_regression_data(seed=42)
+logistic_rows = []
+for updates in (20, 200):
+    w, b, _ = regression_demo.train_logistic_regression(
+        x, y, epochs=updates, seed=42
+    )
+    final_loss, _, _ = regression_demo.logistic_loss_and_gradients(x, y, w, b)
+    accuracy = regression_demo.classification_accuracy(x, y, w, b)
+    logistic_rows.append({"updates": updates, "train_loss": final_loss,
+                          "train_accuracy": float(accuracy)})
+print(logistic_rows)
+```
+
+完成标准：保存两行更新次数、更新后训练交叉熵和训练准确率，解释损失与准确率是否同时变化。这里检查优化过程；独立数据上的模型选择与测试评价沿用 [2.1 的训练流程](01_gradient_descent.md)，不根据这两行训练分数判断泛化质量。
 
 ---
 
