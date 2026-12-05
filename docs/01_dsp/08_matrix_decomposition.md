@@ -172,7 +172,7 @@ $$\mathbf{Q}_s^H \mathbf{Q}_w = 0$$
 - 人脸识别：从人脸图像提取特征脸（eigenfaces）
 - 心电图分析：提取心跳的主要特征
 
-PCA、SVD 以及基于滤波器组的特征（如 MFCC、HOG、SIFT）都可用于压缩或描述信号。PCA 和 SVD 按线性代数准则选择方向，手工特征由设计者规定变换；神经网络则根据训练目标学习表示。三者的假设与适用范围不同，详见 [第3章深度学习基础](../03_deep_learning_fast/02_cnn_essence.md)。
+PCA 和 SVD 可用于降维与低秩近似；MFCC 使用频带能量、对数与倒谱变换描述音频，HOG 汇总局部梯度方向，SIFT 则包含局部关键点及其描述。后面三者不能统一归为同一种滤波器组方法。比较这些表示时，先检查保留的频率、方向或局部结构，再与根据任务损失学习的神经网络表示对照，详见 [第3章深度学习基础](../03_deep_learning_fast/02_cnn_essence.md)。
 
 下面的示例从 200 个合成图像块计算 PCA，并按公式生成八个方向的 Gabor 滤波器，用来比较两种基函数的纹理；脚本没有训练 CNN。可学习卷积核的训练过程见 [3.2 CNN 实验](../03_deep_learning_fast/02_cnn_essence.md)。
 
@@ -231,6 +231,31 @@ $$\mathbf{Y} = \mathbf{S} + \mathbf{W}$$
 - 阈值和保留秩需要根据噪声水平或验证指标选择；小奇异值方向也可能包含任务需要的信息
 
 ---
+
+### 实践：低秩近似保留能量，却丢掉短事件 {#task-information-retention}
+
+重构误差回答数值变化有多大，任务指标回答所需事件还能否被找到。构造两通道观测：第一通道恒为 100，第二通道只有一个幅度为 1 的短事件。保持输入不变，用未中心化的 SVD 做秩 1 重构，再用事先固定的第二通道阈值 0.5 检查事件：
+
+```python
+import numpy as np
+
+event_observation = np.zeros((16, 2))
+event_observation[:, 0] = 100.0
+event_observation[8, 1] = 1.0
+u, singular_values, vt = np.linalg.svd(event_observation, full_matrices=False)
+rank_one = (u[:, :1] * singular_values[:1]) @ vt[:1]
+relative_error = np.linalg.norm(event_observation - rank_one) / np.linalg.norm(event_observation)
+retained_energy = singular_values[0]**2 / np.sum(singular_values**2)
+event_threshold = 0.5
+event_before = np.flatnonzero(event_observation[:, 1] >= event_threshold)
+event_after = np.flatnonzero(rank_one[:, 1] >= event_threshold)
+print("relative error / retained energy:", relative_error, retained_energy)
+print("event positions before / after:", event_before, event_after)
+```
+
+相对 Frobenius 重构误差约 0.00242，保留能量超过 99.99%，但原来索引 8 的事件在阈值判决中消失。大幅值常量主导了总能量，秩 1 目标没有要求保留第二通道的事件。这是固定输入与固定检测器的反例，不是多样本检测率或真实故障识别成绩；这里也没有执行 PCA 的中心化。
+
+迁移到表示学习时，先规定哪些事件、对象或时间边界要保留，再与重构误差一起检查。第 7.2 节的时间分箱和第 8.6 节的输入预算沿用这一检查方法；单位不同的多通道还需先确定尺度与误差权重，不能直接把幅值较小解释为不重要。
 
 ## 从子空间到频率估计
 
