@@ -56,7 +56,8 @@ def test_agent_is_distinguished_from_deterministic_tool_workflows():
     agent = read_doc("06_llm_applications/04_agent.md")
     system = read_doc("06_llm_applications/05_system_design.md")
 
-    assert "普通工作流通常更简单、可测" in agent
+    assert "条件分支、循环和参数传递都可以由确定性规则编排" in agent
+    assert "模型在运行时决定工具、步骤或停止" in agent
     assert "步骤通常不独立" in agent
     assert "拆成多个 Agent 不会自动提高可靠性" in agent
     assert "需要工具”和“需要 Agent" in agent

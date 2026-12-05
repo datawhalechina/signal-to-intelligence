@@ -312,7 +312,7 @@ for temperature in (0.5, 1.0, 2.0):
 <span id="scaling-laws-规模与训练损失的经验关系"></span>
 <span id="gpt-系列演化-作为训练路线案例"></span>
 
-完成微型训练后，可在[训练专题](extensions/llm_training_details.md)继续比较模型规模、数据与计算预算，以及 GPT 系列的训练路线案例。Scaling Laws 是特定实验范围内的经验关系，不能直接从这个六句语料实验外推到大型模型。
+完成微型训练后，可在[训练专题](extensions/llm_training_details.md)继续比较模型规模、数据与计算预算。Scaling Laws 是特定实验范围内的经验关系，不能直接从这个六句语料实验外推到大型模型。
 
 ## 本节小结
 

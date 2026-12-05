@@ -240,7 +240,7 @@ Masked Self-Attention
 
 ## 为什么现代 LLM 大多采用 Decoder-only？
 
-这是 Chapter 4 最重要的桥接点之一。
+这里把因果注意力的可见前缀，与第 5 章的下一 token 训练目标和逐步生成连接起来。
 
 ### 1. 与因果语言建模直接对应
 Decoder-only 可直接训练 next-token prediction：给定前文，预测下一个 token。文本本身即可构造输入—目标对，但数据质量、授权和治理仍需单独处理。

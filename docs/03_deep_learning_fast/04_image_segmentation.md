@@ -129,7 +129,33 @@ python code/ch03_deep_learning_fast/detection_segmentation_demo.py
 
 *图 3.4b：左图是输入，中图是像素级语义掩码，右图把掩码和边界叠加到原图。观察矩形框包含了多少背景，以及掩码是否保留窄区域、孔洞和真实边界。*
 
-最低实践任务：任选一个不规则目标，分别用矩形框和二值掩码表示它，记录两种表示包含的前景像素、背景像素和边界误差。完成标准：能说明框适合快速定位、掩码适合区域测量，但两者都没有提供目标深度。
+### 最低实践：固定 L 形真值，统计误纳背景与漏掉前景
+
+另用一个 L 形二值区域作为真值，比较其外接框填充区域与一份人为扰动的掩码。每个数都对同一份真值计算，而不是把自己画出的掩码既当预测又当真值：
+
+```python
+import numpy as np
+
+true_mask = np.zeros((12, 12), dtype=bool)
+true_mask[2:10, 2:4] = True
+true_mask[8:10, 2:10] = True
+box_mask = np.zeros_like(true_mask)
+box_mask[2:10, 2:10] = True
+perturbed_mask = true_mask.copy()
+perturbed_mask[2:4, 2:4] = False
+perturbed_mask[4:6, 6:8] = True
+mask_counts = {}
+for name, predicted in {"box_fill": box_mask, "perturbed_mask": perturbed_mask}.items():
+    tp = int(np.sum(predicted & true_mask))
+    fp = int(np.sum(predicted & ~true_mask))
+    fn = int(np.sum(~predicted & true_mask))
+    mask_counts[name] = {"tp": tp, "fp": fp, "fn": fn, "iou": tp / (tp + fp + fn)}
+    print(name, mask_counts[name])
+```
+
+真值含 28 个前景像素。外接框覆盖 64 个像素，其中误纳背景 36 个、漏掉前景 0 个，IoU 为 0.4375；扰动掩码误纳和漏掉各 4 个，IoU 为 0.75。扰动掩码与真值面积相同，覆盖的区域仍不同。
+
+完成标准：保存真值、两种表示与计数表，再只改变一次扰动位置或大小，解释 TP／FP／FN 的变化。这个任务比较空间表示，不训练分割模型，也不测深度。边界质量留作选做：先指定参考边界提取方式及像素容差，再使用下表指标。
 
 需要继续验证位姿、三角化和深度误差时，进入[空间感知综合项目](../../projects/spatial_perception/README.md)。该项目先使用合成真值隔离几何误差，暂不把 SAM 输出或单目深度预测冒充为几何真值。
 
