@@ -316,6 +316,34 @@ $$
 
 常见选择为 $\Omega(\mathbf w)=\|\mathbf w\|_2^2$，但权重衰减与“把 L2 项直接加到损失”在所有优化器中并不完全等价。
 
+### 高斯参数先验与 L2 系数 {#map-l2-reference}
+
+设 $\mathbf X\in\mathbb R^{N\times d}$、$\mathbf w,\boldsymbol\mu\in\mathbb R^d$，观测噪声独立同分布为 $\mathcal N(0,\sigma^2)$，先验为 $\mathcal N(\boldsymbol\mu,\tau^2\mathbf I)$，两个方差均为已知正数。负对数后验中与参数有关的项为
+
+$$
+J(\mathbf w)=\frac{\|\mathbf y-\mathbf X\mathbf w\|_2^2}{2\sigma^2}
++\frac{\|\mathbf w-\boldsymbol\mu\|_2^2}{2\tau^2}.
+$$
+
+若拟合项使用平方误差和，等价正则系数为 $\lambda_{\mathrm{sum}}=\sigma^2/\tau^2$；若使用平均 MSE，则为 $\lambda_{\mathrm{mean}}=\sigma^2/(N\tau^2)$。两者均将系数乘在 $\|\mathbf w-\boldsymbol\mu\|_2^2$ 前，约定全部参数分量都受先验约束。推导与非零先验算例见 [2.5](../02_optimization/05_linear_logistic_regression.md#map-regularization)。
+
+### LMS 更新与指数移动平均 {#lms-ema-reference}
+
+实数输入 $\mathbf x_t\in\mathbb R^d$、目标 $d_t$、残差 $e_t=d_t-\mathbf w_t^{\mathsf T}\mathbf x_t$，按单样本损失 $\ell_t=e_t^2$ 更新：
+
+$$
+\nabla\ell_t=-2e_t\mathbf x_t,\qquad
+\mathbf w_{t+1}=\mathbf w_t+2\eta e_t\mathbf x_t.
+$$
+
+对给定的梯度序列，指数移动平均为
+
+$$
+\mathbf m_t=\beta\mathbf m_{t-1}+(1-\beta)\mathbf g_t,\qquad 0\le\beta<1.
+$$
+
+LMS 改变参数，EMA 聚合历史；将 EMA 用作动量时，再由其输出构造参数更新。初始化与启动偏差分别说明，数值练习见 [2.2](../02_optimization/02_adaptive_optimizers.md#lms-update)。
+
 ### 常用损失
 
 均方误差：

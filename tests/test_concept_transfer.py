@@ -46,6 +46,44 @@ def test_dsp_comparisons_keep_parameter_sources_and_quantization_conditions():
 
 
 
+def test_lms_documented_step_matches_implementation(load_code_module):
+    scope = example('02_optimization/02_adaptive_optimizers.md', 'lms_input =')
+    np.testing.assert_allclose(scope['gradient'], [-6., -12.])
+    np.testing.assert_allclose(scope['updated'], [.3, .6])
+    module = load_code_module('code/ch02_optimization/lms_vs_adam.py')
+    fitted, losses = module.train_lms(scope['lms_input'][None, :], np.array([scope['target']]),
+                                     learning_rate=scope['learning_rate'], epochs=1)
+    np.testing.assert_allclose(fitted, scope['updated'])
+    np.testing.assert_allclose(losses, [2.25])
+
+
+
+def test_gradient_smoothing_preserves_constant_input_and_exposes_lag():
+    scope = example('02_optimization/02_adaptive_optimizers.md', 'smoothing_results = {}')
+    for beta, values in scope['smoothing_results'].items():
+        np.testing.assert_allclose(values[:8], np.ones(8))
+        np.testing.assert_allclose(values[8:], -1 + 2 * beta ** np.arange(1, 13))
+    assert np.flatnonzero(scope['smoothing_results'][.5][8:] < 0)[0] + 1 == 2
+    assert np.flatnonzero(scope['smoothing_results'][.9][8:] < 0)[0] + 1 == 7
+
+
+
+def test_map_and_l2_example_use_same_prior_and_loss_normalization():
+    scope = example('02_optimization/05_linear_logistic_regression.md', 'map_inputs =')
+    x, y = scope['map_inputs'], scope['targets']
+    w, mu = scope['map_weights'], scope['prior_mean']
+    np.testing.assert_allclose(w, scope['posterior_mean'])
+    residual = x @ w - y
+    sum_gradient = 2 * x.T @ residual + 2 * scope['penalty_sum'] * (w - mu)
+    mean_gradient = 2 * x.T @ residual / len(y) + 2 * scope['penalty_mean'] * (w - mu)
+    np.testing.assert_allclose(sum_gradient, np.zeros(2), atol=1e-14)
+    np.testing.assert_allclose(mean_gradient, np.zeros(2), atol=1e-14)
+    assert scope['penalty_sum'] == .25
+    assert scope['penalty_mean'] == .25 / 3
+    assert not np.allclose(w, np.linalg.solve(x.T @ x + .25 * np.eye(2), x.T @ y))
+
+
+
 def test_low_rank_energy_retention_does_not_guarantee_event_retention():
     scope = example('01_dsp/08_matrix_decomposition.md', 'event_observation =')
     assert scope['relative_error'] < .0025

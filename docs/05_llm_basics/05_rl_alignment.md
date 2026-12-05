@@ -6,7 +6,7 @@
 
 ## 从滤波误差到回答评分：先确定反馈来自哪里 {#预训练目标与应用目标不同}
 
-第 2 章的 LMS 用期望输出与当前输出的差构造更新信号；语言模型也需要先说明“拿什么检查输出”。有示范回答时，可以计算后继 token 的交叉熵；只有比较或程序评分时，需要另行构造策略学习信号。
+[第 2.2 节的 LMS](../02_optimization/02_adaptive_optimizers.md#lms-update)用目标输出与当前输出的差构造更新信号；语言模型也需要先说明“拿什么检查输出”。有示范回答时，可以计算后继 token 的交叉熵；只有比较或程序评分时，需要另行构造策略学习信号。
 
 迁移的是“定义反馈，再计算更新”的步骤。LMS 的幅值残差与回答奖励不是同一数学量，不能直接把奖励当作滤波误差代入原更新式。
 
@@ -99,6 +99,29 @@ python code/ch05_llm_basics/grpo_math.py
 这是目标函数算例：使用手工配置的概率与固定单token候选，计算组内优势、正负优势下的裁剪项及有限动作空间上的精确KL。它不执行模型采样或参数更新。
 
 改变一条奖励，再把所有奖励改成相同值；比较概率比低于 0.8、高于 1.2 时的正负优势项。保存原始分数、优势、代理目标和 KL，说明哪些来自奖励、哪些来自参考约束。公式、算例边界和零方差处理见[训练目标专题](extensions/alignment_details.md#grpo-组内优势与裁剪目标)。
+
+在仓库根目录运行以下对照。三组复用相同的新旧策略与参考分布，只改变奖励：
+
+```python
+import numpy as np
+from notebooks.bootstrap import load_code_module
+
+demo = load_code_module("code/ch05_llm_basics/grpo_math.py")
+old = np.full(4, 0.25)
+current = np.array([0.30, 0.20, 0.30, 0.20])
+reference = old.copy()
+comparison = {}
+for name, rewards in (("baseline", [1, 0, 1, 0]),
+                      ("one_changed", [1, 1, 1, 0]),
+                      ("all_equal", [1, 1, 1, 1])):
+    advantages = demo.relative_advantages(rewards)
+    objective = demo.surrogate(current, old, reference, np.arange(4), rewards)
+    comparison[name] = {"advantages": advantages, "objective": objective}
+    print(name, "advantages:", advantages, "objective:", objective)
+print("sign_check:", demo.clipped_terms([0.6, 0.6, 1.4, 1.4], [1, -1, 1, -1]))
+```
+
+奖励全部相等时，组内优势为零；当前策略与参考策略仍有差异，目标中还保留负的 KL 约束项，因此总目标未必为零。最后一行的四项分别约为 `0.6、-0.8、1.2、-1.4`，用来核对裁剪对正负优势的不同作用。
 
 选读：[`rlhf_pipeline.py`](../../code/ch05_llm_basics/rlhf_pipeline.py)保留合成奖励／KL 曲线，仅用于练习监控记录，不作为模型训练成绩。
 

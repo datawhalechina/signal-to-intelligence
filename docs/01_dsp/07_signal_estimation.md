@@ -147,6 +147,8 @@ $$p(\theta|\mathbf{y}) = \frac{p(\mathbf{y}|\theta) p(\theta)}{p(\mathbf{y})}$$
 **1. 最大后验估计（MAP）**
 $$\hat{\theta}_{\text{MAP}} = \arg\max_{\theta} p(\theta|\mathbf{y})$$
 
+把后验取负对数，可以将似然与先验写成两项优化目标。[2.5 的线性高斯算例](../02_optimization/05_linear_logistic_regression.md#map-regularization)会推导高斯参数先验对应的 L2 正则项，并核对平方误差和与平均 MSE 的系数差别。
+
 **2. 最小均方误差估计（MMSE）**
 $$\hat{\theta}_{\text{MMSE}} = \mathbb E[\theta|\mathbf{y}] = \int \theta\,p(\theta|\mathbf{y})\,d\theta$$
 

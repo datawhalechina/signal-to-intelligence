@@ -29,6 +29,45 @@ $$
 
 参数可用闭式解或梯度方法估计。线性回归只能直接表示输入特征的线性组合；加入多项式等变换后，模型对变换后的特征仍是线性的。
 
+### 高斯先验怎样得到 L2 正则项 {#map-regularization}
+
+[1.7 的 MAP](../01_dsp/07_signal_estimation.md#贝叶斯估计)最大化后验；取负对数后，可以得到“数据拟合项 + 参数约束项”。例如，观测模型为 $\mathbf y=X\mathbf w+\boldsymbol\epsilon$，各观测噪声独立且服从 $\mathcal N(0,\sigma^2)$，参数先验为 $\mathbf w\sim\mathcal N(\boldsymbol\mu,\tau^2I)$，其中 $\sigma^2,\tau^2>0$ 已知。忽略与 $\mathbf w$ 无关的常数，负对数后验为
+
+$$
+J(\mathbf w)=\frac{\lVert\mathbf y-X\mathbf w\rVert_2^2}{2\sigma^2}
++\frac{\lVert\mathbf w-\boldsymbol\mu\rVert_2^2}{2\tau^2}.
+$$
+
+乘以正常数 $2\sigma^2$ 不改变最优点，得到平方误差和加 $\lambda\lVert\mathbf w-\boldsymbol\mu\rVert_2^2$，其中 $\lambda=\sigma^2/\tau^2$。若拟合项改为本节的平均 MSE，正则系数也要除以样本数 $n$。先验均值为零时，就是常见的 L2 参数惩罚。
+
+```python
+import numpy as np
+
+map_inputs = np.array([[1., 0.], [0., 1.], [1., 1.]])
+targets = np.array([1., 2., 2.5])
+prior_mean = np.array([0.2, -0.2])
+noise_variance, prior_variance = 0.25, 1.0
+penalty_sum = noise_variance / prior_variance
+penalty_mean = penalty_sum / len(targets)
+map_weights = np.linalg.solve(
+    map_inputs.T @ map_inputs + penalty_sum * np.eye(2),
+    map_inputs.T @ targets + penalty_sum * prior_mean,
+)
+posterior_precision = map_inputs.T @ map_inputs / noise_variance + np.eye(2) / prior_variance
+posterior_mean = np.linalg.solve(
+    posterior_precision,
+    map_inputs.T @ targets / noise_variance + prior_mean / prior_variance,
+)
+print("MAP / posterior mean:", map_weights, posterior_mean)
+print("sum / mean loss penalty:", penalty_sum, penalty_mean)
+```
+
+核对两种计算得到同一个参数向量；在这个线性高斯模型中，后验为高斯分布，均值与众数相同。这里给全部参数分量加先验，不另设免惩罚的截距。改变先验均值或方差时，应固定观测，检查参数与预测怎样变化；这个算例说明目标函数的对应关系，不保证新先验提高测试质量。
+
+神经网络也可使用参数正则项，但具体先验解释要回到所用概率模型。L2 与优化器权重衰减的关系见[正则化专题](extensions/advanced_optimization.md#e2-5-正则化与优化不是一回事)，Prompt 中的背景信息则是模型输入，不是此处的参数先验。
+
+方差、样本数与正则系数的速查见[附录 A.5](../appendix/A_math_reference.md#map-l2-reference)。
+
 ## 逻辑回归
 
 二分类时，逻辑回归先计算线性分数，再用 Sigmoid 得到模型对正类条件概率的估计：
