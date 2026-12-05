@@ -38,6 +38,8 @@ N=\left\lceil\frac{H}{P_h}\right\rceil
   \left\lceil\frac{W}{P_w}\right\rceil.
 $$
 
+这个计数假设边缘不足一块时先补边；若直接丢弃不完整 patch，应改用向下取整。本节脚本采用后一种方式，下面用可整除的图像尺寸比较 patch 大小，避免混入边界处理差异。
+
 经过线性投影和位置表示后，视觉编码器接收
 
 $$
@@ -57,6 +59,22 @@ $$
 
 **代码文件：** [`code/ch07_multimodal_llm/vit_patches.py`](../../code/ch07_multimodal_llm/vit_patches.py)  
 **运行方式：** `python code/ch07_multimodal_llm/vit_patches.py`
+
+最低对照可在仓库根目录运行，不重新生成教程图片：
+
+```python
+from notebooks.bootstrap import load_code_module
+
+demo = load_code_module("code/ch07_multimodal_llm/vit_patches.py")
+patch_results = {}
+for size in (16, 32):
+    result = demo.run_experiment(img_size=224, patch_size=size, d_model=32)
+    patch_results[size] = result
+    print("patch:", size, "count:", result["num_patches"],
+          "flattened:", result["patches"].shape, "embedded:", result["embeddings"].shape)
+```
+
+两组分别得到 196 和 49 个 patch；嵌入维度都为 32，位置数量与向量维度分开记录。完成后运行 `python -m projects.image_text_retrieval.main`，查看 `projects/image_text_retrieval/outputs/metrics.json` 中完整属性、遗漏形状和错配文本的双向指标。分块示例使用随机投影，检索项目使用属性编码器；保存各自结果，不把修改 patch 大小解释成该检索器的性能变化。
 
 patch 不是越小越好。减小 patch 会保留更多空间细节，同时增加视觉 token 数。标准全注意力若序列长度为 $N$、特征维度为 $d$，注意力分数矩阵包含 $N^2$ 个元素，主要矩阵计算量近似为 $O(N^2d)$；若显式保存分数或概率矩阵，相应中间存储近似随 $N^2$ 增长。
 
@@ -174,6 +192,44 @@ $$
 | 定位与细粒度理解 | IoU、区域召回、文字识别指标 | 全局向量掩盖局部位置与边界 |
 
 按输入质量、目标尺度、语言、领域和类别频率做分组评测。若图文检索正常，但定位或 OCR 失败，优先检查特征粒度、图像分辨率和细节压缩是否满足任务需要。
+
+### 候选库里没有正确项时，怎样拒绝匹配 {#retrieval-rejection}
+
+[1.6 的检测阈值](../01_dsp/06_signal_detection.md)先定义正负类，再比较接受与拒绝。检索也需要这一步：每个查询都会有排名第一的候选，但正确项可能根本不在库中。
+
+下面构造六个查询、三个候选的分数，只练习判决；分数不是 CLIP 实测值，也不是正确概率。前四个查询有正确项，后两个没有，使用 `-1` 标记：
+
+```python
+import numpy as np
+
+rejection_scores = np.array([
+    [.95, .30, .20], [.85, .40, .10],
+    [.20, .80, .30], [.10, .65, .40],
+    [.75, .50, .30], [.55, .40, .20],
+])
+relevant_candidate = np.array([0, 0, 1, 1, -1, -1])
+top_candidate = rejection_scores.argmax(axis=1)
+top_score = rejection_scores.max(axis=1)
+known = relevant_candidate >= 0
+rejection_results = {}
+for threshold in (.5, .7, .9):
+    accepted = top_score >= threshold
+    correct = accepted & (top_candidate == relevant_candidate)
+    result = {
+        "accepted": int(accepted.sum()),
+        "correct_accepts": int(correct.sum()),
+        "known_match_recall": float(correct[known].mean()),
+        "no_match_false_accept_rate": float(accepted[~known].mean()),
+    }
+    rejection_results[threshold] = result
+    print(threshold, result)
+```
+
+三个阈值接受 6／4／1 个查询，无匹配查询的误接受率为 1／0.5／0；有匹配查询的正确接受比例为 1／0.75／0.25。后两项的分母分别是 2 个无匹配查询与 4 个有匹配查询。提高阈值减少误接受，也会拒绝原本可找对的结果；若首项排名本身错误，阈值也不能把它自动排对。
+
+真实任务应在验证集中同时包含有匹配与无匹配查询，按错误代价选阈值，再冻结阈值评价测试集。报告正确接受、错误接受和拒绝；候选库或编码器变化后重新核对分数分布。该练习尚未为项目加入拒绝器，现有 Recall@K 仍按各自相关性矩阵计算。
+
+若还要把分数解释为正确概率，需另做[概率校准检查](../05_llm_basics/06_evaluation.md#probability-calibration)。阈值可直接作用于非概率分数，校准则需要定义事件、标签和独立评价口径。
 
 ## 项目实践：比较图文配对和表示遗漏的影响
 

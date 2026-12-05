@@ -135,7 +135,15 @@ Agent 的可靠性问题之一是**错误累积**。作为简化示例，若每�
 **代码文件：** [`code/ch06_llm_applications/agent_demo.py`](../../code/ch06_llm_applications/agent_demo.py)  
 **运行方式：** `python code/ch06_llm_applications/agent_demo.py`
 
-算术工具仅接收数字和基本运算。运行后查看工具参数、返回值和终止原因，并检查步数上限如何限制循环。\n\n继续运行只读执行器与故障检查：\n\n```bash\npython -m projects.prompt_comparison.tool_workflow\n```\n\n该[项目](../../projects/prompt_comparison/README.md)输出工具名、参数、来源及停止状态；覆盖缺输入、资料缺失、超时与调用预算。测试还注入未知工具、错误参数和重复调用。选择动作的策略仍由规则模拟，执行器独立校验与限额；这些测试不评价真实模型的工具选择能力。
+算术工具仅接收数字和基本运算。运行后查看工具参数、返回值和终止原因，并检查步数上限如何限制循环。
+
+继续运行只读执行器与故障检查：
+
+```bash
+python -m projects.prompt_comparison.tool_workflow
+```
+
+该[项目](../../projects/prompt_comparison/README.md)输出工具名、参数、来源及停止状态；覆盖缺输入、资料缺失、超时与调用预算。测试还注入未知工具、错误参数和重复调用。选择动作的策略仍由规则模拟，执行器独立校验与限额；这些测试不评价真实模型的工具选择能力。
 
 ---
 

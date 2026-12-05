@@ -612,6 +612,20 @@ $$
 
 ## A.10 数值计算与评价指标
 
+### 二分类概率评分与校准 {#probability-scoring-reference}
+
+标签 $y_i\in\{0,1\}$，正类预测概率 $p_i$。本教程使用二元 Brier 分数与自然对数负对数似然：
+
+$$
+L_{\mathrm{Brier}}=\frac1N\sum_i(p_i-y_i)^2,
+\qquad
+L_{\mathrm{NLL}}=-\frac1N\sum_i\big[y_i\ln p_i+(1-y_i)\ln(1-p_i)\big].
+$$
+
+NLL 上式在 $0<p_i<1$ 时直接使用；端点按极限处理，给真实标签分配零概率时损失为无穷。该 Brier 约定只对正类计算平方误差，不是对两个类别的平方误差再求和。
+
+二分类总体校准要求 $\Pr(Y=1\mid\widehat P=p)=p$，对预测概率分布几乎处处成立。有限样本通常按概率区间报告样本数、平均概率与事件频率；较低的 Brier 或 NLL 不单独证明完全校准。温度缩放练习与独立数据要求见 [5.6](../05_llm_basics/06_evaluation.md#probability-calibration)。
+
 ### 稳定 softmax 与 log-sum-exp
 
 softmax 对整体平移不变，因此实现时通常减去最大 logit：

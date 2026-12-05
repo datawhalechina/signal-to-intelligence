@@ -278,7 +278,9 @@ python code/ch05_llm_basics/tiny_attention_lm.py
 
 训练损失为何停在约 0.45？六个句子共享 `<bos>`，其后两种颜色各占一半；每种颜色后三种名词各占三分之一。模型根据当前前缀给这些后继分配概率。按每句四个预测位置平均，最优经验交叉熵为 $(\ln 2+\ln 3)/4\approx0.4479$ nats。曲线接近这个值，说明模型拟合了这些条件分布。
 
-先将前缀改为 `<bos> blue`，比较 `signal` 之后的预测；再固定模型改变温度，区分参数学习与采样选择。要直接检查分布，可在仓库根目录运行：
+<span id="prefix-temperature-practice"></span>
+
+比较 `red/blue signal` 之后的预测，再固定模型改变温度，区分参数学习与采样选择。在仓库根目录运行以下代码，只训练一次；两组对照复用同一模型：
 
 ```python
 import numpy as np
@@ -292,7 +294,16 @@ for prefix in ["<bos> red signal", "<bos> blue signal"]:
     probabilities = np.exp(logits[-1] - logits[-1].max())
     probabilities /= probabilities.sum()
     print(prefix, dict(zip(model.tokens, probabilities)))
+
+for temperature in (0.5, 1.0, 2.0):
+    ids, trace = model.generate(prefix="<bos> red signal", greedy=False,
+                                temperature=temperature, seed=42)
+    print("temperature:", temperature,
+          "first-step probabilities:", np.round(trace[0]["probabilities"], 4))
+    print("generated:", " ".join(model.tokens[i] for i in ids))
 ```
+
+先比较相同前缀下的第一步概率，再看整段输出。温度改变分布的集中程度；固定随机种子便于复跑，但不同温度仍可能采到相同句子。温度对照阶段不再更新参数，也不评价事实正确率。
 
 ---
 

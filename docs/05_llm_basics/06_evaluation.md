@@ -47,6 +47,40 @@ $$
 
 ---
 
+### 概率校准：分数有多高，与结果多可靠分别检查 {#probability-calibration}
+
+[1.7 的后验](../01_dsp/07_signal_estimation.md#贝叶斯估计)由指定先验和似然得到；分类器的 softmax 或 sigmoid 输出则是模型的概率估计，需要用有标签数据检查。校准关注：预测某事件概率相近的一组样本中，该事件实际发生的频率是否接近预测值。
+
+先用六条构造的二分类记录比较“预测标签”和“概率评分”。正类概率为 $p_i$，标签为 $y_i\in\{0,1\}$，本例使用二元 Brier 分数 $\tfrac1n\sum_i(p_i-y_i)^2$ 与平均负对数似然，均为越低越好：
+
+```python
+import numpy as np
+
+calibration_logits = np.array([4., 4., 4., -4., -4., -4.])
+calibration_labels = np.array([1., 1., 0., 0., 0., 1.])
+calibration_results = {}
+for temperature in (1., 2.):
+    scaled_logits = calibration_logits / temperature
+    probabilities = 1 / (1 + np.exp(-scaled_logits))
+    predictions = probabilities >= .5
+    result = {
+        "accuracy": float(np.mean(predictions == calibration_labels)),
+        "brier": float(np.mean((probabilities - calibration_labels)**2)),
+        "nll": float(np.mean(np.logaddexp(0, scaled_logits) - calibration_labels * scaled_logits)),
+        "mean_confidence": float(np.mean(np.maximum(probabilities, 1 - probabilities))),
+    }
+    calibration_results[temperature] = result
+    print(temperature, result)
+```
+
+两组准确率都是 4/6；温度为 1 时，模型给预测类别的平均概率约为 0.982，而这一组实际只答对约 0.667。温度为 2 时，该概率降至约 0.881，Brier 分数和负对数似然也降低。标签没有改变，概率评分已经不同；这六条数据仍不足以证明模型完全校准或对其他分布可靠。
+
+真实比较应在有标签的校准／验证数据上选择温度，冻结后在独立测试集报告 Brier、负对数似然及按概率区间分组的样本数、平均概率和事件频率。区间少量样本造成的波动也要保留；同一测试集反复选择温度会参与选型。
+
+本例的温度预先指定，未拟合校准器。5.1 的解码温度用于改变采样分布，这里用温度缩放检查固定分类任务的概率；两者数学操作相似，评价目标不同。开放式回答需要先定义“哪项事实正确”及其标签来源，不能直接把一个 token 的概率或回答中的“我很确定”当作整句话的正确概率。拒答阈值可进一步按 [7.1 的接受／拒绝对照](../07_multimodal_llm/01_vision_language.md#retrieval-rejection)设置。
+
+Brier 的二元计分约定、NLL 端点与总体校准条件见[附录 A.10](../appendix/A_math_reference.md#probability-scoring-reference)。
+
 ### 基准测试（Benchmark）
 
 按任务选择测试集，锁定数据集版本、评分脚本和提示模板。下表列出不同评测类型的例子：

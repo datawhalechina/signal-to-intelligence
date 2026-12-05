@@ -84,6 +84,23 @@ def test_map_and_l2_example_use_same_prior_and_loss_normalization():
 
 
 
+def test_retrieval_thresholds_use_separate_known_and_no_match_denominators():
+    scope = example('07_multimodal_llm/01_vision_language.md', 'rejection_results = {}')
+    rows = list(scope['rejection_results'].values())
+    assert [row['accepted'] for row in rows] == [6, 4, 1]
+    assert [row['correct_accepts'] for row in rows] == [4, 3, 1]
+    assert [row['known_match_recall'] for row in rows] == [1., .75, .25]
+    assert [row['no_match_false_accept_rate'] for row in rows] == [1., .5, 0.]
+    assert scope['known'].sum() == 4
+    assert (~scope['known']).sum() == 2
+    # An accepted wrong first candidate must not count as a correct match.
+    scores = scope['rejection_scores'].copy()
+    scores[0] = [.2, .96, .1]
+    correct = (scores.max(1) >= .7) & (scores.argmax(1) == scope['relevant_candidate'])
+    assert not correct[0] and correct[scope['known']].mean() == .5
+
+
+
 def test_low_rank_energy_retention_does_not_guarantee_event_retention():
     scope = example('01_dsp/08_matrix_decomposition.md', 'event_observation =')
     assert scope['relative_error'] < .0025
@@ -93,3 +110,19 @@ def test_low_rank_energy_retention_does_not_guarantee_event_retention():
     assert np.linalg.matrix_rank(scope['event_observation']) == 2
     assert np.linalg.matrix_rank(scope['rank_one']) == 1
     np.testing.assert_allclose(scope['relative_error']**2, 1 - scope['retained_energy'], atol=1e-14)
+
+
+
+def test_temperature_example_changes_probability_scores_not_accuracy():
+    scope = example('05_llm_basics/06_evaluation.md', 'calibration_results = {}')
+    baseline, scaled = scope['calibration_results'][1.], scope['calibration_results'][2.]
+    assert baseline['accuracy'] == scaled['accuracy'] == 4 / 6
+    assert scaled['brier'] < baseline['brier']
+    assert scaled['nll'] < baseline['nll']
+    assert baseline['mean_confidence'] > scaled['mean_confidence'] > scaled['accuracy']
+    for temperature, row in scope['calibration_results'].items():
+        z = scope['calibration_logits'] / temperature
+        p = 1 / (1 + np.exp(-z))
+        y = scope['calibration_labels']
+        expected_nll = -np.mean(y * np.log(p) + (1 - y) * np.log1p(-p))
+        assert np.isclose(row['nll'], expected_nll)

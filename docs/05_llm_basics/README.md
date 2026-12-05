@@ -35,7 +35,7 @@
 python code/ch05_llm_basics/tiny_attention_lm.py
 ```
 
-这个 CPU 离线实验实际训练微型因果注意力模型。保存交叉熵曲线、因果注意力图和逐步生成记录；把前缀从 `<bos> red` 换成 `<bos> blue`，比较相同 `signal` 后的词表概率，再固定模型修改温度。
+这个 CPU 离线实验实际训练微型因果注意力模型。保存交叉熵曲线、因果注意力图和逐步生成记录；比较 `<bos> red signal` 与 `<bos> blue signal` 的下一 token 概率，再固定模型修改温度。默认图使用贪心生成；温度对照需显式设置 `greedy=False`，具体代码见 [5.1 的分布与采样练习](01_pretraining.md#prefix-temperature-practice)。
 
 结合结果说明：哪些参数在训练时更新，已知前缀的训练位置怎样批量计算，以及生成时怎样把新 token 加回上下文。采样细节见 5.1。
 

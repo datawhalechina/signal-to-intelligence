@@ -108,6 +108,26 @@ python code/ch08_llm_engineering/inference_benchmark.py
 
 分别修改 `InferenceConfig` 的 `prompt_tokens`、`batch_size` 或 `kv_heads`，比较估算缓存量与时间。脚本是固定批量算术，未模拟连续批处理的进入、退出或排队；批量收益由预设效率系数给定，不是调度收益实测。
 
+在仓库根目录运行以下对照，固定单请求和 128 个输出 token 的预算，分别改变输入长度与 KV 头数：
+
+```python
+from dataclasses import replace
+from notebooks.bootstrap import load_code_module
+
+demo = load_code_module("code/ch08_llm_engineering/inference_benchmark.py")
+baseline = demo.InferenceConfig("baseline", batch_size=1, prompt_tokens=512, output_tokens=128)
+configs = (baseline, replace(baseline, name="longer_input", prompt_tokens=1024),
+           replace(baseline, name="fewer_kv_heads", kv_heads=8))
+results = {}
+for config in configs:
+    result = demo.simulate_inference(config)
+    results[config.name] = result
+    print(config.name, result.data_kind, "cache MiB:", result.kv_cache_mib,
+          "prefill estimate ms:", result.prefill_ms)
+```
+
+缓存估算分别为 320、576、80 MiB。这里把输入与预设输出预算相加：输入从 512 增至 1024 时，总缓存长度从 640 变为 1152，载荷增至 1.8 倍；KV 头数从 32 减至 8 时，载荷降为四分之一。两种头数的时延系数未变，所以算例中的 Prefill 时间相同；真实 GQA 的计算、质量与后端收益需另行测量。保存三组估算值，并按公式核对变化来自哪个乘数。
+
 缓存以 MiB（1024² 字节）报告，接口名称见[代码指南](../appendix/C_code_guide.md#kv-cache-units)。本算例 TTFT 仅取 Prefill 估算，不含排队、分词和网络；`tpot_ms` 为全部模拟 Decode 步的平均耗时，与排除首 token 的服务 TPOT 分开。实际部署时，固定模型、版本、输入输出长度分布和并发条件，在目标设备上测量，并补充任务质量与错误率。
 
 ---

@@ -128,7 +128,25 @@ SFT：指令 + 参考回答 → 学习任务与输出格式
 **代码文件：** [`code/ch05_llm_basics/training_data_composition.py`](../../code/ch05_llm_basics/training_data_composition.py)  
 **运行方式：** `python code/ch05_llm_basics/training_data_composition.py`
 
-修改 `token_shares` 中一类来源的份额，并调整其他来源使总和保持 100%。给定一个总 token 预算，算出各来源对应的 token 数；分数数组保持原样。若要检查新配比对模型的影响，另做固定预算训练，并填入实际验证结果。
+在仓库根目录运行下面的配比对照，将网页来源的 10 个百分点转给代码来源，总预算保持不变：
+
+```python
+from notebooks.bootstrap import load_code_module
+
+demo = load_code_module("code/ch05_llm_basics/training_data_composition.py")
+baseline = demo.run_experiment()
+candidate = baseline["token_shares"].copy()
+candidate[0] -= 10
+candidate[2] += 10
+budget = 1_000_000
+for name, shares in (("baseline", baseline["token_shares"]), ("candidate", candidate)):
+    assert shares.sum() == 100
+    token_counts = (budget * shares / 100).round().astype(int)
+    assert token_counts.sum() == budget
+    print(name, dict(zip(baseline["source_labels"], token_counts.tolist())))
+```
+
+保存两组来源份额与 token 数，检查增加的代码 token 是否等于减少的网页 token。图中分数仍是原先设定的示意值；新配比的模型效果需要另做固定预算训练，并记录实际验证结果。
 
 ---
 

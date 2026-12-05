@@ -120,6 +120,26 @@ RAG：文档 embedding（同样的思想，粒度更大）
 **代码文件：** [`code/ch06_llm_applications/rag_demo.py`](../../code/ch06_llm_applications/rag_demo.py)  
 **运行方式：** `python code/ch06_llm_applications/rag_demo.py`
 
+### 移除直接相关文档后，返回列表为何仍非空
+
+在仓库根目录运行同一查询的两次检索，只改变知识库是否保留 Transformer 说明文档：
+
+```python
+from notebooks.bootstrap import load_code_module
+
+demo = load_code_module("code/ch06_llm_applications/rag_demo.py")
+rag = demo.SimpleRAG()
+question = "什么是Transformer？"
+before = rag.query(question)
+rag.knowledge_base = [doc for doc in rag.knowledge_base if doc["id"] != 1]
+after = rag.query(question)
+for name, result in (("before", before), ("after", after)):
+    print(name, [(doc["id"], doc["title"]) for doc in result["retrieved_docs"]])
+    print(result["enhanced_prompt"])
+```
+
+保存前后的文档 ID、片段与提示，核对回答问题所需的说明是否仍在。这个基线始终按排名取前两篇，相关资料缺失时仍可能返回其他条目；列表非空只能说明取到了候选。实验到提示组装为止，回答是否忠实需要在接入生成模型后另行检查。
+
 ---
 
 ## 本节小结
