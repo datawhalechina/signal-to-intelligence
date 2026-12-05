@@ -54,7 +54,8 @@ def test_budget_teaching_tables_match_actual_positions_limits_and_units():
             assert f'{memory[key]/1024**3:.3f}' in chapter8
     assert '新增token中位数，含结束标记' in chapter8
     assert 'CUDA已分配峰值（GiB）' in chapter8
-    assert '人工仅按疑点可选抽查' in chapter7
+    assert '04_applications.md#图像描述' in chapter7
+    assert 'AUTOMATIC_CAPTION_CHECKS.md' in read('07_multimodal_llm/04_applications.md')
 
 
 def test_projection_learning_and_interface_shapes_are_distinct():

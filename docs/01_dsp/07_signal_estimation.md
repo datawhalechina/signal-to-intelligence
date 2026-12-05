@@ -40,7 +40,7 @@ $$y[n] = s[n - \tau] + w[n]$$
 
 ## 最大似然估计（Maximum Likelihood Estimation, MLE）
 
-### 原理
+### 固定观测，构造参数的似然函数 {#原理}
 
 **似然函数：** 把观测 $\mathbf{y}$ 固定，将其概率密度（离散情形为概率）视为参数 $\theta$ 的函数。
 
@@ -81,7 +81,7 @@ $$\hat{\theta}_{\text{ML}} = \arg\min_{\theta} \sum_{n=0}^{N-1} (y[n] - s(x[n];\
 
 ## 最小二乘估计（Least Squares Estimation, LSE）
 
-### 原理
+### 用模型残差构造误差平方和 {#原理-1}
 
 **最小二乘准则：** 最小化观测与模型的误差平方和。
 
@@ -129,7 +129,7 @@ $$
 
 ## 贝叶斯估计
 
-### 原理
+### 结合先验与似然得到后验 {#原理-2}
 
 **贝叶斯定理：**
 $$p(\theta|\mathbf{y}) = \frac{p(\mathbf{y}|\theta) p(\theta)}{p(\mathbf{y})}$$

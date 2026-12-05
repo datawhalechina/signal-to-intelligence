@@ -66,7 +66,7 @@ def test_budget_cases_split_input_semantics_and_resource_accounting():
     chapter8 = (ROOT/"docs/08_llm_engineering/06_edge_multimodal_deployment.md").read_text()
     assert "{#generation-budget-case}" in chapter7
     assert "{#generation-budget-resources}" in chapter8
-    assert "人工仅按疑点可选抽查" in chapter7
+    assert "04_applications.md#图像描述" in chapter7
     assert "名义1024为何不一定是1024个位置" in chapter7
     assert "不能写成TTFT" in chapter8
     assert "不增加GPU运行要求" in chapter8

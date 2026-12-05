@@ -155,7 +155,7 @@ for budget in (144, 576):
 
 *图7.4-5：四组各150次预热后视觉前向，独立图片仍为50张；中间不含预处理，右侧是整个进程RSS。查看[原图](../public/assets/ch07_clip_input_budget.png)与[完整协议和记录](../../projects/image_text_retrieval/INPUT_BUDGET.md)。*
 
-实际96输入的前向中位约31.9ms，基线约60.6ms；96放回224仍约61.0ms，说明丢失细节不一定减少编码量。进程RSS约1295—1313MiB，没有随位置数等比例降低；图→文首位命中不变时，也可能有文→图或mAP退化。
+先比较位置数与两方向检索指标：把 96 的细节放回 224 网格，编码位置仍为 50，图→文首位命中不变，文→图已经退化；实际 96 网格减少位置，也进一步改变匹配结果。图中的耗时与 RSS 由 [8.6](../08_llm_engineering/06_edge_multimodal_deployment.md#clip-input-budget-resources)统一解释。
 
 ```bash
 python -m projects.image_text_retrieval.input_budget
@@ -177,7 +177,7 @@ CLIP对照停在检索编码器。现在用固定Qwen2.5-VL-3B，让视觉表示
 
 图片285的低档描述头部、耳朵和视线，中档描述棕熊、头部方向和草地，高档描述坐姿、草地和土地区域。三档表达内容不同，不能把较具体的句子自动算作更多正确细节。原句与逐图记录见 [三档结果](../../projects/image_text_retrieval/GENERATION_BUDGET_RESULTS.md)。
 
-本例采用 [自动信号检查](../../projects/image_text_retrieval/AUTOMATIC_CAPTION_CHECKS.md)：三轮输出稳定，无空文本；CLIPScore-style只提供整体图文匹配信号，不核验每个动作或关系。人工仅按疑点可选抽查，未检查事实继续未验证。它承接重采样中的问题：改变表示粒度后，任务需要的信息是否还保留；答案要看任务证据，不只看序列变短。
+描述质量的自动检查与疑点抽查统一见 [7.5 图像描述](04_applications.md#图像描述)，已有记录尚未全面核实生成事实。这里先定位输入粒度、实际位置与输出内容的变化，再按任务证据判断需要的信息是否保留。
 
 无需下载权重即可复算已保存的计时与稳定性摘要：
 
@@ -189,7 +189,7 @@ python -m projects.image_text_retrieval.generation_budget
 
 ## 本节小结
 
-进入 [8.6 的资源对照](../08_llm_engineering/06_edge_multimodal_deployment.md#generation-budget-resources)时，沿用同一份 `generation_budget_results.json`：记录 `common` 中的模型修订、数据清单哈希、精度环境与解码设置，再按相同 `budget` 对应 `diagnostics`、`calls` 和 `memory`。7.4 解释输入与句子变化，8.6 解释同组资源；CLIP 检索与 Qwen 生成分别记录，不跨模型拼接加速比。
+进入 [8.6 的资源对照](../08_llm_engineering/06_edge_multimodal_deployment.md#generation-budget-resources)时，沿用同一份 `generation_budget_results.json`，按相同预算关联输入、输出与资源；字段读法见[项目记录](../../projects/image_text_retrieval/GENERATION_BUDGET_RESULTS.md#按预算读取同一组记录)。7.4 解释输入与句子变化，8.6 解释同组资源；CLIP 检索与 Qwen 生成分别记录。
 
 - 成本取决于实际处理尺寸、编码序列与语言接口，不只取决于原始文件大小。
 - 缩放、分块、动态预算和区域采样各自保留不同信息。
