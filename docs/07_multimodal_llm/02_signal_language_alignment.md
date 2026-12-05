@@ -65,6 +65,8 @@ $$
 
 $k$ 是进入语言模型的信号 token 数。压缩得太强会丢失短时事件，保留过多则增加上下文和模型推理成本。
 
+[1.8 的低秩反例](../01_dsp/08_matrix_decomposition.md#task-information-retention)保留超过 99.99% 的能量，却让固定阈值下的短事件消失。信号 token 压缩同样要检查任务所需的事件与时间边界，不能只按保留能量或表示维度判断。
+
 ### 3. 工具接口：保留确定性信号算法
 
 频率、峰值、时延或告警阈值可以由确定性算法计算，再把带单位的结果交给 LLM 解释。例如，频谱算法输出“主频 200 Hz”，语言模型结合工况说明其含义。这样可以分别核查数值测量和文字解释。
@@ -94,18 +96,36 @@ $k$ 是进入语言模型的信号 token 数。压缩得太强会丢失短时事
 
 ## 最低实践任务
 
-选择第 1 章的一种一维信号，例如稳态正弦、chirp、脉冲或含噪混合信号：
+音频路线包含表示对照和文本匹配两步，与章首页的最低任务一致。先在仓库根目录对同一条合成音频改变窗口，固定帧移：
 
-1. 比较原始波形、频谱和时频图三种表示；
-2. 为信号写一个片段级文本标签和一个包含时间或频率事实的描述；
-3. 说明若采用固定窗口 token、事件 token 或全局向量，分别会保留和丢失什么；
-4. 给出至少一个信号侧指标和一个语言侧指标。
+```python
+from projects.audio_event_detection.data import build_dataset
+from projects.audio_event_detection.encoders import stft_magnitude
 
-保存一张“观测—变换—编码—对齐—输出”流程图，在每一步标出输入、输出和一个可能的错误，例如窗口截断、文本错配或生成数值与测量值不符。
+records, captions, relevance = build_dataset(seed=42)
+record = records[0]
+window_results = {}
+for frame_size in (256, 512):
+    magnitude = stft_magnitude(record.waveform, frame_size=frame_size, hop=128)
+    window_results[frame_size] = magnitude
+    print("window samples:", frame_size, "window ms:", 1000 * frame_size / record.sample_rate,
+          "frequency spacing Hz:", record.sample_rate / frame_size,
+          "frequency bins x frames:", magnitude.shape)
+```
+
+两组使用同一波形、Hann 窗和 128 点帧移，FFT 网格间距分别为 31.25/15.625 Hz；网格间距不能单独代表两个近邻频率的可分辨性。再运行文本匹配项目：
+
+```bash
+python -m projects.audio_event_detection.main
+```
+
+查看 `projects/audio_event_detection/outputs/metrics.json`，比较整段频谱与 STFT 属性基线的双向 Recall@1，并保存一个时段判断错误。给该样本写一条事件标签和一条带时间或频率事实的描述，说明哪些事实来自信号、哪些来自预先规定的词表。窗口对照不改变项目默认模板；分别保存表示数量与检索结果。
+
+完成标准：一份窗口参数表、两组检索指标和一个错误解释。识别与文本匹配是本任务的实测对象；生成描述的事实评价需另外接入语言模型。编码—对齐流程图作为可选整理方式，不额外要求画图。
 
 ## 项目实践：用音频检验非视觉对齐链路
 
-完成最低实践后，可进入[音频事件检测与语言对齐项目](../../projects/audio_event_detection/README.md)。项目使用离线合成的稳态音、扫频和脉冲事件，比较能量位置、整段幅度谱模板匹配和 STFT 模板匹配，并沿用图文检索项目的双向 Recall@K、MRR 与困难负样本评价。
+上述[音频事件检测与语言对齐项目](../../projects/audio_event_detection/README.md)使用离线合成的稳态音、扫频和脉冲事件，比较能量位置、整段幅度谱模板匹配和 STFT 模板匹配，并沿用图文检索项目的双向 Recall@K、MRR 与困难负样本评价。
 
 项目采用 8 kHz 合成音频，并输出 WAV 供试听。频谱基线直接匹配整段幅度谱，完整事件表示则来自 STFT 模板匹配；文本通过固定词表映射到属性空间。这是封闭事件集合上的可解释基线，没有训练音频—文本模型。
 

@@ -24,7 +24,12 @@ def test_fusion_panels_keep_their_own_explanation(load_code_module):
              if i < 2 else next(t.get_text() for t in ax.texts if t.get_position() == (0.1, 0.1))
              for i, ax in enumerate(figure.axes)]
     assert len(set(notes)) == 3
-    assert '较早' in notes[0] and '分别编码' in notes[1] and '多个层次' in notes[2]
+    assert '较早' in notes[0] and '先各自预测' in notes[1] and '多个层次' in notes[2]
+    late = [text.get_text() for text in figure.axes[1].texts]
+    assert late.count('类别分数') == 2
+    assert late.count('编码器\n＋分类头') == 2
+    assert '分数加权\n／决策组合' in late
+    assert '图像特征' not in late and '后期拼接\n／投影' not in late
     plt.close(figure)
 
 

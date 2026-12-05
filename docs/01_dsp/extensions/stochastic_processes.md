@@ -129,4 +129,6 @@ assert np.allclose([prior_mean[0], prior_var[0]], [0, 1])
 
 AR 模型根据固定阶数的数值历史计算线性预测；第 3 章学习状态更新，第 4 章按内容聚合历史，第 5 章预测词表概率。复用的是“条件于历史预测下一步”的问题，输出空间与参数学习方法分别在对应章节解释。
 
+需要区分误差方差加权与注意力融合时，继续看 [7.3 的双传感器算例](../../07_multimodal_llm/02_qwen_vl.md#sensor-fusion-and-attention)，核对测量对象、独立误差与缺失观测。
+
 **返回：** [第 1 章](../README.md) · **继续：** [序列模型](../../03_deep_learning_fast/05_sequence_models_and_1d_signals.md)

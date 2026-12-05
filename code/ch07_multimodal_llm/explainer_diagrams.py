@@ -130,9 +130,9 @@ def build_fusion_strategies_figure():
 
     colors = {"img": "#5c8ab8", "txt": "#e08b3a", "fused": "#9b5fa5", "out": "#c0392b", "enc": "#6aaa64", "cross": "#2980b9"}
     panels = [
-        ("早期融合", "#fdecea", "#e74c3c", "较早建立跨模态交互\n计算量随联合序列长度增加", "#c0392b"),
-        ("后期融合", "#eafaea", "#2ecc71", "分别编码后组合表示\n组合前缺少跨模态交互", "#1a7a1a"),
-        ("多层交互示意", "#eaf2fb", "#3498db", "在多个层次交换信息\n质量与开销需分别测量", "#154360"),
+        ("早期融合：输入交互", "#fdecea", "#e74c3c", "较早合并输入表示\n记录联合长度与对齐方式", "#c0392b"),
+        ("晚期融合：决策组合", "#eafaea", "#2ecc71", "同一标签集上的分数或决策\n先各自预测，再组合", "#1a7a1a"),
+        ("中间融合：多层示例", "#eaf2fb", "#3498db", "可在一个或多个层次交换表示\n图中展示两次交互", "#154360"),
     ]
 
     for ax, (title, bg, bord, note, nc) in zip(axes, panels):
@@ -145,19 +145,19 @@ def build_fusion_strategies_figure():
 
     ax = axes[0]
     note, nc = panels[0][3:]
-    box(ax, 0.2, 6.8, 0.9, 0.6, "图像", colors["img"], 9)
-    box(ax, 1.9, 6.8, 0.9, 0.6, "文本", colors["txt"], 9)
+    box(ax, 0.2, 6.8, 0.9, 0.6, "图像\n输入表示", colors["img"], 8)
+    box(ax, 1.9, 6.8, 0.9, 0.6, "文本\n输入表示", colors["txt"], 8)
     arrow(ax, 0.65, 6.8, 1.0, 6.05)
     arrow(ax, 2.35, 6.8, 2.0, 6.05)
     box(ax, 0.7, 5.35, 1.6, 0.6, "拼接＋联合\n自注意力", colors["fused"], 8)
     arrow(ax, 1.5, 5.35, 1.5, 4.75)
     box(ax, 0.7, 4.1, 1.6, 0.6, "联合编码", colors["fused"], 8)
     arrow(ax, 1.5, 4.1, 1.5, 3.5)
-    box(ax, 0.7, 2.85, 1.6, 0.6, "语言模型", colors["out"], 9)
+    box(ax, 0.7, 2.85, 1.6, 0.6, "任务预测器", colors["out"], 9)
     arrow(ax, 1.5, 2.85, 1.5, 2.25)
     box(ax, 0.7, 1.6, 1.6, 0.55, "输出", colors["out"], 9)
     ax.text(0.1, 0.2, note, fontsize=7.5, color=nc, bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.8))
-    ax.text(1.5, 0.95, "O((N_img+N_txt)²·d)", ha="center", fontsize=7, color="#c0392b", style="italic")
+    ax.text(1.5, 0.95, "全注意力分数规模随联合长度平方增长", ha="center", fontsize=7, color="#c0392b")
 
     ax = axes[1]
     note, nc = panels[1][3:]
@@ -165,19 +165,19 @@ def build_fusion_strategies_figure():
     box(ax, 1.8, 6.8, 1.1, 0.6, "文本", colors["txt"], 9)
     arrow(ax, 0.65, 6.8, 0.65, 6.2)
     arrow(ax, 2.35, 6.8, 2.35, 6.2)
-    box(ax, 0.1, 5.5, 1.1, 0.6, "图像\n编码器", colors["enc"], 8)
-    box(ax, 1.8, 5.5, 1.1, 0.6, "文本\n编码器", colors["enc"], 8)
+    box(ax, 0.1, 5.5, 1.1, 0.6, "编码器\n＋分类头", colors["enc"], 8)
+    box(ax, 1.8, 5.5, 1.1, 0.6, "编码器\n＋分类头", colors["enc"], 8)
     arrow(ax, 0.65, 5.5, 0.65, 4.9)
     arrow(ax, 2.35, 5.5, 2.35, 4.9)
-    box(ax, 0.1, 4.2, 1.1, 0.6, "图像特征", colors["img"], 9)
-    box(ax, 1.8, 4.2, 1.1, 0.6, "文本特征", colors["txt"], 9)
+    box(ax, 0.1, 4.2, 1.1, 0.6, "类别分数", colors["img"], 9)
+    box(ax, 1.8, 4.2, 1.1, 0.6, "类别分数", colors["txt"], 9)
     arrow(ax, 0.65, 4.2, 1.2, 3.6)
     arrow(ax, 2.35, 4.2, 1.8, 3.6)
-    box(ax, 0.7, 2.9, 1.6, 0.6, "后期拼接\n／投影", colors["fused"], 8)
+    box(ax, 0.7, 2.9, 1.6, 0.6, "分数加权\n／决策组合", colors["fused"], 8)
     arrow(ax, 1.5, 2.9, 1.5, 2.3)
     box(ax, 0.7, 1.6, 1.6, 0.55, "输出", colors["out"], 9)
     ax.text(0.1, 0.2, note, fontsize=7.5, color=nc, bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.8))
-    ax.text(1.5, 0.95, "O(N_img²) + O(N_txt²)", ha="center", fontsize=7, color="#1a7a1a", style="italic")
+    ax.text(1.5, 0.95, "按同一标签集对齐分数", ha="center", fontsize=7, color="#1a7a1a")
 
     ax = axes[2]
     note, nc = panels[2][3:]
@@ -195,7 +195,7 @@ def build_fusion_strategies_figure():
     box(ax, 0.1, 2.3, 2.8, 0.6, "LLM 层（输出预测）", colors["out"], 9)
     arrow(ax, 1.5, 2.3, 1.5, 1.75)
     box(ax, 0.1, 1.05, 2.8, 0.55, "输出", colors["out"], 9)
-    ax.text(2.425, 5.35, "→", ha="center", va="center", fontsize=14, color=colors["cross"])
+    arrow(ax, 2.425, 5.9, 2.425, 5.35)
     ax.text(0.1, 0.1, note, fontsize=7.5, color=nc, bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.8))
 
     plt.tight_layout(rect=[0, 0, 1, 0.95])

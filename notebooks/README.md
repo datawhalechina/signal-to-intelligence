@@ -30,6 +30,8 @@ python -m jupyter notebook
 
 继续学习时，可按各章文档选择 `code/` 实验或 [projects/](../projects/README.md) 中的项目。
 
+第 6 章 Notebook 对应 RAG 检索与提示拼接选读；章首页的最低任务使用日志提示对照或只读工作流脚本。第 7 章 Notebook 覆盖随机向量演示与可选投影训练；章首页的图像/音频最低任务仍按[章节说明](../docs/07_multimodal_llm/README.md#最低实践任务)选择。按表中的实际覆盖切换入口，不要求把同一章节的所有实验都完成。
+
 第 5 章的 GRPO 算例目前只在 [`grpo_math.py`](../code/ch05_llm_basics/grpo_math.py) 中计算固定候选的优势与目标，不采样或训练模型。真实日志 LoRA 与 CPU 测量在[日志项目](../projects/prompt_comparison/README.md)中，默认命令读取已有报告，显式训练需准备模型。它们尚未加入第 5、6 章 Notebook；上表列出的是 Notebook 本身已提供的实验。
 
 ## 如何做一次有效的参数实验

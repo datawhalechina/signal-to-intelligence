@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1] / "docs/07_multimodal_llm"
 @pytest.fixture
 def tensors():
     path = ROOT / "02_qwen_vl.md"
-    blocks = re.findall(r"```python\n(.*?)```", path.read_text(), re.DOTALL)
+    blocks = [block for block in re.findall(r"```python\n(.*?)```", path.read_text(), re.DOTALL)
+              if 'visual = ' in block and 'compressed = ' in block]
     assert len(blocks) == 1
     scope = {}
     exec(compile(blocks[0], str(path), "exec"), scope)

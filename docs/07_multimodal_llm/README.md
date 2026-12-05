@@ -18,9 +18,9 @@
 
 [打开 SVG 原图](../public/diagrams/ch07-text-to-multimodal.svg)
 
-先读 7.1 的视觉表示与图文匹配，再读 7.2 的音频对照；随后选择架构、输入处理或应用评测。任务所需的视觉观测与指标见 [7.1](01_vision_language.md#分别检查图文匹配、区域定位与空间测量)。
+图像匹配从 7.1 进入；熟悉波形与时频分析的读者也可直接进入 7.2 的音频匹配。视觉条件生成则结合第 4.4 节与第 5.1 节，按 7.3 的模型接口、7.4 的输入预算和 7.5 的任务评价阅读。任务所需的视觉观测与指标见 [7.1](01_vision_language.md#分别检查图文匹配、区域定位与空间测量)。
 
-实践从可控表示与配对开始，再训练小投影器，最后用 [COCO与CLIP](../../projects/image_text_retrieval/COCO_RESULTS.md)检查真实图文检索。生成任务见 [7.5](04_applications.md)：改变图像细节，比较描述中的对象、属性和关系；运行开销见 [8.1](../08_llm_engineering/04_evaluation_benchmark.md#workstation-cpu-baseline)。
+最低实践从可控表示与配对开始，图像和音频任选一条。小投影训练与 [COCO/CLIP 真实检索](../../projects/image_text_retrieval/COCO_RESULTS.md)按需要选做。生成任务见 [7.5](04_applications.md)：改变图像细节，比较描述中的对象、属性和关系；运行开销见 [8.1](../08_llm_engineering/04_evaluation_benchmark.md#workstation-cpu-baseline)。
 
 | 小节 | 要回答的问题 |
 |---|---|
@@ -45,11 +45,10 @@
 python code/ch07_multimodal_llm/vit_patches.py
 python -m projects.image_text_retrieval.main
 # 或选择音频路径，两条路径任选其一
-python code/ch01_dsp/time_freq_analysis.py
 python -m projects.audio_event_detection.main
 ```
 
-改变一次 patch 或窗口大小，保存表示单元数量与图像细节或时间定位的变化。再运行对应检索项目，记录固定候选集中的双向 Recall@1、一个困难负样本及其错误原因。前者检查表示粒度，后者使用项目自带编码器检查匹配，不把修改 patch/窗口后的结果直接当成检索模型输入。
+图像路径用 [7.1 的 patch 对照](01_vision_language.md#vit-如何把图像变成-patch-序列)，音频路径用 [7.2 的窗口对照](02_signal_language_alignment.md#最低实践任务)，改变一次参数并保存表示数量与细节或时间定位的变化。再运行对应检索项目，记录固定候选集中的双向 Recall@1、一个困难负样本及其错误原因。前者检查表示粒度，后者使用项目自带编码器检查匹配，不把修改 patch/窗口后的结果直接当成检索模型输入。
 
 完成标准：能够区分表示遗漏与文本配对错误，并说明候选集和双向指标。具体步骤见[图文检索项目](../../projects/image_text_retrieval/README.md)或[音频事件与语言对齐项目](../../projects/audio_event_detection/README.md)。完成一条路径即可，不要求重复运行另一条路径。
 

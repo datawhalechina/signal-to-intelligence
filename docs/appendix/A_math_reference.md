@@ -563,6 +563,18 @@ $$
 
 ## A.9 多模态表示与对齐
 
+### 同量测量的逆方差融合 {#sensor-fusion-reference}
+
+若 $z_i=T+\epsilon_i$ 测量同一标量，误差零均值、相互独立且方差 $r_i>0$ 已知，则最小方差线性无偏加权为
+
+$$
+a_i=\frac{r_i^{-1}}{\sum_j r_j^{-1}},\qquad
+\widehat T=\sum_i a_i z_i,\qquad
+\operatorname{Var}(\widehat T)=\frac1{\sum_j r_j^{-1}}.
+$$
+
+求和仅覆盖可用观测。$a_i$ 无单位，$r_i$ 与估计方差使用测量单位的平方；相关误差需要完整协方差，偏差也不能由上述方差项替代。与注意力融合的区别及缺失观测算例见 [7.3](../07_multimodal_llm/02_qwen_vl.md#sensor-fusion-and-attention)。
+
 ### 归一化表示与相似度
 
 给定两种模态编码器 $f$、$g$：
@@ -607,6 +619,18 @@ $$
 高宽同时放大 $k$ 倍时，patch 数约增至 $k^2$ 倍；若使用全注意力，仅视觉 token 的注意力分数规模约增至 $k^4$ 倍。实际系统还受分块、token 压缩、局部注意力和文本长度影响。
 
 信号模态同样可以把波形窗口、时频块或事件片段映射成 token。对齐公式不要求输入必须是图像，关键是编码器、时间或空间定位以及配对监督是否保留任务所需信息。
+
+### patch 重排与线性映射的可逆条件 {#patch-invertibility-reference}
+
+若高宽可整除、无裁剪，$C$ 通道图像展平为不重叠 patch 时，保存的标量总数为 $N_{patch}P^2C=HWC$，这一步只是重排。对单个 patch 的一般线性映射
+
+$$
+\mathbf z=\mathbf W\mathbf x,\qquad
+\mathbf x\in\mathbb R^{P^2C},\quad
+\mathbf W\in\mathbb R^{d\times P^2C},
+$$
+
+要在已知 $\mathbf W$、精确运算下恢复任意输入，需要满列秩 $\operatorname{rank}(\mathbf W)=P^2C$，因此 $d\ge P^2C$ 是必要条件，但维度足够仍不保证秩足够。数值恢复稳定性还取决于条件数。这里的“投影”指一般线性映射，不要求正交；它的可逆性也不代表下游任务质量。像素抽取、均值与展平对照见 [7.4](../07_multimodal_llm/03_high_resolution.md#sampling-and-patches)。
 
 ---
 

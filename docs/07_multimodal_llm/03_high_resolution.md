@@ -18,6 +18,33 @@
 
 优点是实现简单、只产生一个视图；缺点是长文档或全景图仍可能把文字缩得过小。
 
+### 抽取像素、低通缩小与 patch 展平会丢掉什么 {#sampling-and-patches}
+
+[第 1 章的抗混叠](../01_dsp/extensions/multirate_sampling.md)也适用于图像的空间采样。缩小图像改变像素网格；patch 化则先把局部像素组织成向量，后续投影与聚合是否丢失信息，还要检查具体计算。
+
+用一张 32×32 的正负棋盘格比较三种操作：
+
+```python
+import numpy as np
+
+sampling_image = (-1.0) ** np.indices((32, 32)).sum(axis=0)
+point_sampled = sampling_image[::2, ::2]
+patch_blocks = sampling_image.reshape(16, 2, 16, 2).transpose(0, 2, 1, 3)
+block_average = patch_blocks.mean(axis=(2, 3))
+flattened_patches = patch_blocks.reshape(256, 4)
+restored_image = flattened_patches.reshape(16, 16, 2, 2).transpose(0, 2, 1, 3).reshape(32, 32)
+print("original / point sample / block average means:",
+      sampling_image.mean(), point_sampled.mean(), block_average.mean())
+print("patch count x values per patch:", flattened_patches.shape)
+print("flattening is reversible:", np.array_equal(restored_image, sampling_image))
+```
+
+逐隔一点抽取得到全 1 图像，原来的高频交替被混叠成常量。2×2 均值后得到全 0：它抑制了这个棋盘格频率，也丢掉了细节。均值核只用于本例对照，实际缩放需按目标带宽与插值方法检查频率响应。
+
+patch 展平则得到 256 个四维向量，仍保存原来的 1024 个数值，可完整拼回原图。位置数减少不等于保留数值的总量已经减少；后续降维投影、均值聚合或裁掉边缘才可能进一步丢失信息。实际 ViT 的投影维度和秩、模型处理器的缩放规则应分别记录。本例没有运行编码器，不据此推断识别质量或计算加速。
+
+一般线性投影要恢复任意 patch，需满足满列秩，而不只是输出维度足够；公式及数值稳定性条件见[附录 A.9](../appendix/A_math_reference.md#patch-invertibility-reference)。
+
 ## 方式二：分块
 
 把图像切为多个局部块，必要时增加重叠，并保留一张低分辨率全局图：
@@ -89,7 +116,21 @@ $$N_{visual}=\left\lceil\frac{\lceil H/p\rceil}{m}\right\rceil\left\lceil\frac{\
 python code/ch07_multimodal_llm/high_resolution_processing.py
 ```
 
-修改原图尺寸、patch 大小和目标 token 数，记录网格、token 总数，以及缩放后文字或小目标的像素尺寸怎样变化。
+分别改变原图尺寸、patch 大小或目标 token 数，记录网格、token 总数，以及缩放后文字或小目标的像素尺寸怎样变化。只比较目标预算时，可直接运行：
+
+```python
+from notebooks.bootstrap import load_code_module
+
+demo = load_code_module("code/ch07_multimodal_llm/high_resolution_processing.py")
+image = demo.create_demo_image(1024, seed=42)
+budget_results = {}
+for budget in (144, 576):
+    resized, resolution, grid = demo.dynamic_resolution_method(image, target_tokens=budget, patch_size=16)
+    budget_results[budget] = {"resolution": resolution, "grid": grid}
+    print("target:", budget, "resolution:", resolution, "grid:", grid, "positions:", grid[0] * grid[1])
+```
+
+方形输入的两组输出为 192×192/12×12 与 384×384/24×24；这里展示缩放网格，不运行识别模型。实际 Qwen 输入仍按后面的锁定处理器记录核对，不能用此算例替代。
 
 需要单独比较空间合并比例时，可运行 [`qwen_vl_analysis.py`](../../code/ch07_multimodal_llm/qwen_vl_analysis.py)，改变 `patch_size`、`merge_size` 或图像形状。该脚本的数量来自假设配置，实际任务结果需要固定模型后测量。进入第 8 章时，带上这些输入配置、任务样本与质量下限。
 
@@ -147,6 +188,8 @@ python -m projects.image_text_retrieval.generation_budget
 读完后应能解释“名义1024为何不一定是1024个位置”，并指出一项输出上限的影响。资源读数另见 [8.6生成案例](../08_llm_engineering/06_edge_multimodal_deployment.md#generation-budget-resources)。
 
 ## 本节小结
+
+进入 [8.6 的资源对照](../08_llm_engineering/06_edge_multimodal_deployment.md#generation-budget-resources)时，沿用同一份 `generation_budget_results.json`：记录 `common` 中的模型修订、数据清单哈希、精度环境与解码设置，再按相同 `budget` 对应 `diagnostics`、`calls` 和 `memory`。7.4 解释输入与句子变化，8.6 解释同组资源；CLIP 检索与 Qwen 生成分别记录，不跨模型拼接加速比。
 
 - 成本取决于实际处理尺寸、编码序列与语言接口，不只取决于原始文件大小。
 - 缩放、分块、动态预算和区域采样各自保留不同信息。

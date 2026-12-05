@@ -124,6 +124,34 @@ def test_qk_example_separates_norm_direction_and_retrieved_content():
 
 
 
+def test_sensor_fusion_uses_variance_and_handles_missing_readings():
+    scope = example('07_multimodal_llm/02_qwen_vl.md', 'fused_temperature =')
+    estimate, variance, weights = scope['fused_temperature']
+    assert np.isclose(estimate, 20.4) and np.isclose(variance, .9)
+    np.testing.assert_allclose(weights, [.9, .1])
+    assert np.isclose(variance, np.sum(weights**2 * [1., 9.]))
+    estimate, variance, weights = scope['missing_temperature']
+    assert estimate == 20 and variance == 1
+    np.testing.assert_allclose(weights, [1.])
+    fuse = scope['fuse_temperature']
+    for readings, variances in (([np.nan], [1]), ([20], [0]), ([20], [np.inf]),
+                               ([20, 24], [1]), ([np.inf], [1])):
+        with pytest.raises(ValueError):
+            fuse(readings, variances)
+
+
+
+def test_sampling_example_distinguishes_aliasing_from_patch_rearrangement():
+    scope = example('07_multimodal_llm/03_high_resolution.md', 'sampling_image =')
+    assert scope['sampling_image'].mean() == 0
+    np.testing.assert_array_equal(scope['point_sampled'], np.ones((16, 16)))
+    np.testing.assert_array_equal(scope['block_average'], np.zeros((16, 16)))
+    assert scope['flattened_patches'].shape == (256, 4)
+    np.testing.assert_array_equal(scope['restored_image'], scope['sampling_image'])
+    assert scope['flattened_patches'].size == scope['sampling_image'].size
+
+
+
 def test_temperature_example_changes_probability_scores_not_accuracy():
     scope = example('05_llm_basics/06_evaluation.md', 'calibration_results = {}')
     baseline, scaled = scope['calibration_results'][1.], scope['calibration_results'][2.]
@@ -137,6 +165,15 @@ def test_temperature_example_changes_probability_scores_not_accuracy():
         y = scope['calibration_labels']
         expected_nll = -np.mean(y * np.log(p) + (1 - y) * np.log1p(-p))
         assert np.isclose(row['nll'], expected_nll)
+
+
+
+def test_fusion_definition_uses_task_outputs_not_encoding_alone():
+    page = (DOCS / '07_multimodal_llm/02_qwen_vl.md').read_text()
+    late = next(line for line in page.splitlines() if line.startswith('| 晚期融合 |'))
+    assert '任务分数或预测' in late and '组合决策' in late
+    assert '各模态先独立编码' not in late
+    assert 'BLIP' in page and '属于这里的中间交互' in page
 
 
 

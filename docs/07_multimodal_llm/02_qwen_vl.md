@@ -2,6 +2,8 @@
 
 **核心问题：** 模态编码器、投影器与语言模型怎样连接，跨模态信息在哪些位置交互？
 
+**前置阅读：** [4.4 的 Decoder-only 架构](../04_transformer/04_architecture.md)与 [5.1 的逐步生成](../05_llm_basics/01_pretraining.md#tiny-attention-lm)。进入本节需能区分隐藏向量、词表概率与新生成的 token；7.2 的音频实验按任务选读。
+
 本节追踪模型内部的张量与交互位置。输入怎样缩放、分块、采样以及计算 token 数，集中见 [7.4](03_high_resolution.md)；这些输入配置的设备开销进入第 8 章测量。
 
 ---
@@ -79,15 +81,56 @@ $$
 
 ![多模态融合策略](../public/assets/ch07_fusion_strategies.png)
 
-*图 7.3-2：早期、晚期和中间融合在信息交互位置上的差异。融合更早会增加跨模态交互，也通常增加序列和计算成本。*
+*图 7.3-2：按输入表示、中间表示、任务分数或决策的位置区分融合。中间融合以多层交互为例；晚期融合先得到各模态对同一任务的分数，再组合决策。*
 
 | 方式 | 交互位置 | 主要限制 |
 |---|---|---|
-| 早期融合 | 输入或浅层即合并 | 联合序列长、计算高 |
-| 晚期融合 | 各模态先独立编码 | 深层交互有限 |
-| 中间融合 | 通过投影、查询或交叉注意力连接 | 结构和训练更复杂 |
+| 早期融合 | 输入表示或浅层即合并，再联合处理 | 需处理输入对齐；联合序列可能较长 |
+| 晚期融合 | 各模态先形成任务分数或预测，再组合决策 | 需统一标签或输出含义，细粒度跨模态交互受限 |
+| 中间融合 | 编码后的表示通过拼接、投影、查询或交叉注意力交互，再做任务预测 | 接口、训练方式和交互层数影响质量与成本 |
 
-选择交互位置时，比较任务效果、联合序列长度和训练成本。
+本节按“输入 → 模态编码 → 任务预测”定位交互位置。前面的 BLIP 先编码视觉，再让文本解码器读取视觉序列，属于这里的中间交互；“各自编码”本身不足以判断是否为晚期决策融合。比较方案时同时记录交互层数、实际序列长度、任务效果与测量开销，不能只凭早期／晚期名称判断成本。
+
+### 两个温度传感器怎样按误差方差融合 {#sensor-fusion-and-attention}
+
+传统传感器融合先规定“是否测量同一个量、误差多大”。设两个传感器测同一温度，读数为 $z_i=T+\epsilon_i$，误差无偏、相互独立，已知方差为 $r_i>0$。在线性无偏估计中，逆方差加权为
+
+$$
+\hat T=\sum_i a_i z_i,\qquad
+a_i=\frac{1/r_i}{\sum_j1/r_j},\qquad
+\operatorname{Var}(\hat T)=\frac1{\sum_j1/r_j}.
+$$
+
+下面的方差来自假设，不是对本次两个读数计算出的样本方差；读数单位为 ℃，误差方差单位为 ℃²：
+
+```python
+import numpy as np
+
+def fuse_temperature(readings, variances):
+    readings = np.asarray(readings, dtype=float)
+    variances = np.asarray(variances, dtype=float)
+    if (readings.ndim != 1 or readings.shape != variances.shape
+            or np.isinf(readings).any() or not np.isfinite(variances).all()
+            or (variances <= 0).any()):
+        raise ValueError("use same-length readings and positive finite variances")
+    available = ~np.isnan(readings)
+    if not available.any():
+        raise ValueError("no measurement available")
+    precision = 1 / variances[available]
+    weights = precision / precision.sum()
+    return weights @ readings[available], 1 / precision.sum(), weights
+
+fused_temperature = fuse_temperature([20., 24.], [1., 9.])
+missing_temperature = fuse_temperature([20., np.nan], [1., 9.])
+print("estimate / model variance / available weights:", fused_temperature)
+print("second sensor missing:", missing_temperature)
+```
+
+两路可用时，权重为 0.9／0.1，估计为 20.4 ℃，模型给出的方差为 0.9 ℃²。第二路缺失时只使用第一路，估计为 20 ℃、方差为 1 ℃²；缺失读数不能填成 0 ℃参与平均。这些是给定误差模型的计算，不说明哪次实际测量更接近未知真值。相关误差需要完整协方差，传感器偏差和方差估计失准也要另行处理。
+
+权重、估计方差与单位速查见[附录 A.9](../appendix/A_math_reference.md#sensor-fusion-reference)。
+
+多模态融合借用的是“检查来源、可靠性、互补信息与缺失”的步骤。图像和文字往往不是对同一标量的独立测量，交叉注意力权重来自 Q/K 与任务训练，并非上述逆方差；Kalman 增益也依赖预测误差和观测模型，见[递推估计专题](../01_dsp/extensions/stochastic_processes.md#用-kalman-预测与校正估计隐状态)。接入模型时保留模态来源与可用性；缺失模态应按具体架构处理掩码或路由，再检查输出，而非填零后假定已正确融合。
 
 ## 案例：检查编码器与语言模型之间的序列接口
 
