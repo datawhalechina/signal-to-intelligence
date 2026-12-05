@@ -100,3 +100,12 @@ def test_scrollable_figures_override_viewport_height_cap_only_in_scoped_containe
     assert "overflow-x: auto" in container
     assert "max-height: none" in image
     assert "min-width: 900px" in image
+
+
+def test_overview_map_reflects_verified_transfer_examples_without_new_edges():
+    root = ElementTree.parse(DIAGRAMS / 'tutorial-concept-connections.svg').getroot()
+    text = ' '.join(root.itertext())
+    for phrase in ('卷积、相关与状态递推', '观测可靠性与缺失处理',
+                   '残差更新与参数先验', '概率评分与生成检查', '缩放、patch 与音频帧'):
+        assert phrase in text
+    assert len(root.findall(f'{NS}polygon')) == 8

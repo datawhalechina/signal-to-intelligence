@@ -20,6 +20,7 @@
 | **信号** | Signal | 随时间、空间或其他自变量变化并承载信息的量 | 文件格式、标签 | 第 1 章 |
 | **样本值** | Sample | 连续信号在一个采样位置得到的数值 | 机器学习中的训练样本 | 第 1 章 |
 | **采样率** | Sampling rate | 单位时间取得的样本值数量 | 模型推理吞吐量 | 第 1 章 |
+| **混叠** | Aliasing | 改变采样网格后，原本不同的频率结构产生相同离散观测的现象；需要结合带宽与前处理分析 | 所有压缩损失、patch 展平本身 | [1.2 采样](../01_dsp/02_fourier.md)、[7.4 空间采样](../07_multimodal_llm/03_high_resolution.md#sampling-and-patches) |
 | **窗口** | Window / frame | 从连续序列截取的有限处理区间 | 模型上下文窗口 | 第 1 章 |
 | **噪声** | Noise | 观测中不属于目标信息的随机或结构化扰动 | 所有模型误差 | 第 1 章 |
 | **信噪比** | Signal-to-noise ratio, SNR | 信号功率与噪声功率之比，必须说明估计方式和单位 | 模型准确率 | 第 1 章 |
@@ -27,6 +28,7 @@
 | **频谱** | Spectrum | 信号在频率维度上的幅度、功率或复数系数表示 | 时频图 | 第 1 章 |
 | **时频表示** | Time-frequency representation | 同时描述时间位置和频率结构的表示 | 单个全局频谱 | 第 1、7 章 |
 | **检测** | Detection | 在不确定观测下判断目标或事件是否存在 | 参数估计、目标定位 | 第 1、3 章 |
+| **判决阈值** | Decision threshold | 将统计量或分数转换为接受、拒绝等判决的工作点，需结合正负类与错误代价选择 | 分数天然是正确概率、检索第一名必然匹配 | [1.6 检测](../01_dsp/06_signal_detection.md)、[7.1 拒绝匹配](../07_multimodal_llm/01_vision_language.md#retrieval-rejection) |
 | **估计** | Estimation | 根据观测推断未知参数或状态的数值 | 二元检测 | 第 1 章 |
 | **特征** | Feature | 为任务提取或学习得到的可用变量 | 任意中间张量 | 第 1—3 章 |
 | **表示** | Representation | 对对象信息的数值化描述，是特征、嵌入和隐藏状态的上位概念 | 单一固定算法 | 全书 |
@@ -46,7 +48,12 @@
 | **超参数** | Hyperparameter | 在训练前或训练外部选择的配置，如学习率、窗口大小 | 训练得到的权重 | 第 2 章 |
 | **目标函数** | Objective | 优化过程要最小化或最大化的总体数学目标 | 单样本损失 | 第 2 章 |
 | **损失函数** | Loss | 为最小化优化而定义的标量函数，可由预测误差、负代理目标及正则项构成 | 原始奖励、所有业务评价指标 | 第 2、5 章 |
+| **先验分布** | Prior distribution | 在指定概率模型中，结合当前观测之前对未知参数等变量规定的分布 | Prompt 中任意背景文字、所有结构假设 | [1.7 贝叶斯估计](../01_dsp/07_signal_estimation.md#贝叶斯估计) |
+| **后验分布** | Posterior distribution | 在指定模型下结合先验与观测似然得到的条件分布 | 模型任意 softmax 输出、一次前向计算 | [1.7 贝叶斯估计](../01_dsp/07_signal_estimation.md#贝叶斯估计) |
+| **正则化** | Regularization | 在任务拟合之外引入约束或惩罚以限制解的选择；参数惩罚可在特定模型下解释为先验 | 优化器、保证泛化改善 | [2.5 MAP 与 L2](../02_optimization/05_linear_logistic_regression.md#map-regularization) |
 | **梯度** | Gradient | 标量函数对变量的一阶偏导数组成的向量 | 参数更新量本身 | 第 2 章 |
+| **最小均方算法** | Least Mean Squares, LMS | 用当前样本的线性预测残差构造平方损失梯度并逐步更新参数的方法 | 最小二乘闭式解、MMSE 后验均值 | [2.2 LMS 更新](../02_optimization/02_adaptive_optimizers.md#lms-update) |
+| **指数移动平均** | Exponential moving average, EMA | 用固定衰减系数递推聚合当前输入与历史状态，旧输入权重按幂衰减 | Adam 的完整更新、贝叶斯后验更新 | [2.2 梯度平滑](../02_optimization/02_adaptive_optimizers.md#momentum) |
 | **反馈** | Feedback | 用于检查输出或行动并影响后续计算、决策或更新的信息 | 必然执行参数训练 | 第 2、5—6 章 |
 | **参数更新** | Parameter update | 优化器按梯度、学习率及内部状态等改变可训练参数的步骤 | 追加上下文、更新 KV cache 或仅记录评分 | 第 2、5 章 |
 | **优化** | Optimization | 在约束下寻找使目标函数更优的变量 | 模型训练的全部流程 | 第 2 章 |
@@ -56,6 +63,7 @@
 | **测试集** | Test set | 在方案冻结后估计泛化性能的数据 | 反复调参的数据 | [2.1 训练流程](../02_optimization/01_gradient_descent.md) |
 | **泛化** | Generalization | 模型在训练数据之外保持任务性能的能力 | 记住训练样本 | 第 2—3 章 |
 | **统计推断** | Statistical inference | 根据样本对总体、参数或假设作出概率性判断 | 模型前向计算 | 第 1—2 章 |
+| **概率校准** | Probability calibration | 检查预测概率与有标签样本中的事件频率是否相符，并按校准数据调整概率的过程 | 提高分类准确率、将任意相似度直接当作事实概率 | [5.6 概率评分](../05_llm_basics/06_evaluation.md#probability-calibration) |
 | **消融实验** | Ablation study | 固定其他条件、移除或替换一个因素以判断其作用 | 同时改变多项配置的比较 | 第 3—8 章 |
 
 ## G.3 深度学习与 Transformer
@@ -136,7 +144,7 @@
 | **视觉 token** | Visual token | 由图像 patch、区域或压缩视觉表示形成的序列单元 | 文本词元 | 第 7 章 |
 | **信号 token** | Signal token | 由波形窗口、时频块、事件片段或学习压缩得到的序列单元 | 原始采样值 | 第 7 章 |
 | **表示对齐** | Representation alignment | 让不同模态或来源的表示建立可比较、可检索或可交互的对应关系 | 偏好对齐 | 第 7 章 |
-| **融合** | Fusion | 在特征、token、注意力或决策层组合多种信息 | 对齐；融合前不一定已对齐 | 第 7 章 |
+| **融合** | Fusion | 在特征、token、注意力或决策层组合多种信息 | 对齐；融合前不一定已对齐 | [7.3 传感器与注意力融合](../07_multimodal_llm/02_qwen_vl.md#sensor-fusion-and-attention) |
 | **对比学习** | Contrastive learning | 拉近匹配样本表示、拉远不匹配样本表示的训练方式 | 只有二分类损失 | 第 7 章 |
 | **零样本** | Zero-shot | 不使用目标任务标注样本进行专门训练而直接评测 | 模型从未见过相关概念 | 第 5、7 章 |
 | **跨模态检索** | Cross-modal retrieval | 用一种模态的查询检索另一种模态的匹配对象 | 生成式问答 | 第 7 章 |

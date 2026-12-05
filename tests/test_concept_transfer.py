@@ -31,7 +31,6 @@ def test_complex_spectrum_preserves_sequence_while_magnitude_can_hide_shift():
     assert '完整复数系数' in text
 
 
-
 def test_dsp_comparisons_keep_parameter_sources_and_quantization_conditions():
     filters = (DOCS / '01_dsp/03_filters.md').read_text()
     fourier = (DOCS / '01_dsp/02_fourier.md').read_text()
@@ -45,7 +44,6 @@ def test_dsp_comparisons_keep_parameter_sources_and_quantization_conditions():
     assert '局部梯度方向' in features
 
 
-
 def test_lms_documented_step_matches_implementation(load_code_module):
     scope = example('02_optimization/02_adaptive_optimizers.md', 'lms_input =')
     np.testing.assert_allclose(scope['gradient'], [-6., -12.])
@@ -57,7 +55,6 @@ def test_lms_documented_step_matches_implementation(load_code_module):
     np.testing.assert_allclose(losses, [2.25])
 
 
-
 def test_gradient_smoothing_preserves_constant_input_and_exposes_lag():
     scope = example('02_optimization/02_adaptive_optimizers.md', 'smoothing_results = {}')
     for beta, values in scope['smoothing_results'].items():
@@ -65,7 +62,6 @@ def test_gradient_smoothing_preserves_constant_input_and_exposes_lag():
         np.testing.assert_allclose(values[8:], -1 + 2 * beta ** np.arange(1, 13))
     assert np.flatnonzero(scope['smoothing_results'][.5][8:] < 0)[0] + 1 == 2
     assert np.flatnonzero(scope['smoothing_results'][.9][8:] < 0)[0] + 1 == 7
-
 
 
 def test_map_and_l2_example_use_same_prior_and_loss_normalization():
@@ -81,7 +77,6 @@ def test_map_and_l2_example_use_same_prior_and_loss_normalization():
     assert scope['penalty_sum'] == .25
     assert scope['penalty_mean'] == .25 / 3
     assert not np.allclose(w, np.linalg.solve(x.T @ x + .25 * np.eye(2), x.T @ y))
-
 
 
 def test_retrieval_thresholds_use_separate_known_and_no_match_denominators():
@@ -100,7 +95,6 @@ def test_retrieval_thresholds_use_separate_known_and_no_match_denominators():
     assert not correct[0] and correct[scope['known']].mean() == .5
 
 
-
 def test_low_rank_energy_retention_does_not_guarantee_event_retention():
     scope = example('01_dsp/08_matrix_decomposition.md', 'event_observation =')
     assert scope['relative_error'] < .0025
@@ -112,6 +106,15 @@ def test_low_rank_energy_retention_does_not_guarantee_event_retention():
     np.testing.assert_allclose(scope['relative_error']**2, 1 - scope['retained_energy'], atol=1e-14)
 
 
+def test_transfer_examples_have_overview_and_glossary_entrypoints():
+    overview = (DOCS / '00_introduction/03_overview.md').read_text()
+    glossary = (DOCS / 'appendix/G_glossary.md').read_text()
+    for anchor in ('#lms-update', '#map-regularization', '#retrieval-rejection'):
+        assert anchor in overview and anchor in glossary
+    assert '#task-information-retention' in overview
+    for term in ('最小均方算法', '指数移动平均', '先验分布', '后验分布', '正则化', '判决阈值'):
+        assert f'**{term}**' in glossary
+
 
 def test_qk_example_separates_norm_direction_and_retrieved_content():
     scope = example('04_transformer/01_attention.md', 'matching_query =')
@@ -121,7 +124,6 @@ def test_qk_example_separates_norm_direction_and_retrieved_content():
     assert weights.sum() == 1 and weights[2] > weights[0] > weights[1]
     np.testing.assert_allclose(scope['matching_output'], weights @ scope['matching_values'])
     assert not np.allclose(scope['matching_output'], scope['changed_output'])
-
 
 
 def test_sensor_fusion_uses_variance_and_handles_missing_readings():
@@ -140,7 +142,6 @@ def test_sensor_fusion_uses_variance_and_handles_missing_readings():
             fuse(readings, variances)
 
 
-
 def test_sampling_example_distinguishes_aliasing_from_patch_rearrangement():
     scope = example('07_multimodal_llm/03_high_resolution.md', 'sampling_image =')
     assert scope['sampling_image'].mean() == 0
@@ -149,7 +150,6 @@ def test_sampling_example_distinguishes_aliasing_from_patch_rearrangement():
     assert scope['flattened_patches'].shape == (256, 4)
     np.testing.assert_array_equal(scope['restored_image'], scope['sampling_image'])
     assert scope['flattened_patches'].size == scope['sampling_image'].size
-
 
 
 def test_temperature_example_changes_probability_scores_not_accuracy():
@@ -167,6 +167,16 @@ def test_temperature_example_changes_probability_scores_not_accuracy():
         assert np.isclose(row['nll'], expected_nll)
 
 
+def test_second_transfer_batch_has_links_from_existing_concepts():
+    overview = (DOCS / '00_introduction/03_overview.md').read_text()
+    glossary = (DOCS / 'appendix/G_glossary.md').read_text()
+    for anchor in ('#correlation-and-qk', '#sensor-fusion-and-attention',
+                   '#sampling-and-patches', '#probability-calibration'):
+        assert anchor in overview
+    assert '**混叠**' in glossary and '**概率校准**' in glossary
+    assert '#sensor-fusion-and-attention' in glossary
+    assert '#correlation-and-qk' in (DOCS / '01_dsp/06_signal_detection.md').read_text()
+
 
 def test_fusion_definition_uses_task_outputs_not_encoding_alone():
     page = (DOCS / '07_multimodal_llm/02_qwen_vl.md').read_text()
@@ -174,7 +184,6 @@ def test_fusion_definition_uses_task_outputs_not_encoding_alone():
     assert '任务分数或预测' in late and '组合决策' in late
     assert '各模态先独立编码' not in late
     assert 'BLIP' in page and '属于这里的中间交互' in page
-
 
 
 def test_attention_and_filter_summaries_preserve_operating_conditions():

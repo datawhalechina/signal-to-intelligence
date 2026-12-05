@@ -135,9 +135,14 @@
 | --- | --- | --- |
 | 傅里叶变换为什么使用复指数？ | [A.3 复数](A_math_reference.md#a-3-复数基础) | 第 1 章傅里叶实验 |
 | CNN 与 DSP 卷积有什么差别？ | [A.4 卷积](A_math_reference.md#a-4-信号处理)、[A.6 CNN](A_math_reference.md#a-6-深度学习) | 第 3 章 CNN 实验 |
+| LMS 的残差怎样成为参数更新？ | [A.5 LMS 与 EMA](A_math_reference.md#lms-ema-reference) | [2.2 单步更新与梯度平滑](../02_optimization/02_adaptive_optimizers.md#lms-update) |
+| 高斯先验为什么对应 L2，系数怎样随样本数变化？ | [A.5 MAP—L2](A_math_reference.md#map-l2-reference) | [2.5 非零先验算例](../02_optimization/05_linear_logistic_regression.md#map-regularization) |
 | 为什么注意力要除以 $\sqrt{d_k}$？ | [A.7 注意力](A_math_reference.md#a-7-transformer) | 缩放点积注意力实验 |
 | 训练和生成为什么都叫下一 token 预测？ | [A.8 自回归目标](A_math_reference.md#a-8-llm-训练与生成) | 第 5 章采样实验 |
 | LoRA 到底减少了什么？ | [A.8 LoRA](A_math_reference.md#a-8-llm-训练与生成) | LoRA rank 可视化实验 |
 | CLIP 如何实现跨模态对齐？ | [A.9 InfoNCE](A_math_reference.md#a-9-多模态表示与对齐) | 第 7 章相似度矩阵实验 |
 | 高分辨率为什么迅速增加成本？ | [A.9 patch 与计算量](A_math_reference.md#a-9-多模态表示与对齐) | 第 7 章分辨率实验 |
+| patch 展平与投影什么时候能恢复原输入？ | [A.9 满列秩条件](A_math_reference.md#patch-invertibility-reference) | [7.4 棋盘格对照](../07_multimodal_llm/03_high_resolution.md#sampling-and-patches) |
+| 逆方差融合与注意力加权有什么区别？ | [A.9 同量测量](A_math_reference.md#sensor-fusion-reference) | [7.3 缺失传感器算例](../07_multimodal_llm/02_qwen_vl.md#sensor-fusion-and-attention) |
+| 准确率不变时，概率评分为什么会改变？ | [A.10 Brier 与 NLL](A_math_reference.md#probability-scoring-reference) | [5.6 温度缩放算例](../05_llm_basics/06_evaluation.md#probability-calibration) |
 | 如何避免只报告一个“准确率”？ | [A.10 评价指标](A_math_reference.md#a-10-数值计算与评价指标) | 按任务补充误报、漏报和资源指标 |

@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import numpy as np
+
 
 ROOT = Path(__file__).resolve().parents[1]
 APPENDIX = ROOT / "docs" / "appendix"
@@ -65,3 +67,32 @@ def test_quick_reference_is_a_prerequisite_map_not_a_second_formula_table():
     assert r"h \approx \sqrt{\epsilon}" not in reference
     assert "**版本历史：**" not in reference
     assert "| 概念 | 公式" not in reference
+
+
+def test_transfer_formulas_keep_scaling_units_and_primary_examples():
+    reference = read_reference('A_math_reference.md')
+    for anchor in ('map-l2-reference', 'lms-ema-reference', 'sensor-fusion-reference',
+                   'patch-invertibility-reference', 'probability-scoring-reference'):
+        assert f'{{#{anchor}}}' in reference
+        assert f'A_math_reference.md#{anchor}' in read_reference('D_math_quick_reference.md')
+    assert r'\lambda_{\mathrm{mean}}=\sigma^2/(N\tau^2)' in reference
+    assert r'\mathbf w_{t+1}=\mathbf w_t+2\eta e_t\mathbf x_t' in reference
+    assert '测量单位的平方' in reference
+    assert '不是对两个类别的平方误差再求和' in reference
+    assert '给真实标签分配零概率时损失为无穷' in reference
+    for marker in ('#map-regularization', '#lms-update', '#sensor-fusion-and-attention',
+                   '#sampling-and-patches', '#probability-calibration'):
+        assert marker in reference
+
+
+def test_linear_patch_projection_needs_rank_not_just_output_width():
+    reference = read_reference('A_math_reference.md')
+    assert r'\operatorname{rank}(\mathbf W)=P^2C' in reference
+    assert '数值恢复稳定性还取决于条件数' in reference
+    inputs = np.array([[1., 2., 3., 4.], [1., 2., 3., 8.]])
+    full_rank = np.vstack([np.eye(4), np.zeros((2, 4))])
+    projected = inputs @ full_rank.T
+    np.testing.assert_allclose(projected @ np.linalg.pinv(full_rank).T, inputs)
+    deficient = np.diag([1., 1., 1., 0.])
+    assert deficient.shape == (4, 4) and np.linalg.matrix_rank(deficient) == 3
+    np.testing.assert_array_equal(inputs[0] @ deficient.T, inputs[1] @ deficient.T)
