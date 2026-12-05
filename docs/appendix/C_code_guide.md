@@ -75,7 +75,7 @@ projects/   章节项目、对照实验、评估和综合实践
 assets/     实验生成的图片
 ```
 
-最低实践任务优先复用 `code/` 中的脚本，不需要为每个任务新建文件。需要多个实验、指标、失败分析或完整报告时，再按 [`projects/README.md`](../../projects/README.md) 创建项目目录。
+最低实践任务复用 `code/` 脚本或已有项目的基础入口，以章首页交付物为准，不需要为每个任务新建文件。需要多个实验、指标、失败分析或完整报告时，再按 [`projects/README.md`](../../projects/README.md) 组织或扩展项目目录。
 
 项目从仓库根目录运行。包含相对导入的项目使用模块入口，例如：
 
@@ -215,10 +215,12 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch01_dsp.py tes
 
 | 脚本 | 说明 | 额外依赖 | 输出图表 |
 |------|------|---------|---------|
-| `linear_logistic_regression.py` | 线性/逻辑回归可视化 | — | `ch02_linear_logistic_regression.png` |
+| `linear_logistic_regression.py` | 线性回归 MSE、从 logits 稳定计算的二元交叉熵与训练分类边界；`--seed` 固定数据和初始化 | — | `ch02_linear_logistic_regression.png` |
 | `convex_analysis_demo.py` | 稳定步长下的条件数、越界反例与对偶；导入不运行 | numpy、matplotlib | `ch02_convex_analysis.png` |
 | `decision_tree_random_forest.py` | 决策树与随机森林 | — | `ch02_decision_tree_random_forest.png` |
-| `svm_kernel.py` | SVM 核函数可视化 | — | `ch02_svm_kernel.png` |
+| `svm_kernel.py` | 同观测上的 NumPy 目标与边界；`--workflow` 用 SVC 作独立划分对照 | 默认核心依赖；工作流需 `.[classical]` | `ch02_svm_kernel.png`；工作流目录中的 `metrics.json`、`comparison.png` |
+
+SVM 函数调用统一使用 `regularization` 表示平均 Hinge 目标中的正则系数。`train_linear_svm` 保留的历史 `c` 参数仅是该系数的别名，不是 SVC 的 `C`；新代码不要混传两种名称。NumPy 返回键 `alpha` 保存带符号的核展开系数，不是 SVC 的对偶乘子或支持向量列表；真实计数读取 `--workflow` 的报告。
 
 #### 测试文件：`tests/test_ch02_optimization.py`、`tests/test_ch02_ml_extended.py`、`tests/test_training_workflow.py`
 
@@ -231,11 +233,13 @@ env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch01_dsp.py tes
 | `test_ch02_ml_extended.py` | `TestMMSEvsNN` | MMSE 与神经网络估计对照 |
 | `test_ch02_ml_extended.py` | `TestLogisticRegression` | 逻辑回归收敛、分类准确率 |
 | `test_ch02_ml_extended.py` | `TestSVM` | SVM 收敛性 |
-| `test_ch02_ml_extended.py` | `TestDecisionTree` | 基尼系数、纯节点判定 |
+| `test_svm_workflow.py` | 目标与对照流程 | 有限差分、单步更新、同数据、训练集标准化、验证选型与支持向量来源 |
+| `test_regression_tree_contracts.py` | 回归与树实践 | 极端分数、标签类型／形状、交叉熵梯度、单步更新、更新后指标、CLI 种子、图例色向、正文任务执行与森林概率聚合 |
+| `test_ch02_ml_extended.py` | `TestDecisionTree` | 基尼不纯度、纯节点判定 |
 | `test_ch02_ml_extended.py` | `TestRandomForest` | Bootstrap 采样 |
 
 ```bash
-env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch02_optimization.py tests/test_ch02_ml_extended.py tests/test_training_workflow.py -q
+env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_ch02_optimization.py tests/test_ch02_ml_extended.py tests/test_training_workflow.py tests/test_svm_workflow.py tests/test_regression_tree_contracts.py -q
 ```
 
 ---
