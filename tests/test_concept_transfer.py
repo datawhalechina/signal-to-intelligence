@@ -113,6 +113,17 @@ def test_low_rank_energy_retention_does_not_guarantee_event_retention():
 
 
 
+def test_qk_example_separates_norm_direction_and_retrieved_content():
+    scope = example('04_transformer/01_attention.md', 'matching_query =')
+    np.testing.assert_allclose(scope['dot_scores'], [1., 0., 10.])
+    np.testing.assert_allclose(scope['cosine_scores'], [1., 0., 1.])
+    weights = scope['attention_weights']
+    assert weights.sum() == 1 and weights[2] > weights[0] > weights[1]
+    np.testing.assert_allclose(scope['matching_output'], weights @ scope['matching_values'])
+    assert not np.allclose(scope['matching_output'], scope['changed_output'])
+
+
+
 def test_temperature_example_changes_probability_scores_not_accuracy():
     scope = example('05_llm_basics/06_evaluation.md', 'calibration_results = {}')
     baseline, scaled = scope['calibration_results'][1.], scope['calibration_results'][2.]
@@ -126,3 +137,17 @@ def test_temperature_example_changes_probability_scores_not_accuracy():
         y = scope['calibration_labels']
         expected_nll = -np.mean(y * np.log(p) + (1 - y) * np.log1p(-p))
         assert np.isclose(row['nll'], expected_nll)
+
+
+
+def test_attention_and_filter_summaries_preserve_operating_conditions():
+    attention = (DOCS / '04_transformer/01_attention.md').read_text()
+    heads = (DOCS / '04_transformer/02_multihead.md').read_text()
+    bridge = (DOCS / 'public/diagrams/ch01-03-information-processing-bridge.svg').read_text()
+    filters = (DOCS / '01_dsp/03_filters.md').read_text()
+    assert '用全局并行关系建模替代串行递推' not in attention
+    assert '训练并行与生成时序分别看待' in attention
+    assert '统计独立' in heads and '一个独立的注意力子模块' not in heads
+    assert '动态选择全局信息' not in bridge
+    assert '训练可并行；自回归输出逐步生成' in bridge
+    assert '同频段的目标细节' in filters

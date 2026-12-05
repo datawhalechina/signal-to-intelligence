@@ -87,6 +87,37 @@ Q/K/V 投影使模型可以：
 
 训练时，匹配投影和内容投影根据同一任务损失联合更新。
 
+### 从相关检测的内积到 Q/K 匹配与 Value 聚合 {#correlation-and-qk}
+
+[1.6 的相关检测器](../01_dsp/06_signal_detection.md#_2-相关检测器-correlation-detector)把观测与已知模板做内积，再按阈值判决。Q/K 也计算内积，但投影可由训练得到，分数之后还要归一化并聚合另一组 Value：
+
+| 比较项 | 相关检测 | 注意力 |
+|---|---|---|
+| 匹配对象 | 观测与指定波形模板；复数信号使用共轭 | Query 与可见 Key 的投影表示 |
+| 分数之后 | 按观测模型构造统计量并设阈值 | 沿 Key 轴做 softmax，再加权 Value |
+| 输出 | 接受／拒绝或随时延变化的相关响应 | 供后续层使用的新向量 |
+
+先人为指定实数 Q/K/V，观察点积、余弦与输出内容的区别：
+
+```python
+import numpy as np
+
+matching_query = np.array([1., 0.])
+matching_keys = np.array([[1., 0.], [0., 1.], [10., 0.]])
+matching_values = np.array([[0., 1.], [1., 0.], [.5, .5]])
+dot_scores = matching_keys @ matching_query
+cosine_scores = dot_scores / (np.linalg.norm(matching_keys, axis=1) * np.linalg.norm(matching_query))
+scaled = dot_scores / np.sqrt(matching_query.size)
+attention_weights = np.exp(scaled - scaled.max())
+attention_weights /= attention_weights.sum()
+matching_output = attention_weights @ matching_values
+changed_output = attention_weights @ matching_values[::-1]
+print("dot / cosine:", dot_scores, cosine_scores)
+print("weights / output / changed values:", attention_weights, matching_output, changed_output)
+```
+
+第一与第三个 Key 方向相同，余弦都是 1；第三个 Key 的范数较大，点积为 10，因此得到更大的注意力权重。只交换 Value 的内容，权重保持不变，输出却改变，说明“用于匹配什么”与“取回什么内容”是两个计算角色。本例没有学习投影，也没有验证检测性能；相关检测的最优性依赖其信号与噪声假设，不能由共同使用内积直接转给注意力。
+
 ---
 
 ## 自注意力的计算步骤
@@ -224,9 +255,9 @@ RNN 的状态更新沿时间步串行；自注意力在训练时可批量计算�
 - 用 Q / K / V 把检索、匹配、内容聚合分开
 - 用缩放稳定 softmax 的数值范围
 - 用 mask 控制信息是否允许流动
-- 用全局并行关系建模替代串行递推
+- 在 Mask 允许的连接上聚合，训练时可并行处理已知序列位置
 
-全注意力缩短了远距离位置的计算路径，训练时可并行计算序列位置；代价是标准分数矩阵随序列长度二次增长。现代 LLM 采用这一结构，还依赖因果目标、数据、优化和推理系统。
+全注意力可让远距离的可见位置直接交互；标准分数矩阵随序列长度二次增长。自回归生成时，下一个 token 仍依赖已有前缀，需要逐步产生；训练并行与生成时序分别看待。模型效果还依赖目标、数据、优化和推理系统。
 
 ---
 
