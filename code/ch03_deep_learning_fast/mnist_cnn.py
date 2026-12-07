@@ -21,6 +21,8 @@ LEARNING_RATE = 0.01
 IMG_SIZE = 28
 NUM_CLASSES = 10
 OUTPUT_PATH = Path("assets/ch03_mnist_cnn.png")
+REPRESENTATION_PATH = Path("assets/ch03_representation_learning.png")
+DEFAULT_REPORT_DIR = Path("data/generated/ch03_representation")
 
 
 class SimpleCNN:
@@ -225,7 +227,7 @@ def run_experiment(
     }
 
 
-def plot_representation_change(result, output_path=Path("assets/ch03_representation_learning.png")):
+def plot_representation_change(result, output_path=REPRESENTATION_PATH):
     fig, axes = plt.subplots(2, 4, figsize=(14, 7))
     before, after = result["initial_probe"], result["trained_probe"]
     kernel_limit = max(np.abs(before["filters"][0]).max(), np.abs(after["filters"][0]).max(), 1e-8)
@@ -334,22 +336,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--learning-rate", type=float, default=LEARNING_RATE)
-    parser.add_argument("--report-dir", type=Path, default=Path("data/generated/ch03_representation"))
+    parser.add_argument(
+        "--report-dir", type=Path,
+        help="Save both figures, metrics.json, and probe.npz in this directory.",
+    )
     args = parser.parse_args()
+    report_dir = args.report_dir if args.report_dir is not None else DEFAULT_REPORT_DIR
+    figure_path = OUTPUT_PATH
+    representation_path = REPRESENTATION_PATH
+    if args.report_dir is not None:
+        figure_path = report_dir / OUTPUT_PATH.name
+        representation_path = report_dir / REPRESENTATION_PATH.name
+
     result = run_experiment(epochs=args.epochs, learning_rate=args.learning_rate)
     print_summary(result)
-    output_path = plot_results(result)
-    print(f"Figure saved to: {output_path}")
-    print(f"Representation figure: {plot_representation_change(result)}")
+    print(f"Figure saved to: {plot_results(result, figure_path)}")
+    print(f"Representation figure: {plot_representation_change(result, representation_path)}")
     report = {key: result[key] for key in ("data_kind", "epochs", "batch_size", "learning_rate",
               "train_samples", "test_samples", "initial_metrics", "final_metrics", "parameter_changes")}
     report["seed"] = 42
     report["probe"] = {"test_index": 0, "target": int(result["y_test"][0]),
                        "initial_probabilities": result["initial_probe"]["probabilities"].tolist(),
                        "trained_probabilities": result["trained_probe"]["probabilities"].tolist()}
-    args.report_dir.mkdir(parents=True, exist_ok=True)
-    (args.report_dir / "metrics.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    np.savez(args.report_dir / "probe.npz", input=result["X_test"][0],
+    report_dir.mkdir(parents=True, exist_ok=True)
+    (report_dir / "metrics.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    np.savez(report_dir / "probe.npz", input=result["X_test"][0],
              **{f"{stage}_{name}": value for stage in ("initial", "trained")
                 for name, value in result[f"{stage}_probe"].items()})
     print(json.dumps(report, indent=2, allow_nan=False))
