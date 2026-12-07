@@ -2,11 +2,50 @@
 
 **核心问题：** 音频、振动、雷达、通信 I/Q 或多通道传感器信号，如何进入语言模型可以使用的表示空间？
 
-图像只是信号的一种。第 1 章用时域、频域和时频域描述观测，第 7 章进一步追问：这些表示怎样与事件名称、状态描述、诊断结论或操作指令建立对应关系？
+把同一段音频循环平移，从前半段挪到后半段，整段幅度谱可以完全相同，正确的文字描述却变了。要让检索分清「前半段响起」和「后半段响起」，就得保留时间位置。以下用音频做实验，振动、雷达和通信信号用来讨论迁移。
 
 ![非视觉信号与语言的表示对齐](../public/diagrams/ch07-signal-language-alignment.svg)
 
 *图 7.2-1：上排从左到右查看观测、变换、编码、跨模态对应和语言接口；下排列出信号识别、文本匹配、生成事实与设备开销的检查项。*
+
+<a id="最低实践任务" name="最低实践任务"></a>
+
+## 音频实践：解释一个时段错配
+
+### 先看：哪种表示能认出事件时段？
+
+在仓库根目录运行音频匹配：
+
+```bash
+python -m projects.audio_event_detection.main
+```
+
+打开 `projects/audio_event_detection/outputs/metrics.json`，对照 `global_spectrum_without_timing`（整段幅度谱）与 `event_tokens`（STFT 属性基线）的双向 Recall@1。先找 `tone-low-late`：它在后半段响起，整段频谱却把它配给了前半段。**能解释这个错例就完成首读。**
+
+<a id="再做-同一段音频换一个窗长" name="再做-同一段音频换一个窗长"></a>
+
+### 选做：同一段音频换一个窗长
+
+保持同一音频和 128 点帧移，把窗长从 256 点改为 512 点：
+
+```python
+from projects.audio_event_detection.data import build_dataset
+from projects.audio_event_detection.encoders import stft_magnitude
+
+records, captions, relevance = build_dataset(seed=42)
+record = records[0]
+window_results = {}
+for frame_size in (256, 512):
+    magnitude = stft_magnitude(record.waveform, frame_size=frame_size, hop=128)
+    window_results[frame_size] = magnitude
+    print("window samples:", frame_size, "window ms:", 1000 * frame_size / record.sample_rate,
+          "frequency spacing Hz:", record.sample_rate / frame_size,
+          "frequency bins x frames:", magnitude.shape)
+```
+
+先看数组的两条轴：频率格数从 129 增至 257，时间帧数从 124 减到 122。两次都用 Hann 窗，帧移一样；这里只取完整窗口，窗变长后末尾能放下的窗口少了两个。FFT 网格间距从 31.25 Hz 减到 15.625 Hz；网格更密本身不足以判断两个近邻音调能否分开。
+
+若做了窗长对照，另记窗口参数和数组形状。窗口对照不改变项目默认模板，之前的检索指标仍来自默认实验。
 
 ## 从 DSP 表示开始
 
@@ -63,9 +102,9 @@ $$
 H_{\text{llm}}=g(H_s)\in\mathbb{R}^{k\times d_{\text{llm}}}.
 $$
 
-$k$ 是进入语言模型的信号 token 数。压缩得太强会丢失短时事件，保留过多则增加上下文和模型推理成本。
+$k$ 是进入语言模型的信号 token 数。如果把前半段和后半段合成一份不区分先后的表示，系统可能仍能认出低音，却分不清它是在前半段还是后半段响起。保留更多位置可以留下时间线索，也会增加输入长度。
 
-[1.8 的低秩反例](../01_dsp/08_matrix_decomposition.md#task-information-retention)保留超过 99.99% 的能量，却让固定阈值下的短事件消失。信号 token 压缩同样要检查任务所需的事件与时间边界，不能只按保留能量或表示维度判断。
+[1.8 的两路读数对照](../01_dsp/08_matrix_decomposition.md#task-information-retention)保留了超过 99.99% 的总能量，第二路的尖峰却不再报警。这里也要检查任务结果：描述里说「低音出现在后半段」，减少位置后还能否把它和「前半段」区分开？
 
 ### 3. 工具接口：保留确定性信号算法
 
@@ -94,35 +133,6 @@ $k$ 是进入语言模型的信号 token 数。压缩得太强会丢失短时事
 
 如果量化后文本仍流畅，但事件召回率下降，目前只能确认流畅性与事件指标出现了不同变化。流畅性不能单独证明语言能力保持，召回下降也可能来自编码器、匹配接口或阈值变化。保持其他组件不变，分别检查压缩前后的特征、检索排名与任务输出，再定位原因；第 8.6 节继续讨论这些分层指标。
 
-## 最低实践任务
-
-音频路线包含表示对照和文本匹配两步，与章首页的最低任务一致。先在仓库根目录对同一条合成音频改变窗口，固定帧移：
-
-```python
-from projects.audio_event_detection.data import build_dataset
-from projects.audio_event_detection.encoders import stft_magnitude
-
-records, captions, relevance = build_dataset(seed=42)
-record = records[0]
-window_results = {}
-for frame_size in (256, 512):
-    magnitude = stft_magnitude(record.waveform, frame_size=frame_size, hop=128)
-    window_results[frame_size] = magnitude
-    print("window samples:", frame_size, "window ms:", 1000 * frame_size / record.sample_rate,
-          "frequency spacing Hz:", record.sample_rate / frame_size,
-          "frequency bins x frames:", magnitude.shape)
-```
-
-两组使用同一波形、Hann 窗和 128 点帧移，FFT 网格间距分别为 31.25/15.625 Hz；网格间距不能单独代表两个近邻频率的可分辨性。再运行文本匹配项目：
-
-```bash
-python -m projects.audio_event_detection.main
-```
-
-查看 `projects/audio_event_detection/outputs/metrics.json`，比较整段频谱与 STFT 属性基线的双向 Recall@1，并保存一个时段判断错误。给该样本写一条事件标签和一条带时间或频率事实的描述，说明哪些事实来自信号、哪些来自预先规定的词表。窗口对照不改变项目默认模板；分别保存表示数量与检索结果。
-
-完成标准：一份窗口参数表、两组检索指标和一个错误解释。识别与文本匹配是本任务的实测对象；生成描述的事实评价需另外接入语言模型。编码—对齐流程图作为可选整理方式，不额外要求画图。
-
 ## 项目实践：用音频检验非视觉对齐链路
 
 上述[音频事件检测与语言对齐项目](../../projects/audio_event_detection/README.md)使用离线合成的稳态音、扫频和脉冲事件，比较能量位置、整段幅度谱模板匹配和 STFT 模板匹配，并沿用图文检索项目的双向 Recall@K、MRR 与困难负样本评价。
@@ -133,7 +143,7 @@ python -m projects.audio_event_detection.main
 
 窄屏阅读时，可点击以下实验图进入图片查看器，再放大局部观察坐标和频谱细节。
 
-![同一音频事件平移后的波形、全局幅度谱与 STFT 对照](../public/assets/ch07_audio_time_shift.png)
+![同一音频事件平移后的波形、全局幅度谱与 STFT 对照](../../assets/ch07_audio_time_shift.png)
 
 *图 7.2-3：同一扫频及噪声循环平移一秒后，波形和 STFT 中的发生时段改变，整段未加窗 FFT 的幅度谱保持相同。相位没有展示；完整复数频谱仍保留位移信息。STFT 使用 32 ms Hann 窗和 16 ms 帧移，两行使用同一颜色标尺。*
 
@@ -143,7 +153,7 @@ python -m projects.audio_event_detection.main
 
 固定模板与生成器使用相同事件参数时，检索容易达到满分。项目增加了两个单因素对照：改变噪声强度，或改变稳态音和扫频的频率，编码模板与候选文本保持固定。
 
-![音频固定模板在白噪声与频率失配下的检索和属性识别结果](../public/assets/ch07_audio_robustness.png)
+![音频固定模板在白噪声与频率失配下的检索和属性识别结果](../../assets/ch07_audio_robustness.png)
 
 *图 7.2-4：左图按包含静音区间的整段功率设定 SNR，显示三个随机种子的双向 Recall@1 均值与最小—最大范围；当前曲线和范围重合。右图不加噪，只改变稳态音和扫频的频率，脉冲列保持不变。右图准确率要求事件、速率档位、时段三项同时正确。*
 
@@ -157,7 +167,7 @@ IMU 和振动只作为同一评价接口的迁移案例。迁移时替换输入�
 
 训练集拟合标准化与类别原型，验证集在全局和八分箱对数频带特征之间选择。两者的验证宏平均 F1 分别为 0.7806 与 0.6485，选定全局特征后，用固定配置评价测试集。
 
-![ESC-10 四类真实录音的分类混淆与双向检索结果](../public/assets/ch07_real_audio_baseline.png)
+![ESC-10 四类真实录音的分类混淆与双向检索结果](../../assets/ch07_real_audio_baseline.png)
 
 *图 7.2-5：左图为 32 条测试录音的分类混淆，每类八条；右图比较选定原型与种子 42 的随机类别分数。Audio→Text 候选为八条类别文本，Text→Audio 候选为 32 条录音，所有同类候选均视为正样本。这是有监督类别匹配，没有自由文本编码器。*
 
@@ -167,11 +177,11 @@ IMU 和振动只作为同一评价接口的迁移案例。迁移时替换输入�
 
 ### 从类别分数映射到音频与文本分别编码
 
-类别原型把同一分数赋给两条文字，不能检验编码器是否利用了文字内容。已完成的 [CLAP 对照](../../projects/audio_event_detection/REAL_ENCODER_COMPARISON.md)保持相同录音、八条文本和双向评价，让音频与文本分别经过预训练编码器，再计算投影向量的余弦相似度。先比较类别与检索错误，再检查两种固定措辞是否改变预测；不按测试分数挑选模板。它是本节的可选真实编码器路径，不改变最低实践。
+类别原型把同一分数赋给两条文字，不能检验编码器是否利用了文字内容。已完成的 [CLAP 对照](../../projects/audio_event_detection/REAL_ENCODER_COMPARISON.md)保持相同录音、八条文本和双向评价，让音频与文本分别经过预训练编码器，再计算投影向量的余弦相似度。先比较类别与检索错误，再检查两种固定措辞是否改变预测；不按测试分数挑选模板。想先理解时段错配，可以直接做前面的合成音频对照。
 
 CLAP 在同一批 32 条测试录音上分类为 32/32，原型为 23/32；CLAP 双向 Recall@1 和 mAP 均为 1。两种固定模板都未改变分类，但同类相似度分数发生变化；这说明排名不变与文字完全没有作用是两回事。两次离线运行的特征和分数一致，预训练来源重叠未独立审计，不把这批四类结果扩写为开放词汇泛化。
 
-![同一录音与文本候选上的类别原型和冻结 CLAP 对照](../public/assets/ch07_real_audio_encoders.png)
+![同一录音与文本候选上的类别原型和冻结 CLAP 对照](../../assets/ch07_real_audio_encoders.png)
 
 *图 7.2-6：左右比较前先确认两张混淆矩阵的行均为真实类别、每行八条；右侧指标使用相同的 32 条录音、八条文本与同类多正样本。预训练 CLAP 与训练集拟合的原型使用不同监督资源，图中差异不只来自某个聚合算子。*
 
@@ -208,4 +218,4 @@ CLAP 在同一批 32 条测试录音上分类为 32/32，原型为 23/32；CLAP 
 ---
 
 **上一节：** [7.1 视觉—语言对齐](01_vision_language.md)  
-**下一节：** [7.3 多模态架构](02_qwen_vl.md)
+**下一节：** [7.3 多模态架构](03_multimodal_architecture.md)

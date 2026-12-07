@@ -1,6 +1,10 @@
 # 7.4 高分辨率图像处理
 
-**核心问题：** 如何保留小文字和局部目标，同时控制视觉 token 数？
+**核心问题：** 图像缩小后，小字还看得清吗？语言模型实际少读了几个视觉位置？
+
+想象把一张含小字的图片缩小，再放回原尺寸。用同一套网格切图，切出来的图块数可以相同，但缩小时丢掉的笔画不会回来。所以先看图里还看得见什么，再数视觉编码器处理了多少位置。沿用 [7.3 的模型接口](03_multimodal_architecture.md)：如果模型还会把相邻位置合并，语言模型最终读到的是**合并后的**位置数。
+
+先看 [CLIP 的同网格对照](#clip-input-budget)：实际编码位置同为 50，文→图首位命中率却不同；这个实验只做检索，不向语言模型送入图像。再看 [Qwen 的生成记录](#generation-budget-case)：名义预算从 256 调到 64，同一组图送入语言模型的位置从 228–247 个减到 54–56 个。这个数字数的是**输入里的视觉位置**，不是生成了多少词元。
 
 ---
 
@@ -12,13 +16,21 @@
 
 分辨率不是越高越好：大面积背景可能只增加成本，缩放或分块也可能破坏全局布局。应根据最小目标尺寸和任务指标选择处理方式。
 
-## 方式一：保持宽高比缩放
+## 根据任务选择输入处理方式
+
+先看任务依赖整图布局还是局部细节，再选下面一种处理方式。每种方式的最终位置数仍以处理器和模型的实际记录为准。
+
+[固定与可变输入网格示意](../../assets/ch07_architecture_comparison.png)可以对照两种预处理怎样组织图像视图，以及图像向量在哪里和文本汇合。
+
+### 方式一：保持宽高比缩放
 
 将图像缩放到允许的像素或 token 区间，同时保持宽高比，并对边缘补齐。
 
 优点是实现简单、只产生一个视图；缺点是长文档或全景图仍可能把文字缩得过小。
 
-### 抽取像素、低通缩小与 patch 展平会丢掉什么 {#sampling-and-patches}
+<a id="sampling-and-patches" name="sampling-and-patches"></a>
+
+### 抽取像素、低通缩小与 patch 展平会丢掉什么
 
 [第 1 章的抗混叠](../01_dsp/extensions/multirate_sampling.md)也适用于图像的空间采样。缩小图像改变像素网格；patch 化则先把局部像素组织成向量，后续投影与聚合是否丢失信息，还要检查具体计算。
 
@@ -45,7 +57,7 @@ patch 展平则得到 256 个四维向量，仍保存原来的 1024 个数值，
 
 一般线性投影要恢复任意 patch，需满足满列秩，而不只是输出维度足够；公式及数值稳定性条件见[附录 A.9](../appendix/A_math_reference.md#patch-invertibility-reference)。
 
-## 方式二：分块
+### 方式二：分块
 
 把图像切为多个局部块，必要时增加重叠，并保留一张低分辨率全局图：
 
@@ -57,11 +69,11 @@ patch 展平则得到 256 个四维向量，仍保存原来的 1024 个数值，
 
 重叠区域能降低目标被边界截断的风险，但会产生重复 token。拼接视觉 token 时还要保留块的位置和顺序。
 
-![图像分块示意](../public/assets/ch07_image_tiling.png)
+![图像分块示意](../../assets/ch07_image_tiling.png)
 
 *图 7.4-1：左图按 512×512 像素块、256 像素步长划分 2048×2048 图像，每边 7 块，共 49 块；右图计算块数。观察相邻块的 50% 重叠区域。*
 
-## 方式三：动态 token 预算
+### 方式三：动态 token 预算
 
 根据原图宽高比选择 patch 网格，并限制最小、最大视觉 token 数。它避免所有图像固定成同一正方形，但同一 batch 中序列长度不同，会增加 padding 和调度复杂度。
 
@@ -75,11 +87,11 @@ $$N_{visual}=\left\lceil\frac{\lceil H/p\rceil}{m}\right\rceil\left\lceil\frac{\
 
 实际模型可能额外加入特殊 token、裁剪视图或采用其他压缩规则，应对照其处理配置记录数量。
 
-![动态分辨率示意](../public/assets/ch07_dynamic_resolution.png)
+![动态分辨率示意](../../assets/ch07_dynamic_resolution.png)
 
 *图7.4-2：不同宽高比对应的patch网格；逐行比较图像形状和位置数量。*
 
-## 方式四：多尺度或区域采样
+### 方式四：多尺度或区域采样
 
 多尺度输入同时处理全局和局部视图；区域采样先定位可能相关区域，再提高局部分辨率。它们可以减少无关背景，但依赖区域检测或任务先验，漏掉的区域无法在后续恢复。
 
@@ -106,7 +118,7 @@ $$N_{visual}=\left\lceil\frac{\lceil H/p\rceil}{m}\right\rceil\left\lceil\frac{\
 
 脚本根据图像尺寸、patch 大小和缩放规则计算网格与 token 数，并绘制处理方案；本实验记录的是输入几何与数量，任务质量和运行延迟需要接入模型后测量。
 
-![高分辨率处理几何](../public/assets/ch07_high_resolution_processing.png)
+![高分辨率处理几何](../../assets/ch07_high_resolution_processing.png)
 
 *图 7.4-3：原图、patch 网格、token 预算缩放和多尺度方案；柱状图按各网格计算 token 数。*
 
@@ -134,13 +146,15 @@ for budget in (144, 576):
 
 需要单独比较空间合并比例时，可运行 [`qwen_vl_analysis.py`](../../code/ch07_multimodal_llm/qwen_vl_analysis.py)，改变 `patch_size`、`merge_size` 或图像形状。该脚本的数量来自假设配置，实际任务结果需要固定模型后测量。进入第 8 章时，带上这些输入配置、任务样本与质量下限。
 
-![输入网格与合并配置对应的视觉 token 预算](../public/assets/ch07_qwen_vl_analysis.png)
+![输入网格与合并配置对应的视觉 token 预算](../../assets/ch07_qwen_vl_analysis.png)
 
-*图7.4-4：按固定patch与空间合并假设估算位置数量，比较输入尺寸、编码网格和合并后序列。数量与特征宽度的区别见 [7.3](02_qwen_vl.md#投影与-token-压缩)。*
+*图7.4-4：按固定patch与空间合并假设估算位置数量，比较输入尺寸、编码网格和合并后序列。数量与特征宽度的区别见 [7.3](03_multimodal_architecture.md#投影与-token-压缩)。*
 
 ---
 
-## 实测：输入细节与实际编码位置分别改变什么 {#clip-input-budget}
+<a id="clip-input-budget" name="clip-input-budget"></a>
+
+## 实测：输入细节与实际编码位置分别改变什么
 
 在现有图文项目中固定 CLIP 与50图／250描述，比较实际224、160、96输入，再加入“96放回224”。每次视觉前向都检查 embedding 层形状，实际位置数包含CLS，文本特征保持不变。
 
@@ -151,9 +165,9 @@ for budget in (144, 576):
 | 实际96 | 10 | 0.840／0.820 |
 | 96放回224 | 50 | 0.980／0.872 |
 
-![同一 CLIP 图库上的编码位置、检索与 CPU 资源](../public/assets/ch07_clip_input_budget.png)
+![同一 CLIP 图库上的编码位置、检索与 CPU 资源](../../assets/ch07_clip_input_budget.png)
 
-*图7.4-5：四组各150次预热后视觉前向，独立图片仍为50张；中间不含预处理，右侧是整个进程RSS。查看[原图](../public/assets/ch07_clip_input_budget.png)与[完整协议和记录](../../projects/image_text_retrieval/INPUT_BUDGET.md)。*
+*图7.4-5：四组各150次预热后视觉前向，独立图片仍为50张；中间不含预处理，右侧是整个进程RSS。查看[原图](../../assets/ch07_clip_input_budget.png)与[完整协议和记录](../../projects/image_text_retrieval/INPUT_BUDGET.md)。*
 
 先比较位置数与两方向检索指标：把 96 的细节放回 224 网格，编码位置仍为 50，图→文首位命中不变，文→图已经退化；实际 96 网格减少位置，也进一步改变匹配结果。图中的耗时与 RSS 由 [8.6](../08_llm_engineering/06_edge_multimodal_deployment.md#clip-input-budget-resources)统一解释。
 
@@ -163,9 +177,11 @@ python -m projects.image_text_retrieval.input_budget
 
 默认读取保存结果并复算时延摘要，不运行模型。低分辨率还使用位置编码插值，patch覆盖范围也改变，因此本例比较的是完整输入配置，不是仅删除 token。它延续重采样中“记录实际采样网格，再检查任务信息”的思路；更快、位置更少与语义对应更好分别由证据判断，不据该图库挑选通用最优预算。
 
-## 生成案例：预算设置如何变成实际视觉位置 {#generation-budget-case}
+<a id="generation-budget-case" name="generation-budget-case"></a>
 
-CLIP对照停在检索编码器。现在用固定Qwen2.5-VL-3B，让视觉表示真正进入语言模型：同一10张图、提示与贪心解码，只改变处理器像素预算。每张图都核对合并后的视觉向量与语言输入对应位置相同，再移除检查hook，预热并重复生成。
+## 生成案例：预算设置如何变成实际视觉位置
+
+前面的 CLIP 实验看图文检索排名。这里改看图像描述：用同一个 Qwen2.5-VL-3B、同样的 10 张图、提示和贪心解码，只改变处理器的像素预算。先看第一行：预算设为 64，这组图在语言模型输入里实际占了 54—56 个视觉位置；输出仍最多生成 32 个 token。
 
 | 名义预算 | 实际视觉占位范围 | 达32-token上限且无结束标记的图片 |
 |---|---:|---:|
@@ -173,11 +189,9 @@ CLIP对照停在检索编码器。现在用固定Qwen2.5-VL-3B，让视觉表示
 | 256 | 228—247 | 6/10 |
 | 1024 | 1036—1080 | 6/10 |
 
-先观察第一、二列：配置按 `预算*28*28` 设置像素，处理器还要保持纵横比并取整到网格，因此实际数量可高于或低于名义值。再观察第三列：视觉预算增加，并没有让输出上限同步增加。达到上限不自动等于句子不完整，但比较内容时必须保留这一信息。
+为什么 64 不等于 64 个位置？预算先按 `预算*28*28` 换算成像素。处理器在保持宽高比的同时把尺寸取整到网格，所以实际位置数可能比预算少，也可能比预算多。实验逐图核对合并后的视觉向量数量和语言输入预留的位置数；计时前移除检查钩子，再预热并重复生成。
 
-图片285的低档描述头部、耳朵和视线，中档描述棕熊、头部方向和草地，高档描述坐姿、草地和土地区域。三档表达内容不同，不能把较具体的句子自动算作更多正确细节。原句与逐图记录见 [三档结果](../../projects/image_text_retrieval/GENERATION_BUDGET_RESULTS.md)。
-
-描述质量的自动检查与疑点抽查统一见 [7.5 图像描述](04_applications.md#图像描述)，已有记录尚未全面核实生成事实。这里先定位输入粒度、实际位置与输出内容的变化，再按任务证据判断需要的信息是否保留。
+第三列数的是用完 32 个输出位置却还没生成结束标记的图片。要看同一张图的描述怎样变化，可到 [7.5 回放两档 Qwen 描述](05_applications.md#caption-replay)；全量原句见[三档结果](../../projects/image_text_retrieval/GENERATION_BUDGET_RESULTS.md)。
 
 无需下载权重即可复算已保存的计时与稳定性摘要：
 
@@ -185,16 +199,10 @@ CLIP对照停在检索编码器。现在用固定Qwen2.5-VL-3B，让视觉表示
 python -m projects.image_text_retrieval.generation_budget
 ```
 
-读完后应能解释“名义1024为何不一定是1024个位置”，并指出一项输出上限的影响。资源读数另见 [8.6生成案例](../08_llm_engineering/06_edge_multimodal_deployment.md#generation-budget-resources)。
+<span id="本节小结"></span>
 
-## 本节小结
-
-进入 [8.6 的资源对照](../08_llm_engineering/06_edge_multimodal_deployment.md#generation-budget-resources)时，沿用同一份 `generation_budget_results.json`，按相同预算关联输入、输出与资源；字段读法见[项目记录](../../projects/image_text_retrieval/GENERATION_BUDGET_RESULTS.md#按预算读取同一组记录)。7.4 解释输入与句子变化，8.6 解释同组资源；CLIP 检索与 Qwen 生成分别记录。
-
-- 成本取决于实际处理尺寸、编码序列与语言接口，不只取决于原始文件大小。
-- 缩放、分块、动态预算和区域采样各自保留不同信息。
-- 方案选择需要同时报告细节任务指标、token、延迟和显存。
+进入 [8.6 的资源对照](../08_llm_engineering/06_edge_multimodal_deployment.md#generation-budget-resources)时，沿用同一份 `generation_budget_results.json`，按相同预算关联实际占位与资源读数。字段读法见[项目记录](../../projects/image_text_retrieval/GENERATION_BUDGET_RESULTS.md#按预算读取同一组记录)。
 
 ---
 
-**下一节：** [7.5 多模态应用与指标](04_applications.md)
+**下一节：** [7.5 多模态应用与指标](05_applications.md)
