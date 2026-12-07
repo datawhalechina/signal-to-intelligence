@@ -1,4 +1,4 @@
-"""Tests for Chapter 4: Transformer"""
+"""Check attention and Transformer Block calculations."""
 import numpy as np
 import pytest
 
@@ -75,6 +75,14 @@ class TestSelfAttention:
         assert len(attention_weights) == num_heads
         assert all(weights.shape == (seq_len, seq_len) for weights in attention_weights)
 
+    @pytest.mark.parametrize("shape", [(0, 3, 32), (2, 3, 32), (3, 32)])
+    def test_multihead_rejects_input_other_than_one_sequence(self, load_code_module, shape):
+        demo = load_code_module("code/ch04_transformer/self_attention.py")
+        projections = demo.build_demo_projection_matrices()
+        data = np.arange(np.prod(shape), dtype=float).reshape(shape)
+        with pytest.raises(ValueError, match="Expected a single sequence"):
+            demo.multi_head_attention(data, *projections)
+
     def test_run_experiment_returns_consistent_shapes(self, load_code_module):
         """Test the reusable experiment entry point."""
         self_attention = load_code_module("code/ch04_transformer/self_attention.py")
@@ -142,60 +150,3 @@ class TestTransformerBlock:
         output = self_attention.feed_forward_network(x, W1, b1, W2, b2)
 
         assert output.shape == (seq_len, d_model)
-
-
-class TestTransformerDemos:
-    """Test chapter 4 demo scripts"""
-
-    def test_scaled_attention_statistics(self, load_code_module):
-        scaled_attention = load_code_module(
-            "code/ch04_transformer/scaled_attention_demo.py"
-        )
-        result = scaled_attention.run_experiment(seed=42)
-
-        assert result["dims"].shape == (4,)
-        assert result["raw_score_stds"].shape == (4,)
-        assert result["scaled_score_stds"].shape == (4,)
-        assert result["raw_softmax_peaks"].shape == (4,)
-        assert result["scaled_softmax_peaks"].shape == (4,)
-        assert np.all(result["raw_score_stds"] > result["scaled_score_stds"])
-        assert np.isfinite(result["raw_score_stds"]).all()
-        assert np.isfinite(result["scaled_score_stds"]).all()
-        assert np.isfinite(result["raw_softmax_peaks"]).all()
-        assert np.isfinite(result["scaled_softmax_peaks"]).all()
-
-    def test_causal_mask_properties(self, load_code_module):
-        causal_mask = load_code_module("code/ch04_transformer/causal_mask_demo.py")
-        result = causal_mask.run_experiment(seed=42)
-
-        assert result["scores"].shape == (8, 8)
-        assert result["bidirectional_weights"].shape == (8, 8)
-        assert result["causal_weights"].shape == (8, 8)
-        assert result["bidirectional_output"].shape == (8, 16)
-        assert result["causal_output"].shape == (8, 16)
-        assert np.allclose(np.sum(result["bidirectional_weights"], axis=1), 1.0)
-        assert np.allclose(np.sum(result["causal_weights"], axis=1), 1.0)
-        assert np.allclose(
-            np.triu(result["causal_weights"], k=1),
-            0.0,
-            atol=1e-8,
-        )
-        assert np.isfinite(result["output_diffs"]).all()
-        assert np.any(result["output_diffs"] > 0)
-
-    def test_graph_theory_demo_properties(self, load_code_module):
-        pytest.importorskip("networkx", reason="Optional graph demo requires networkx")
-        graph_demo = load_code_module("code/ch04_transformer/graph_theory_demo.py")
-        result = graph_demo.run_experiment(seed=42)
-
-        assert result["adjacency_matrix"].shape == (5, 5)
-        assert np.allclose(result["adjacency_matrix"], result["adjacency_matrix"].T)
-        assert result["dfs_order"][0] == 0
-        assert result["bfs_order"][0] == 0
-        assert len(result["dfs_order"]) == 5
-        assert len(result["bfs_order"]) == 5
-        assert result["attention_weights"].shape == (4, 4)
-        assert np.isclose(result["eigenvalues"][0], 0.0)
-        assert result["is_connected"] is True
-        assert result["connected_components"] == 1
-        assert (0, 4) in result["shortest_paths"]

@@ -1,4 +1,4 @@
-"""Numerical and behavioral checks for the Chapter 4→5 learning loop."""
+"""Core numerical and behavioral checks for the Chapter 4→5 learning loop."""
 
 import numpy as np
 import pytest

@@ -1,4 +1,5 @@
-"""Tests for Chapter 1: DSP Basics"""
+"""Check the chapter-one FFT and sinusoidal position encoding."""
+
 import numpy as np
 
 
@@ -93,15 +94,10 @@ class TestPositionalEncoding:
 
         pe = pe_module.positional_encoding(seq_length, d_model)
 
-        # Check periodicity in first dimension
-        # Period should be approximately 10000
-        period = 10000
-        idx1 = 10
-        idx2 = idx1 + int(period)
-
-        if idx2 < seq_length:
-            # Values should be similar after one period
-            assert np.abs(pe[idx1, 0] - pe[idx2, 0]) < 0.1
+        rates = np.array([1.0, 10_000 ** (-2 / d_model)])
+        angles = np.arange(seq_length)[:, None] * rates
+        np.testing.assert_allclose(pe[:, 0:4:2], np.sin(angles), atol=1e-12)
+        np.testing.assert_allclose(pe[:, 1:4:2], np.cos(angles), atol=1e-12)
 
     def test_pe_no_nan(self, load_code_module):
         """Test that PE doesn't contain NaN values"""

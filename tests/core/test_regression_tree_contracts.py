@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 REGRESSION = "code/ch02_optimization/linear_logistic_regression.py"
 TREE = "code/ch02_optimization/decision_tree_random_forest.py"
 
