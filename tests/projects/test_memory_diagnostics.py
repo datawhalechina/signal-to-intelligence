@@ -59,7 +59,7 @@ def test_parameter_inventory_deduplicates_without_copying_or_unpacking():
 
 
 def test_diagnostic_document_keeps_scope_and_links():
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     project = root / "projects/image_text_retrieval"
     doc = (project / "MEMORY_DIAGNOSTICS.md").read_text()
     assert "95.36 MiB 不是量化模型总大小" in doc

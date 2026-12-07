@@ -9,7 +9,7 @@ import pytest
 from projects.audio_event_detection.prepare_data import (
     git_blob_sha, prepare_dataset, store_verified_file, UPSTREAM_REVISION,
 )
-from tests.test_esc10_adapter import make_dataset
+from tests.projects.test_esc10_adapter import make_dataset
 
 
 def test_transient_transport_failure_retries_without_disabling_tls(monkeypatch):

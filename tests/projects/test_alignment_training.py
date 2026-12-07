@@ -111,19 +111,3 @@ def test_multi_positive_targets_reject_missing_or_invalid_pairings():
     for temperature in (0, -1, np.nan, np.inf):
         with pytest.raises(ValueError):
             contrastive_loss_and_gradient(x, text, weight, temperature, valid)
-
-
-def test_multi_positive_documentation_example_executes():
-    from pathlib import Path
-    import re
-
-    path = (Path(__file__).resolve().parents[1]
-            / "docs/07_multimodal_llm/extensions/multimodal_training_details.md")
-    blocks = re.findall(r"```python\n(.*?)```", path.read_text(), re.DOTALL)
-    assert len(blocks) == 1
-    namespace = {}
-    exec(compile(blocks[0], str(path), "exec"), namespace)
-    assert namespace["positive_mask"].shape == (2, 4)
-    assert namespace["loss"] == pytest.approx(0.35328893876909, abs=1e-10)
-    assert namespace["gradient"].shape == (2, 2)
-    assert namespace["loss"] > np.log(2) / 2

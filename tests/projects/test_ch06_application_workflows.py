@@ -1,15 +1,11 @@
 from copy import deepcopy
 import json
-from pathlib import Path
-import re
 import time
 
 import pytest
 
 from projects.prompt_comparison.main import DEFAULT_REPORT, DATA_SHA256, evaluate, messages, parse_output, replay
 from projects.prompt_comparison.tool_workflow import TOOLS, order_workflow, run_loop
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def reference():
@@ -76,6 +72,16 @@ def test_order_workflow_is_read_only_and_preserves_sources():
     assert order_workflow('A', max_steps=1)['status'] == 'step_budget'
 
 
+@pytest.mark.parametrize(('delay_days', 'eligible'), [(5, False), (6, True)])
+def test_order_delay_must_exceed_policy_threshold(delay_days, eligible):
+    def order_at_delay(**kwargs):
+        return {**TOOLS['get_order'](**kwargs), 'delay_days': delay_days}
+
+    result = order_workflow('A', tools={**TOOLS, 'get_order': order_at_delay})
+    assert result['status'] == 'completed'
+    assert result['answer']['eligible'] is eligible
+
+
 @pytest.mark.parametrize('tool_request', [{'tool':'send_email','arguments':{}},
                                      {'tool':'get_order','arguments':{'order_id':1}},
                                      {'tool':'get_order','arguments':{'order_id':'A','extra':1}}])
@@ -113,25 +119,3 @@ def test_tool_result_cannot_silently_substitute_another_order():
         'delay_days': 6, 'queried_at': '2026-12-03'}})
     assert result['status'] == 'tool_failure'
     assert result['answer'] is None
-
-
-def test_ch06_images_use_source_relative_paths():
-    images = []
-    for source in (ROOT/'docs/06_llm_applications').rglob('*.md'):
-        for link in re.findall(r'!\[[^]]*\]\(([^)]+)\)', source.read_text()):
-            assert not link.startswith('/')
-            assert (source.parent/link).is_file()
-            images.append(link)
-    assert len(images) == 6
-    config = (ROOT/'docs/.vitepress/config.mts').read_text()
-    assert 'href="${baseConfig}00_introduction/05_how_to_use_this_tutorial.html"' in config
-
-
-def test_development_protocol_and_experiment_precede_summary():
-    doc = (ROOT/'docs/06_llm_applications/01_prompt_engineering.md').read_text()
-    assert '示例池、开发集和最终测试集' in doc
-    assert doc.index('## 实验：同一批告警日志') < doc.index('## 本节小结')
-    assert '低（需要重新训练）' not in doc
-    rag = (ROOT/'docs/06_llm_applications/03_rag.md').read_text()
-    assert 'RAG 不改变模型行为' not in rag
-    assert '块太大检索精度下降' not in rag

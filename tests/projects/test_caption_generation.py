@@ -114,9 +114,9 @@ def test_model_revision_and_decode_are_fixed():
 
 def test_generation_evidence_is_routed_without_claiming_global_quality():
     from pathlib import Path
-    root = Path(__file__).resolve().parents[1]
-    for name in ("projects/image_text_retrieval/README.md", "docs/07_multimodal_llm/02_qwen_vl.md",
-                 "docs/07_multimodal_llm/04_applications.md", "docs/07_multimodal_llm/05_case_studies.md"):
+    root = Path(__file__).resolve().parents[2]
+    for name in ("projects/image_text_retrieval/README.md", "docs/07_multimodal_llm/03_multimodal_architecture.md",
+                 "docs/07_multimodal_llm/05_applications.md", "docs/07_multimodal_llm/06_case_studies.md"):
         assert "CAPTION_GENERATION.md" in (root / name).read_text()
     report = (root / "projects/image_text_retrieval/CAPTION_GENERATION.md").read_text()
     assert "3/10" in report and "20 条生成" in report

@@ -12,7 +12,7 @@ import pytest
 from projects.audio_event_detection import real_baseline as baseline
 from projects.audio_event_detection.esc10 import build_manifest
 from projects.retrieval_metrics import evaluate_retrieval
-from tests.test_esc10_adapter import make_dataset, REVISION
+from tests.projects.test_esc10_adapter import make_dataset, REVISION
 
 
 def test_map_accounts_for_all_positives_and_stable_ties():
@@ -125,7 +125,7 @@ def test_cli_keeps_inspection_explicit_and_preserves_manifest(local_data, tmp_pa
     command = [sys.executable, "-m", "projects.audio_event_detection.real_baseline",
                "--dataset-root", str(root), "--manifest", str(manifest),
                "--output", str(output)]
-    cwd = Path(__file__).resolve().parents[1]
+    cwd = Path(__file__).resolve().parents[2]
     failed = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
     assert failed.returncode == 2
     assert not output.exists()

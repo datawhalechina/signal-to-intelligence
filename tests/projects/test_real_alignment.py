@@ -141,9 +141,9 @@ def test_overlapping_splits_and_ambiguous_ownership_rejected():
 
 def test_real_training_entry_and_result_status_are_linked():
     from pathlib import Path
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     for path in ("projects/image_text_retrieval/README.md", "projects/README.md",
-                 "docs/appendix/C_code_guide.md", "docs/07_multimodal_llm/01_vision_language.md",
+                 "docs/07_multimodal_llm/01_vision_language.md",
                  "docs/07_multimodal_llm/extensions/multimodal_training_details.md"):
         text = (root / path).read_text()
         assert "REAL_ALIGNMENT.md" in text

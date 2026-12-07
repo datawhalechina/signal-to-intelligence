@@ -2,6 +2,7 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+import re
 
 import pytest
 
@@ -38,7 +39,7 @@ def test_invalid_repeat_or_timing_rejected(bad):
 
 
 def test_protocol_is_explicit_and_does_not_choose_budget():
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     text = (root / "projects/image_text_retrieval/GENERATION_BUDGET.md").read_text()
     assert BUDGETS == (64, 256, 1024)
     for phrase in ("独立新进程", "移除hook", "不测TTFT", "三档", "不降精度"):
@@ -46,11 +47,17 @@ def test_protocol_is_explicit_and_does_not_choose_budget():
 
 
 def test_archived_three_budget_measurements_are_recomputable():
-    root = Path(__file__).resolve().parents[1]
-    report = json.loads((root / "projects/image_text_retrieval/generation_budget_results.json").read_text())
+    root = Path(__file__).resolve().parents[2]
+    project = root / "projects/image_text_retrieval"
+    report = json.loads((project / "generation_budget_results.json").read_text())
+    guide = (project / "GENERATION_BUDGET_RESULTS.md").read_text()
+    documented = set(re.findall(r"(?m)^\|\s*`([a-z_]+)`\s*\|", guide))
+    required_fields = {"diagnostics", "memory"}
+    assert required_fields <= documented
     assert [r["budget"] for r in report["conditions"]] == list(BUDGETS)
     ids = None
     for entry in report["conditions"]:
+        assert required_fields <= entry.keys()
         assert summarize(entry["calls"]) == entry["summary"]
         current = [d["image_id"] for d in entry["diagnostics"]]
         assert len(current) == 10 and len(set(current)) == 10

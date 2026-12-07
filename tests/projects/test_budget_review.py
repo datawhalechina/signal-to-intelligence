@@ -1,4 +1,4 @@
-"""Offline view-layout and anonymous worksheet tests, no weights or downloads."""
+"""Check view layout and anonymous review packets without model inference."""
 import numpy as np
 import pytest
 

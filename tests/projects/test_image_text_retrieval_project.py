@@ -1,5 +1,8 @@
 """Tests for the image-text retrieval evaluation contract and project baseline."""
 
+from pathlib import Path
+import re
+
 import numpy as np
 
 from projects.image_text_retrieval.evaluate import (
@@ -88,3 +91,16 @@ def test_pairing_errors_are_reported_and_reduce_text_retrieval():
     assert corrupted["metrics"]["text_to_image"]["recall_at_1"] < full["recall_at_1"]
     assert corrupted["image_to_text_error_count"] > 0
     assert summary["data_kind"] == "synthetic_colored_shapes"
+
+
+def test_documented_pairing_experiment_changes_only_the_corrupted_baseline():
+    readme = Path(__file__).resolve().parents[2] / "projects/image_text_retrieval/README.md"
+    command = re.search(r"^python -m projects\.image_text_retrieval\.main --mismatch-count (\d+)",
+                        readme.read_text(), re.M)
+    assert command is not None
+    count = int(command[1])
+    default = run_experiment()
+    changed = run_experiment(mismatch_count=count)
+    assert len(changed["mismatched_caption_indices"]) == count
+    assert changed["baselines"]["full_attributes"] == default["baselines"]["full_attributes"]
+    assert changed["baselines"]["full_with_pairing_errors"] != default["baselines"]["full_with_pairing_errors"]

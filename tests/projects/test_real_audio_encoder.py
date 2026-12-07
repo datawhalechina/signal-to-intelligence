@@ -13,7 +13,7 @@ from projects.audio_event_detection.real_encoder import (
     run_comparison, unit_features,
 )
 from projects.audio_event_detection.esc10 import build_manifest
-from tests.test_esc10_adapter import make_dataset, REVISION
+from tests.projects.test_esc10_adapter import make_dataset, REVISION
 
 
 @pytest.fixture
@@ -137,7 +137,7 @@ def test_comparison_figure_only_reads_existing_report(tmp_path):
 
 
 def test_real_encoder_entrypoints_keep_fixed_class_scope():
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     page = (root / "projects/audio_event_detection/REAL_ENCODER_COMPARISON.md").read_text()
     for term in (MODEL_REVISION, "预训练数据与 ESC 来源的重叠未独立审计", "0/32", "--comparison", "0.1502"):
         assert term in page

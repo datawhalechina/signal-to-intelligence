@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.parametrize("filename,service,port", [
@@ -34,6 +34,7 @@ def test_compose_defaults_resolve_without_env_or_daemon(filename, service, port)
     assert not any("API_KEY" in key for key in target.get("environment", {}))
     assert target["ports"][0]["host_ip"] == "127.0.0.1"
     assert int(target["ports"][0]["published"]) == port
+    assert not target.get("command"), "Compose must use the authenticated Jupyter image command"
     assert target["volumes"][0]["source"] == str(ROOT)
     assert target["volumes"][0]["target"] == "/workspace"
     assert target["build"]["context"] == str(ROOT)

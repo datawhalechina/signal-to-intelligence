@@ -96,10 +96,10 @@ def test_report_combination_rejects_unpaired_texts_and_missing_conditions(tmp_pa
 
 def test_documentation_does_not_call_encoder_budget_llm_context_or_device_acceptance():
     from pathlib import Path
-    root = Path(__file__).resolve().parents[1]
-    ch7 = (root/'docs/07_multimodal_llm/03_high_resolution.md').read_text()
+    root = Path(__file__).resolve().parents[2]
+    ch7 = (root/'docs/07_multimodal_llm/04_high_resolution.md').read_text()
     ch8 = (root/'docs/08_llm_engineering/06_edge_multimodal_deployment.md').read_text()
-    assert '{#clip-input-budget}' in ch7
+    assert 'id="clip-input-budget"' in ch7
     assert 'CLIP 检索只输出每图一个向量' in ch7
     assert '### 图像：' in ch8 and '### 音频：' in ch8
     assert '目标设备、功耗或连续流结果' in ch8

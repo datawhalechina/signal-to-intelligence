@@ -80,14 +80,17 @@ def test_packet_separates_private_mapping_and_preserves_view_pixels(inputs, tmp_
 
 
 def test_documentation_keeps_promises_and_review_status_separate():
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     for path in (root / "README.md", root / "docs/index.md"):
         text = path.read_text()
         assert "条件预测" in text and "预测编码" not in text
         assert "projects/image_text_retrieval/README.md" in text
-        assert "结果及验证范围" in text
+        assert "projects/README.md" in text
     project = (root / "projects/image_text_retrieval/README.md").read_text()
     assert "AUTOMATIC_CAPTION_CHECKS.md" in project
     assert "未检查事实不自动算通过" in project
     assert "完全独立的人工复核仍待完成" in (root / "projects/image_text_retrieval/CAPTION_REVIEW.md").read_text()
-    assert "前 3 图经助手检查，独立人工事实复核待做" in (root / "projects/README.md").read_text()
+    overview = (root / "projects/README.md").read_text()
+    assert "image_text_retrieval/README.md" in overview
+    assert "image_text_retrieval/README.md#generation-route" in overview
+    assert "CAPTION_REVIEW_RESULTS.md" in project

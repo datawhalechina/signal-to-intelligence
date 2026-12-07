@@ -45,7 +45,7 @@ def test_default_cli_does_not_load_or_download_model():
 
 
 def test_saved_processor_report_checks_counts_without_forward_claim():
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     report = json.loads((root / "projects/image_text_retrieval/generation_processor_results.json").read_text())
     assert report["data_kind"] == "measured_qwen_processor_only"
     assert report["model_forward_executed"] is False
@@ -58,7 +58,7 @@ def test_saved_processor_report_checks_counts_without_forward_claim():
 
 
 def test_saved_real_forward_report_verifies_actual_features():
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     report = json.loads((root / "projects/image_text_retrieval/generation_interface_results.json").read_text())
     assert report["data_kind"] == "measured_qwen_single_image_interface"
     assert check_interface(report["image_grid_thw"], report["spatial_merge_size"],

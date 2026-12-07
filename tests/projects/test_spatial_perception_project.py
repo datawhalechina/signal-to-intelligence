@@ -1,4 +1,4 @@
-"""Tests for the synthetic spatial-perception project."""
+"""Regression tests for the synthetic spatial-perception project."""
 
 import numpy as np
 

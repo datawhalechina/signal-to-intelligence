@@ -188,7 +188,7 @@ def test_cli_writes_relocatable_manifest_and_verifies_it(dataset, tmp_path):
     command = [sys.executable, "-m", "projects.audio_event_detection.esc10",
                "--dataset-root", str(root), "--upstream-revision", REVISION,
                "--allow-incomplete", "--output", str(output)]
-    cwd = Path(__file__).resolve().parents[1]
+    cwd = Path(__file__).resolve().parents[2]
     subprocess.run(command, cwd=cwd, check=True, capture_output=True)
     assert str(root) not in output.read_text()
     verified = tmp_path / "verified.json"

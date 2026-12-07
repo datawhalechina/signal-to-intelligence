@@ -4,7 +4,7 @@ from pathlib import Path
 
 from projects.image_text_retrieval.automatic_caption_checks import text_flags, build_checks
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / "projects/image_text_retrieval"
 
 

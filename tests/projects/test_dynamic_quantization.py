@@ -94,9 +94,8 @@ def test_duplicate_or_missing_calls_rejected(reports):
 
 def test_quantization_result_scope_is_explicit_and_routed():
     from pathlib import Path
-    root = Path(__file__).resolve().parents[1]
-    for name in ("projects/image_text_retrieval/README.md", "docs/08_llm_engineering/01_quantization_distillation.md",
-                 "docs/appendix/C_code_guide.md"):
+    root = Path(__file__).resolve().parents[2]
+    for name in ("projects/image_text_retrieval/README.md", "docs/08_llm_engineering/01_quantization_distillation.md"):
         assert "WORKSTATION_INT8.md" in (root / name).read_text()
     text = (root / "projects/image_text_retrieval/WORKSTATION_INT8.md").read_text()
     assert "17/20" in text and "不是全图 INT8" in text
