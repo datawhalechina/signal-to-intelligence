@@ -59,11 +59,13 @@ models:
     env:
       - LOCAL_LLM_BASE_URL
       - LOCAL_LLM_MODEL
+      - LOCAL_LLM_API_KEY
+      - LLM_PROVIDER
       - OLLAMA_BASE_URL
       - OLLAMA_MODEL
     setup_docs:
       - docs/appendix/B_local_inference.md
-    notes: "Optional local inference path via OpenAI-compatible local servers such as llama.cpp or Ollama; CPU-friendly only for small models."
+    notes: "llm_api_demo defaults to local or explicitly uses --provider local; no fallback to hosted providers. Check the configured endpoint and model before use."
 
   clip_vit_b32:
     access: local_optional
