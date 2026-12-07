@@ -1,41 +1,75 @@
-# 图文检索：从共享表示到双向评价
+# 图文检索与生成：表示、对齐与运行开销
 
-**阶段：** 第二阶段最小基线  
-**对应章节：** 2.8 数据结构发现、7.1 视觉—语言对齐  
-**状态：** 离线属性基线、轻量投影训练与资源对照已验证；COCO + CLIP 已完成 50 图/250 描述的真实推理与助手错误样本检查，见[结果](COCO_RESULTS.md)。
+按问题选择：[找一个图文错配](#retrieval-route)、[看投影参数怎样学习配对](#alignment-route)，或[直接回放两档 Qwen 图像描述](../../docs/07_multimodal_llm/05_applications.md#caption-replay)。
+
+## 运行项目
+
+在仓库根目录运行，安装核心依赖后只用 CPU，不下载数据或权重：
+
+```bash
+python -m projects.image_text_retrieval.main
+```
+
+也可使用 `make run-project-image-text-retrieval`。输出保存在 `projects/image_text_retrieval/outputs/`：
+
+```text
+outputs/
+├── metrics.json
+└── image_text_retrieval_summary.png
+```
+
+`metrics.json` 保存各基线的双向检索指标和图→文错例。第一次读结果，从 [7.1 的形状错例](../../docs/07_multimodal_llm/01_vision_language.md#项目实践-比较图文配对和表示遗漏的影响)开始。
 
 ## 项目要回答什么
 
-本项目不先下载 CLIP 权重，而是先回答四个容易被相似度热力图掩盖的问题：
+检索入门先回答四个问题：
 
 1. 一张图有多个正确描述时，相关性矩阵怎样定义？
 2. Image→Text 与 Text→Image 为什么必须分别评价？
 3. 表示遗漏形状等局部属性时，困难负样本会怎样影响检索？
 4. 图文配对错误怎样传播到排名指标和错误案例？
 
+生成与资源路线继续检查：视觉表示怎样进入语言模型，输入细节和预算改变后，描述中哪些事实保留、哪些运行开销变化。
+
 ## 按实验层次选择入口
 
-| 层次 | 入口 | 已有证据与运行条件 |
+想比较运行开销，先选定任务，再找同一任务的资源记录。读已有报告不需要加载模型；重新推理时按对应项目说明准备数据、权重与环境。
+
+<a id="retrieval-route"></a>
+
+### 路线一：规则配对、双向检索与错误分析
+
+运行上方默认命令，比较完整属性和缺少形状的两组结果。要分开检查「没表示形状」和「图文绑错」，可再做[配对错例对照](#最低实践任务)。
+
+<a id="alignment-route"></a>
+
+### 路线二：预训练表示与配对训练
+
+| 要比较什么 | 入口 | 运行条件与结果位置 |
 |---|---|---|
-| 三档输出自动检查 | [程序信号与图文匹配](AUTOMATIC_CAPTION_CHECKS.md) | 自动检查与缓存CLIP匹配评分已完成；按疑点可选抽查，不要求全量人工标注 |
-| 生成质量验收方案 | [任务、标注、划分与采用门槛](CAPTION_QUALITY.md) | 方案已列出；新划分、参考指标与对象评价尚未执行，不作为已有质量成绩 |
-| 可选事实抽查 | [匿名视图与填写方法](GENERATION_BUDGET_REVIEW.md) | 30个缩放视图重建核对通过，按需要选择少量条目；未检查事实不自动算通过 |
-| 生成模型三档预算 | [Qwen视觉位置、输出与资源](GENERATION_BUDGET_RESULTS.md) | 三个独立进程、10图各30次计时已完成；逐图真实接口通过，生成事实与截断影响待复核 |
-| 生成模型的视觉接口 | [单图网格、合并与语言输入检查](GENERATION_INTERFACE.md) | Qwen2.5-VL-3B单图真实前向通过：960位置合并至240，视觉输出与语言输入对应向量完全一致；三档预算已另行实测，生成事实未全面验证 |
-| 可控配对 | `python -m projects.image_text_retrieval.main` | 已验证合成规则基线；CPU 离线 |
-| 参数学习 | `python -m projects.image_text_retrieval.alignment_training` | 已验证小投影器更新、验证选步与独立测试；CPU 离线 |
-| 质量与资源 | `python -m projects.image_text_retrieval.system_comparison` | 已验证权重载荷与 NumPy 运行对照；不是端侧模型部署 |
-| 公开数据与预训练表示 | [COCO + CLIP 实验](COCO_RETRIEVAL.md) | 已完成固定小图库真实推理与三个错误查询的助手视觉检查；未训练 CLIP |
-| 真实特征上的参数学习 | [冻结 CLIP 的投影训练](REAL_ALIGNMENT.md) | 独立 60 图数据池已实测；验证损失降低，测试 Recall@1 不变、图→文 mAP 回退，未显示检索收益 |
-| 图像描述生成 | [固定 BLIP 与输入退化](CAPTION_GENERATION.md) | 已完成 10 图/20 条真实生成，前 3 图经助手视觉检查；独立人工复核待做，不以文本变化数冒充事实质量 |
-| 真实运行资源 | [当前工作站 CPU 基线](WORKSTATION_BASELINE.md) | 两次预热、三轮共 60 次计时，输出一致性、延迟分布与进程峰值 RSS；不是 GPU/端侧成绩 |
-| 模型压缩对照 | [FP32 与动态 INT8](WORKSTATION_INT8.md) | 170 个线性层量化；本次延迟降低、RSS 升高，17/20 输入文本变化；保留 FP32，质量仍需独立复核 |
-| 内存占用定位 | [权重文件映射与匿名内存](MEMORY_DIAGNOSTICS.md) | 已完成分阶段诊断：普通参数减少，但原文件映射仍驻留、匿名映射增加；未进一步分解打包权重和分配器缓存 |
-| 真实输入预算 | [CLIP 细节与编码位置](INPUT_BUDGET.md) | 同一50图／250描述、四组独立进程共600次前向，实际50／26／10／50位置；更快不等于RSS同比下降，未据测试选择采用配置 |
+| 配对怎样更新一个小投影器 | [轻量对齐训练](#轻量对齐训练怎样改变匹配) | CPU 离线，复用合成属性向量 |
+| 规则属性与真实图文表示 | [COCO + CLIP 运行协议](COCO_RETRIEVAL.md) | 数据与模型另行准备；成绩见[检索报告](COCO_RESULTS.md) |
+| 冻结特征上的参数适配 | [真实投影训练](REAL_ALIGNMENT.md) | 独立训练／验证／测试数据；更新通过与任务收益分别检查 |
+| 合成检索的质量与权重载荷 | `python -m projects.image_text_retrieval.system_comparison` | CPU 离线；不是生成模型或真实设备测量 |
 
-BLIP固定前3图、6视图、12条描述已完成一轮 [reviewer_01 引导式人工观察](CAPTION_REVIEW_RESULTS.md)，原始判断已归档。审阅者提前看过原图并接受助手提问，不能称为独立盲评；系统遗漏检查仍未完成。[独立复核说明](CAPTION_REVIEW.md)继续保留。Qwen三档评价则以自动检查为主，人工仅按需要抽查，未检查事实不自动算通过。
+<a id="generation-route"></a>
 
-先运行可控配对，再按需要进入训练或真实数据。真实模型实验不计入本项目默认离线完成条件，下载数据与权重需要显式操作。
+### 路线三：视觉生成、质量检查与资源对照
+
+[回放同一张图的两档 Qwen 描述](../../docs/07_multimodal_llm/05_applications.md#caption-replay)：用已保存的结果核对描述和结束标记。
+
+| 要检查什么 | 入口 | 使用方式 |
+|---|---|---|
+| 图像细节怎样影响描述 | [BLIP 生成与输入退化](CAPTION_GENERATION.md) | 阅读固定输入和输出；重新推理需缓存模型与数据 |
+| 视觉表示怎样进入语言模型 | [Qwen 单图接口](GENERATION_INTERFACE.md) | 按实际张量核对网格、合并和语言输入 |
+| 视觉预算怎样改变输出与资源 | [三档运行协议](GENERATION_BUDGET.md)、[实测报告](GENERATION_BUDGET_RESULTS.md) | 区分重新推理与保存结果复算 |
+| 程序能自动检查哪些错误 | [自动信号与图文匹配](AUTOMATIC_CAPTION_CHECKS.md) | 先做机械检查，按需要计算缓存 CLIP 匹配分数 |
+| 如何演练对象检查，再设计新的质量评价 | [旧结果的词面回放、标注划分与采用门槛](CAPTION_QUALITY.md) | 回放旧描述无需模型或图片；没有新的独立质量成绩 |
+| 哪些事实需要少量抽查 | [BLIP 复核方法](CAPTION_REVIEW.md)、[Qwen 复核材料](GENERATION_BUDGET_REVIEW.md) | 按疑点选择，未检查事实不自动算通过 |
+| 量化后速度与内存怎样变化 | [CPU 基线](WORKSTATION_BASELINE.md)、[INT8 对照](WORKSTATION_INT8.md)、[内存诊断](MEMORY_DIAGNOSTICS.md) | 区分计时、RSS、输出变化与质量结论 |
+| 输入细节与编码位置怎样影响检索 | [CLIP 输入预算](INPUT_BUDGET.md) | 读取保存记录；显式 `--run-model` 才重新推理 |
+
+BLIP 的 [reviewer_01 引导式人工观察](CAPTION_REVIEW_RESULTS.md)已有记录；审阅者提前看过原图并接受助手提问，不能称为独立盲评，系统遗漏检查仍未完成。其他样本的质量与采用状态以各报告为准。
 
 ```text
 图像集合 ─→ 图像编码器 ─→ 图像向量 ─┐
@@ -82,42 +116,24 @@ Coarse 与 Full 都是可检查的规则基线：图像侧从像素提取前景�
 
 Full + pairing errors 保持编码器与原始相关性矩阵不变，只轮换选中文本的向量，模拟检索输入与描述不一致。它验证排名对配对错误的敏感性，不模拟错误配对参与 CLIP 训练后的参数变化。
 
-## 运行项目
-
-```bash
-python -m projects.image_text_retrieval.main
-```
-
-或：
-
-```bash
-make run-project-image-text-retrieval
-```
-
-输出：
-
-```text
-outputs/
-├── metrics.json
-└── image_text_retrieval_summary.png
-```
-
-`metrics.json` 保存双向 Recall@1/5/10、MRR、平均/中位排名、困难负样本间隔和前五个 Image→Text 错误案例。
-
 ## 如何解释结果
 
 完整属性基线应该验证评价实现能够找回两种描述；粗粒度基线会把同色、同背景但形状不同的样本映射到同一向量，从而产生并列和错误检索。若加入图文错配后指标下降，说明数据配对质量本身就是对齐系统的一部分。
 
 不要从合成基线推出真实模型性能。进入真实 CLIP 阶段后必须固定模型版本、预处理、文本模板、数据划分和候选集合，并保留相同评价契约。
 
-## 最低实践任务
+<a id="最低实践任务" name="最低实践任务"></a>
 
-1. 运行默认实验，比较四个基线的双向 Recall@1 和 MRR；
-2. 检查 Coarse 的错误案例，确认错误是否主要来自形状属性；
-3. 修改 `--mismatch-count`，观察配对错误如何影响两个检索方向；
-4. 解释为什么“图像向量按颜色成簇”不能证明图文对齐已经完成。
+## 选做：改变图文错配的数量
 
-完成标准：能区分表示粒度不足、配对污染和随机排名三种失败原因，并说明一图多文本时不能只计算对角线命中率。
+[7.1 的练习](../../docs/07_multimodal_llm/01_vision_language.md#项目实践-比较图文配对和表示遗漏的影响)只比较完整属性与缺少形状。要单独检查配对错误，再把 `--mismatch-count` 从默认 6 改为 12，保持图像和特征不变，比较两个检索方向。
+
+```bash
+python -m projects.image_text_retrieval.main --mismatch-count 12 \
+  --output-dir projects/image_text_retrieval/outputs/mismatch_12
+```
+
+当前数据有 18 条精确描述，可轮换的数量为 2—18。无污染对照读取 `full_attributes`；该轮换入口不接受 0 或 1。需要保留旧运行时换一个输出目录。
 
 ## 后续加深方向
 
