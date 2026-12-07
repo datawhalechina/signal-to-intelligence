@@ -1,6 +1,6 @@
 # 在容器中运行教程
 
-CPU 容器预装核心依赖、JupyterLab 和中文字体，用于默认轻量实验。GPU 配置复用同一构建文件，但基础镜像与设备驱动需另外核对；CPU 验收不代表 GPU 已通过。
+容器是可选的实验环境。本机 Python 或 Notebook 能跑通时，可以直接学习。需要用同一套 Linux 环境复现轻量实验时，使用下方 CPU 配置。**GPU 配置未验收**，不作为学习前置。
 
 ## 检查配置与构建 CPU 镜像
 
@@ -10,6 +10,8 @@ CPU 容器预装核心依赖、JupyterLab 和中文字体，用于默认轻量�
 make docker-check
 make docker-up
 ```
+
+`make docker-check` 只解析 Compose 配置，不启动服务。修改端口、挂载路径或 UID/GID 后，先重新解析配置，再启动。
 
 首次构建会下载基础镜像、系统包和 Python 依赖。构建上下文采用 [.dockerignore](../.dockerignore) 白名单，不发送 `.env`、数据、权重、输出或 Git 历史。基础镜像与依赖范围见 [Dockerfile](Dockerfile)，复现实验时另外保存镜像 ID、基础镜像摘要和实际依赖版本。
 
@@ -44,7 +46,7 @@ STI_UID=1001 STI_GID=1001 make docker-up
 
 请用实际用户 ID 替换例值；先核对宿主目录读写权限，不使用 `chmod -R 777`。Jupyter 运行缓存位于临时 HOME，重建容器后会重新生成登录 token；实验输出写到仓库的 `assets/` 或项目 `outputs/`，随绑定挂载保留。
 
-容器可读取已挂载仓库中的文件，私有数据与 `.env` 仍需控制文件权限。Compose 不自动把 API Key 注入进程，确需 API 时按[API 配置](../docs/appendix/B_api_configuration.md)单独准备，不将凭据烘焙进镜像。
+容器可读取已挂载仓库中的文件，私有数据与 `.env` 仍需控制文件权限。不要挂载宿主的敏感目录或 Docker socket。Compose 不自动把 API Key 注入进程；确需 API 时按[API 配置](../docs/appendix/B_api_configuration.md)单独准备，不将凭据烘焙进镜像。
 
 ## 在 CPU 容器验证实验
 
@@ -55,7 +57,11 @@ docker compose -f deploy/docker-compose.yml exec jupyter make test
 
 检查终端检测到的频率、宿主 `assets/ch01_fft_spectrum.png` 和测试结果。实验会重新生成该图片；需要保留现有结果时先在临时仓库副本验证。可选依赖未安装时，相应测试允许明确跳过。默认测试不下载模型或调用 API。
 
+若容器内找不到 `pyproject.toml`、`code/` 或 `tests/`，先查仓库挂载和工作目录。Notebook 能打开后，再确认文件写入宿主上的预期位置，并能重新读取。
+
 ## GPU 按需启动
+
+**状态：未验收。** 已有 GPU Compose 配置，但未完成 GPU 镜像与设备验收。下方是保留的启动入口，等有具体设备和复现任务后再验证。
 
 先核对 NVIDIA 驱动、容器工具链与 PyTorch/CUDA 兼容性。默认 GPU 基础镜像是配置中的历史版本，不保证适配新显卡；按项目运行记录选择后，可通过 `STI_GPU_BASE_IMAGE` 指定已核对的镜像。
 
@@ -78,4 +84,4 @@ make docker-down
 
 ## 验收范围
 
-配置解析、镜像构建、服务登录、实验输出、测试与 GPU 是不同验收项。`make docker-check` 只解析配置，不连接设备或启动服务；网络不可用时构建可能失败。实际验收记录见[教程建设记录](../docs/appendix/E_construction_history.md)。
+配置解析通过不表示镜像能构建、Notebook 能登录、数据能持久化或实验能运行。记录 CPU 验收时，至少保留镜像摘要、Python 版本、挂载位置和实验／测试结果。CPU 验收不覆盖 GPU，也不代表任意机器都能用默认网络构建。

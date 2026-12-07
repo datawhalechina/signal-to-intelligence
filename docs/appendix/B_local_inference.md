@@ -24,13 +24,17 @@ python -c "import torch; print(torch.__version__); print(torch.cuda.is_available
 
 需要 GPU 时检查可用性，再运行项目的小输入验证；使用 CPU 的项目不要求该值为 True。
 
-## 估算权重载荷，再测运行内存 {#显存需求速查}
+<a id="显存需求速查" name="显存需求速查"></a>
+
+## 估算权重载荷，再测运行内存
 
 仅参数数据的近似字节数为“参数量 × 每参数位数 / 8”。例如 7B 参数按 16 位约为 14 GB（十进制），还未计入量化尺度、视觉编码器、KV cache、激活和运行时。
 
 加载前记录磁盘、系统内存、可用显存、输入/输出长度、批大小与精度；加载后分别测量进程 RSS 和设备内存，见 [8.1 基线测量](../08_llm_engineering/04_evaluation_benchmark.md)。参数量或 GPU 型号不能单独决定模型是否可运行。
 
-## Ollama 本地服务 {#ollama-最简单的本地推理}
+<a id="ollama-最简单的本地推理" name="ollama-最简单的本地推理"></a>
+
+## Ollama 本地服务
 
 安装方式见 [Ollama 官网](https://ollama.com)。模型标签、下载与摘要核对见[模型获取中的 Ollama 步骤](B_model_sources.md#ollama)。先启动服务并查看本地已有模型：
 
@@ -51,10 +55,12 @@ ollama list
 ```bash
 export OLLAMA_BASE_URL=http://localhost:11434/v1
 export OLLAMA_MODEL=qwen2.5:7b
-python code/ch05_llm_basics/llm_api_demo.py
+python code/ch05_llm_basics/llm_api_demo.py --provider local
 ```
 
-可选依赖为 `python -m pip install -e '.[llm]'`。脚本也识别 `LOCAL_LLM_BASE_URL` 与 `LOCAL_LLM_MODEL`，设置它们时优先于 Ollama 变量。核对终端实际选择的服务、模型和输出，不将连接成功当作任务质量通过。API 的凭据管理见[API 配置](B_api_configuration.md)。
+可选依赖为 `python -m pip install -e '.[llm]'`。脚本也识别 `LOCAL_LLM_BASE_URL` 与 `LOCAL_LLM_MODEL`，设置它们时优先于 Ollama 变量；需认证的兼容服务可设置 `LOCAL_LLM_API_KEY`。`--provider local` 固定该路径，连接失败时停止，不使用环境中的远程密钥。核对所配置地址确实指向预期服务，再检查模型和输出。API 的凭据管理见[API 配置](B_api_configuration.md)。
+
+如果已有 llama.cpp 或其他兼容服务监听本机 8000 端口，可将 `LOCAL_LLM_BASE_URL` 设为 `http://localhost:8000/v1`，将 `LOCAL_LLM_MODEL` 设为服务实际加载的模型名，再用同一条 `--provider local` 命令连接。
 
 ## Hugging Face 本地推理
 

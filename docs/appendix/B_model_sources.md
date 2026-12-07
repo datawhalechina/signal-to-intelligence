@@ -87,7 +87,6 @@ model_dir = snapshot_download(
 Ollama 适合快速试运行其模型库中已有的标签：
 
 ```bash
-ollama list
 ollama pull <model-tag>
 ollama show <model-tag>
 ```

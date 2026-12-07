@@ -1,49 +1,60 @@
 # 附录：按问题查找
 
-阅读正文无需先配置环境。遇到公式、术语或运行问题时，按下表选择入口。
+<span id="查公式、补前置与辨析术语"></span>
 
-## 查公式、补前置与辨析术语
+<span id="附录导航指南"></span>
+<span id="🎯-快速决策树-选择你的路径"></span>
+<span id="问题-3-你想了解什么"></span>
+<span id="📚-完整文档列表"></span>
+<span id="参考资料-深度学习"></span>
+<span id="📖-按学习阶段推荐"></span>
+<span id="🔗-其他资源"></span>
+<span id="💡-建议阅读顺序"></span>
 
-| 需要解决的问题 | 入口 |
-|---|---|
-| 公式怎么写、维度与成立条件是什么 | [A 数学与符号参考](A_math_reference.md) |
-| 当前章节需要先掌握哪些数学知识 | [D 数学前置导航](D_math_quick_reference.md) |
-| 术语是什么意思、与相近概念有什么区别 | [G 术语表](G_glossary.md) |
+## 查知识
 
-A 提供数学定义，D 指向学习位置，G 解释概念区别；背景与推导回到对应正文。
+- [数学与符号参考](A_math_reference.md)：公式、维度和适用条件；[各章数学前置](A_math_reference.md#各章需要哪些数学基础)列出需要补的知识。
+- [术语表](G_glossary.md)：例如，查「偏好对齐」和「表示对齐」有什么分别。
 
-## 安装环境与运行实验
+<span id="安装环境与运行实验"></span>
+<span id="使用远程或隔离环境"></span>
 
-| 需要解决的问题 | 入口 |
-|---|---|
-| 首次安装核心依赖并验证环境 | [B 环境配置](B_environment_setup.md) |
-| 找到脚本、可选依赖、输出和项目入口 | [C 代码运行指南](C_code_guide.md) |
-| 逐单元运行并修改参数 | [Notebook 指南](../../notebooks/README.md) |
+<span id="问题-1-你有本地-gpu-吗"></span>
+<span id="问题-2-你想怎么运行"></span>
+<span id="核心配置-必读"></span>
+<span id="场景化指南-按需选择"></span>
+<span id="🚀-常见场景快速导航"></span>
+<span id="场景-1-我是新手-想快速开始"></span>
+<span id="场景-2-我有-gpu-想本地训练"></span>
+<span id="场景-4-我没有-gpu-想在云端运行"></span>
+<span id="第-0-阶段-准备环境"></span>
+<span id="第-1-阶段-学习第-1-6-章-离线"></span>
+<span id="❓-常见问题快速查询"></span>
 
-先选择要做的实验，再准备它所需的资源。默认轻量实验与保存结果回放可从 CPU 开始，真实模型的条件见对应项目说明。
+## 跑实验
 
-## 使用 API、本地模型与外部数据
+- [环境与运行方式](B_environment_setup.md#选择运行方式)：选本机、远程 Notebook 或容器，再按对应指引准备环境。
+- [实验索引](C_code_guide.md)：按章找脚本、依赖、预期输出和项目入口。
 
-| 需要解决的问题 | 入口 |
-|---|---|
-| 配置接口地址、凭据并调用 API | [API 配置](B_api_configuration.md) |
-| 在本机加载模型、检查设备与排查运行问题 | [本地推理](B_local_inference.md) |
-| 固定来源、版本与许可，下载并校验文件 | [模型与数据集获取](B_model_sources.md) |
+<span id="使用-api、本地模型与外部数据"></span>
 
-## 使用远程或隔离环境
+<span id="场景-3-我想用-api-国内推荐-deepseek"></span>
+<span id="场景-5-我想用本地-ollama-离线推理"></span>
+<span id="第-2-阶段-学习第-5-章-api-部分"></span>
+<span id="第-3-阶段-学习第-7-章-重度脚本"></span>
 
-| 需要解决的问题 | 入口 |
-|---|---|
-| 在远程 Notebook 运行、保存输出与恢复会话 | [云端 Notebook 指南](B_cloud_deployment.md) |
-| 检查镜像、挂载、容器启动条件与隔离 | [容器运行指南](B_docker_cnb.md) |
+## 接模型和数据
 
-## 参与贡献与查看审核记录
+- [API 配置](B_api_configuration.md)：设置凭据和接口地址，发出一次请求。
+- [本地推理](B_local_inference.md)：在本机加载模型，检查设备和运行条件。
+- [模型与数据获取](B_model_sources.md)：核对来源、版本和许可，下载后校验文件。
 
-| 需要解决的问题 | 入口 |
-|---|---|
-| 编辑文档、复用代码、运行测试与发布站点 | [E 项目维护说明](E_project_maintenance.md) |
-| 设计图片、编写图注与验证显示效果 | [F 图像与可视化规范](F_visual_guide.md) |
-| 查询专题逐篇审核范围与证据 | [专题审核清单](topic_review_inventory.md) |
-| 查看任务批次、历史调整与验收记录 | [教程建设记录](E_construction_history.md) |
+<span id="参与贡献与查看审核记录"></span>
+
+<span id="📞-获取帮助"></span>
+
+## 参与贡献
+
+[项目维护说明](E_project_maintenance.md)收录编辑、验证与发布方法。要查已经公开的实验结果，从[项目索引](../../projects/README.md)进入对应报告。
 
 概念、公式或运行问题可附具体文件、输入与错误信息，提交到[仓库 Issue](https://github.com/datawhalechina/signal-to-intelligence/issues)。
