@@ -4,6 +4,7 @@
 不是完整 Transformer/LLM。微型人工语料只用于检查计算闭环。
 """
 
+import argparse
 import json
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
@@ -191,16 +192,21 @@ def plot_results(result, output_path=OUTPUT_PATH):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Train a tiny causal attention model.")
+    parser.add_argument("--output-dir", type=Path, help="Save the figure and trace together here")
+    args = parser.parse_args()
     result = run_experiment()
     print(f"Training cross-entropy: {result['losses'][0]:.4f} -> {result['losses'][-1]:.4f} nats")
     for name in ["ids", "blue_ids"]:
         print(" ".join(result["model"].tokens[i] for i in result[name]))
     print("Artificial training corpus only: no language understanding or held-out quality claim.")
-    print(plot_results(result))
+    figure_path = OUTPUT_PATH if args.output_dir is None else args.output_dir / OUTPUT_PATH.name
+    print(plot_results(result, output_path=figure_path))
     report = {"learning_trace": result["learning_trace"], "trained_forward": result["trained_forward"],
               "generation": [{key: value.tolist() if isinstance(value, np.ndarray) else value
                               for key, value in step.items()} for step in result["trace"]]}
-    path = Path("data/generated/ch05_learning_trace/trace.json")
+    report_dir = args.output_dir if args.output_dir is not None else Path("data/generated/ch05_learning_trace")
+    path = report_dir / "trace.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     trace = result["learning_trace"]

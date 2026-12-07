@@ -1,241 +1,91 @@
 # 5.1 预训练：从 Transformer 到语言模型
 
-**核心问题：** 怎样用文本构造下一 token 训练目标，再用训练后的模型逐步生成文本？
+**核心问题：** 怎样用原文的下一个词元训练模型，再让训练后的模型逐步生成文本？
 
-**前置章节：** [第4章：Transformer详解](../04_transformer/README.md)
+本节用 [`TinyAttentionLM`](../../code/ch05_llm_basics/tiny_attention_lm.py) 做实验。这是一个在 CPU 上运行的教学用语言模型：词表只有 9 个词元，每个位置用一个 12 维向量表示。模型保留单头因果注意力、残差和词表输出层，省略 FFN、归一化和多层堆叠。[第 4.4 节](../04_transformer/04_architecture.md#representation-to-token)讲过完整 Transformer 层怎样得到上下文向量；本节用自己的文本输入重新计算。
 
----
-
-## 从 Transformer 到语言模型
-
-第 4 章介绍了自注意力、位置编码和残差连接。构造语言模型时，还要确定文本的输入形式、词表输出层和训练目标。
-
-可以先查看[本章训练与生成关系图](README.md)：上排是共享的前向计算，中排用真实后继产生损失并更新参数，下排在参数固定时选择 token、继续生成。注意力负责聚合可见位置的信息，下一 token 的概率还需要词表输出层与 softmax。
-
-构造自回归语言模型至少需要确定以下部分：
-
-```
-Transformer 架构
-    ↓ 用 tokenizer 把文本转换为 token ID
-    ↓ 选择 Decoder-only 结构并使用因果掩码
-    ↓ 定义自回归训练目标（预测下一个 token）
-GPT 风格的语言模型
-    ↓ 大规模数据 + 大规模计算
-LLM
-```
+跟着前缀 `<bos> red signal` 看一次预测：训练时，原文里的下一个词元是 `rises`，用模型给 `rises` 的概率算损失；生成时，只给前缀，模型选出一个词元，接到前缀末尾再预测下一步。
 
 ---
 
-## Tokenization：把文字变成数字
+<a id="tokenization-把文字变成数字" name="tokenization-把文字变成数字"></a>
 
-神经网络只能处理数字，文字必须先转换为 token（词元）。
+## 从文本查到三个输入向量
 
-### 为什么常用子词或字节级 token
+<span id="从-transformer-到语言模型"></span>
+<span id="token-embedding-从离散符号到连续向量"></span>
+<span id="token-id-怎样查表得到嵌入向量"></span>
+<span id="从文本切分、向量查表到词表概率"></span>
 
-**字符或字节级：** 词表较小并能覆盖新输入，但同一文本通常会产生更长序列。
+`TinyAttentionLM` 按空格把 `<bos> red signal` 切成三个词元：`<bos>` 是句首标记，另外两个是 `red` 和 `signal`。这一步叫**分词（tokenization）**。随后用词表给三个词元查编号，得到 `[0, 2, 4]`；再以这三个编号为行号，从**嵌入矩阵（embedding matrix）**取出三个可学习的 12 维向量。
 
-**单词级：** 序列较短，但词表容易膨胀，未登录词、形态变化、多语言和代码处理更困难。
+<span id="decoder-only-架构"></span>
 
-### BPE 与其他子词方法
-
-BPE 通过反复合并训练语料中高频的相邻符号来构造词表，初始符号可以是字符或字节。WordPiece、Unigram 等方法采用其他词表构造策略。
-
-```
-初始：把文本拆成字符
-      h e l l o   w o r l d
-
-迭代：找最高频的相邻字符对，合并
-      第1轮：'l' + 'o' 最频繁 → 'lo'
-      h e l lo   w o r l d
-      第2轮：'h' + 'e' 最频繁 → 'he'
-      he l lo   w o r l d
-      ...直到词表达到目标大小（如 50,000）
-```
-
-**常见结果：** 高频片段更可能被合并，低频文本由较小片段组合。具体切分取决于 tokenizer 的词表、预分词规则和字节处理方式。
-
-```
-示意："lower" → ["low", "er"]
-实际结果：必须用目标模型对应的 tokenizer 验证
-```
-
-| 设计选择 | 常见影响 | 需要观察 |
-|---------|---------|---------|
-| 较小词表 | 参数较少、序列通常较长 | 目标文本的切分结果与 token 数 |
-| 较大词表 | 序列可能较短、Embedding 参数更多 | 参数开销与验证集上的任务效果 |
-
-词表大小还会影响多语言公平性、数字和代码切分、上下文占用及模型参数量，应在目标数据上统计 token 数和切分案例。
+在同一组参数下，`red` 无论出现在哪里，都查到嵌入矩阵的同一行。`TinyAttentionLM` 给这个查表向量加上当前的位置向量，再通过因果注意力聚合当前位置和左侧的信息，得到随前缀变化的**上下文向量**。因此，查表向量相同的两次 `red`，上下文向量也可能不同。
 
 ---
 
-## Token Embedding：从离散符号到连续向量
+<a id="prefix-hidden-to-vocabulary" name="prefix-hidden-to-vocabulary"></a>
 
-Tokenization 把文字变成整数 ID（如 "cat" → 1234），Embedding 层再用 ID 查表，取出对应的连续向量。
+## 每个隐藏向量怎样得到九个词元分数
 
-### token ID 怎样查表得到嵌入向量
+下面先用**尚未训练的 `TinyAttentionLM`** 做一次前向计算，得到 `<bos>`、`red`、`signal` 各自的上下文向量。词表输出层把每个向量变成九个分数（logits），softmax 再把同一行的九个分数变成九个词元概率。
 
-每个 token ID 对应一个可学习的向量，存储在 **Embedding 矩阵** 中：
+```python
+import numpy as np
+from notebooks.bootstrap import load_code_module
 
-```
-词表大小 = 50,000，向量维度 = 4096
-
-Embedding 矩阵形状：[50000, 4096]
-
-"cat"（ID=1234）→ 取第 1234 行 → 一个 4096 维向量
-```
-
-这个向量是 token 的初始连续表示，在训练过程中和模型其他参数一起学习。它本身不包含当前上下文；经过 Transformer 后才形成上下文化表示。
-
-训练后，部分语义或用法相近的 token 可能在向量空间中呈现可观察结构：
-
-```
-"cat"、"dog"、"kitten" 的表示可能比无关 token 更接近
-```
-
-这种关系取决于 tokenizer、训练目标、数据和所观察的层，不能把单个 embedding 距离直接当作完整语义判断。
-
-### 从文本切分、向量查表到词表概率
-
-```
-文本 → Tokenizer → Token IDs → Embedding 层 → Token 向量序列
-                                                    ↓
-                                            Transformer 层（注意力 + FFN）
-                                                    ↓
-                                            输出向量 → 预测下一个 token 的概率
+prefix_demo = load_code_module("code/ch05_llm_basics/tiny_attention_lm.py")
+prefix_model = prefix_demo.TinyAttentionLM(seed=42)
+prefix_ids = prefix_model.encode("<bos> red signal")
+prefix_logits, prefix_weights, prefix_cache = prefix_model.forward(prefix_ids)
+prefix_hidden = prefix_cache[-1]
+prefix_scores = prefix_hidden @ prefix_model.wo + prefix_model.bias
+prefix_probabilities = np.exp(prefix_scores - prefix_scores.max(axis=1, keepdims=True))
+prefix_probabilities /= prefix_probabilities.sum(axis=1, keepdims=True)
+print("注意力、隐藏表示、词表分数", prefix_weights.shape,
+      prefix_hidden.shape, prefix_logits.shape)
+print("最后位置的后继概率", dict(zip(prefix_model.tokens, prefix_probabilities[-1])))
 ```
 
-输出端的投影层可以与 Embedding 矩阵**共享权重**（weight tying），让同一组参数用于输入查表和输出打分，从而减少参数量。
+形状依次为 `(3, 3)`、`(3, 12)`、`(3, 9)`。注意力矩阵每行的三项对应输入来源，词表概率每行的九项对应候选词元；隐藏表示的十二项是特征通道。两种 softmax 分别沿来源和词表归一化。
 
----
+最后一行对应 `signal` 所在位置。因果注意力让这个位置读到 `<bos> red signal`，所以这一行的九个概率就是这段前缀之后的词表预测。
 
-## Decoder-only 架构
+<a id="预训练-在无标注文本上学习" name="预训练-在无标注文本上学习"></a>
 
-三种架构的可见范围和输入输出路径见 [4.4 完整架构](../04_transformer/04_architecture.md)。本节选用 Decoder-only：因果自注意力处理已有前缀，词表头为每个位置输出后继概率，不再单独经过编码器与交叉注意力。
-
-**训练目标统一：** 连续文本可以通过移位构造每个位置的下一 token 标签；指令遵循等应用行为仍需要相应数据或运行时设计。
-
-```
-输入：The cat sat on the
-目标：cat sat on the mat
-```
-
-上例在五个位置同时构造预测目标，训练时可以并行计算这些位置的损失。
-
-**与自回归生成对应：** 对话、写作和代码生成可以表示为“给定前缀，预测后续 token”；因果掩码防止训练时读取未来输入。
-
-**堆叠同类 block：** Decoder-only 通过因果自注意力处理前缀，各层沿用相同的基本结构，便于组织训练与推理计算。
-
----
-
-## 预训练：在无标注文本上学习
-
-### 逐任务标注的成本
-
-```
-任务1：需要 10 万条标注数据
-任务2：需要 10 万条标注数据
-任务3：需要 10 万条标注数据
-```
-
-逐任务标注可能昂贵。经典迁移学习和共享表示也能复用模型；大规模预训练进一步把同一训练目标应用到更广泛的文本数据。
+## 同一个前缀怎样用于训练和生成
 
 ### 用右移一位的文本构造预测目标
 
-用文本自身移位构造监督信号，训练模型预测下一个 token。这通常称为自监督预训练：不需要人工逐条标注，但仍需要数据收集、许可、清洗和治理。
+若原文是 `red signal rises`，三个输入位置的真实后继依次是 `red`、`signal`、`rises`。从初始化模型输出的每一行词表概率中，只取真实后继所在的一列来算损失：
 
-$$\mathcal{L} = -\sum_{t=1}^{T} \log P(w_t \mid w_1, w_2, \ldots, w_{t-1})$$
+| 当前可见前缀 | 真实后继 | 取出的概率（约） |
+|---|---|---|
+| `<bos>` | `red` | 0.12339 |
+| `<bos> red` | `signal` | 0.11530 |
+| `<bos> red signal` | `rises` | 0.09219 |
 
-降低这个目标的误差需要利用多类统计结构：
-- **语法**：哪些 token 序列常见且结构成立
-- **语义**：当前上下文与候选 token 是否相容
-- **事实关联**：训练文本中哪些实体和属性经常共同出现
-- **任务模式**：示例、问题和答案通常如何组织
+这和第 2 章训练回归模型的步骤一致：先比较预测与目标，再用损失的梯度更新参数。区别是这里预测的是词表上的分布，用真实后继的概率计算交叉熵。真实后继直接来自文本，因此称为**自监督**。
 
-训练后，可以通过问答、代码补全等任务检查这些模式的使用效果。
+以 $w_0$ 为句首标记，$w_t$ 为第 $t$ 个目标，正文和实验都用每个预测位置的平均交叉熵：
+
+$$\mathcal{L} = -\frac{1}{T}\sum_{t=1}^{T} \log P(w_t \mid w_0, \ldots, w_{t-1})$$
+
+上表的 $T=3$。完整实验再用 `rises` 所在位置预测句末的 `<eos>`，所以一条训练记录有四个输入位置，各产生一项损失。训练时输入位置都已知，因果掩码使它们可以在一次前向计算中分别得到只依赖各自前缀的概率。
 
 ### 选取下一 token 并追加到输入前缀
 
-训练好的模型如何生成文字？
-
-```
-输入 prompt：["The", "cat"]
-    ↓ 模型预测下一个 token 的概率分布
-    P("sat") = 0.3, P("is") = 0.2, P("was") = 0.15, ...
-    ↓ 采样
-    选择 "sat"
-    ↓ 把 "sat" 加入序列，继续预测
-输入：["The", "cat", "sat"]
-    ↓ 预测下一个...
-```
-
-每次只生成一个 token，然后把它加入输入，再预测下一个——这就是**自回归**（auto-regressive）。
-
-| 采样策略 | 方法 | 效果 |
-|---------|------|------|
-| Greedy | 每次取概率最大的 token | 确定但重复 |
-| Temperature | 调整概率分布的"尖锐度" | 控制随机性 |
-| Top-k | 只从概率最高的 k 个中采样 | 避免低概率词 |
-| Top-p (nucleus) | 从累积概率达到 p 的最小候选集合中采样 | 候选数随分布变化 |
-
-比较采样策略时，固定模型、任务与随机种子，同时记录重复、事实错误和任务完成情况。
+训练完成后，再把 `<bos> red signal` 给 `TinyAttentionLM`，生成时只用 `signal` 所在位置的那一行概率。从这一行选中 `rises` 后，下一步的输入就是 `<bos> red signal rises`。每步都用固定的模型参数，把刚选出的词元接到末尾再预测，这就是**自回归生成**。
 
 ---
 
-## 下一 token 预测不等于事实验证
+<a id="tiny-attention-lm" name="tiny-attention-lm"></a>
 
-语言模型训练奖励的是：在给定前缀下，为训练语料中出现的后继 token 分配更高概率。它没有内置机制去查询事实来源或验证一句话是否真实。
-
-```text
-训练目标：拟合条件 token 分布
-      ↓
-可能得到：流畅表达、常见事实关联、任务格式
-      ≠
-自动得到：来源追溯、事实验证、可靠的不确定性估计
-```
-
-当训练数据包含冲突或过时内容、提示超出训练分布、上下文证据不足，或采样选择了低概率分支时，模型可能生成语言连贯但事实错误的内容，通常称为“幻觉”。这不是单一故障原因，也不能只靠降低 temperature 消除。
-
-因此，事实敏感任务还需要结合来源明确的上下文、检索或工具、输出引用、规则/执行验证以及失败样本评测。第 6 章会进一步比较 Prompt、RAG、微调和 Agent 分别改变哪一部分。
-
----
-
-## 与第4章的连接
-
-| 第4章概念 | 在 LLM 中的体现 |
-|----------|---------------|
-| Decoder-only + 因果掩码 | GPT 的核心架构，保证生成时不看未来 |
-| 位置表示 | 不同 LLM 使用学习式位置、相对偏置、RoPE 等不同方案；长度外推需实测 |
-| 残差连接 + 归一化 | 改善深层优化条件，仍需配合初始化、学习率和数值精度 |
-| FFN 层 | 对每个 token 的表示做非线性变换；部分研究用键值记忆作解释 |
-
----
-
-## 实验：分词、训练与逐步生成
-
-### 观察 BPE 合并后的词表变化
-
-![BPE Tokenization](../public/assets/ch05_bpe_tokenization.png)
-
-*图5.1a：BPE 分词算法演示——词表构建过程与常见 token 的合并规则。*
-
-**代码文件：** [`code/ch05_llm_basics/bpe_tokenization.py`](../../code/ch05_llm_basics/bpe_tokenization.py)
-
-**运行方式：** `python code/ch05_llm_basics/bpe_tokenization.py`
-
-### 固定 logits，比较温度、top-k 与 top-p
-
-![Autoregressive Generation](../public/assets/ch05_autoregressive_generation.png)
-
-*图5.1c：同一组手工 logits 经过 temperature、top-k、top-p 后的单步概率分布；右下示意生成循环的操作顺序。*
-
-**代码文件：** [`code/ch05_llm_basics/autoregressive_generation.py`](../../code/ch05_llm_basics/autoregressive_generation.py)
-
-**运行方式：** `python code/ch05_llm_basics/autoregressive_generation.py`
-
-### 实验：从因果注意力训练到逐步生成 {#tiny-attention-lm}
+## 实验：核对训练损失与逐步生成
 
 ```bash
-python code/ch05_llm_basics/tiny_attention_lm.py
+python code/ch05_llm_basics/tiny_attention_lm.py --output-dir data/generated/ch05_learning_trace
 ```
 
 实验条件如下：
@@ -244,7 +94,7 @@ python code/ch05_llm_basics/tiny_attention_lm.py
 |---|---|
 | 数据 | `red/blue`、`signal/tone/wave` 和 `rises/falls` 组成的六个人工句子；训练与结果展示使用同一语料 |
 | 词表 | 按空格切分，加入 `<bos>` 与 `<eos>` |
-| 模型 | 单头因果注意力、残差连接与词表投影；省略 FFN、LayerNorm 和多层堆叠，是完整 Transformer 的简化实验 |
+| 模型 | `TinyAttentionLM`，词表 9 个词元、隐藏维度 12 |
 | 运行 | NumPy 与 Matplotlib，CPU 离线运行 |
 | 观察内容 | 训练语料上的交叉熵、注意力权重与生成步骤 |
 
@@ -254,9 +104,57 @@ python code/ch05_llm_basics/tiny_attention_lm.py
 2. **预测与训练**：输入 `<bos> red signal rises`，目标右移为 `red signal rises <eos>`。每个位置只能读取自身及左侧输入；词表投影加 softmax 后计算平均交叉熵。嵌入、Q/K/V 投影和词表投影都参与梯度更新。
 3. **生成与停止**：给定 `<bos> red`，仅取最后位置的 logits，选择下一 token、追加到前缀、重新前向计算，遇到 `<eos>` 或长度上限停止。默认图使用贪心选择；`generate(greedy=False, temperature=..., seed=...)` 才执行随机采样。
 
+![微型因果注意力模型的训练与生成](../../assets/ch05_tiny_attention_lm.png)
+
+*图5.1d：左侧为六句语料的训练交叉熵；中间是训练完成后，输入 `<bos> red signal` 时的注意力权重；右侧记录从 `<bos> red` 开始的每一步生成。*
+
+训练损失为何停在约 0.45？六个句子共享 `<bos>`，其后两种颜色各占一半；每种颜色后三种名词各占三分之一。模型根据当前前缀给这些后继分配概率。按每句四个预测位置平均，最优经验交叉熵为 $(\ln 2+\ln 3)/4\approx0.4479$ nats。曲线接近这个值，说明模型拟合了这些条件分布。
+
+<a id="check-loss-and-generation" name="check-loss-and-generation"></a>
+
+### 复算一个词元的损失，看生成结果怎样接回输入
+
+打开 `data/generated/ch05_learning_trace/trace.json`，查看两处：
+
+1. **训练记录：用真实后继的概率算损失。** `learning_trace.before` 来自一个单句更新前的初始化模型。对输入的第 3 个位置 `signal`，真实后继是 `rises`，概率约为 `0.09219`。取负自然对数，损失约为 `2.38389`。
+
+   在 `learning_trace.before` 中，先用 `target_ids[2]` 找到正确词元的 ID，再查 `probabilities[2]` 的对应列，用 `token_losses[2]` 核对计算。把这个句子的四项损失取平均，得到更新前的 `mean_cross_entropy`（约 `2.23434`）；上图的曲线则对整批语料取平均。
+
+2. **生成记录：把选出的词元接到末尾。** `generation` 来自六句语料训练完成后的模型。第一步从 `<bos> red` 选出 `signal`，第二步就用 `<bos> red signal` 继续预测。
+
+   在 `generation` 中，把第一步的 `token_id` 接到同一步的 `prefix_ids` 末尾，应得到第二步的 `prefix_ids`。可用 `trained_forward.tokens` 把 ID 换回词元。
+
+<span id="本节小结"></span>
+<span id="下一-token-预测不等于事实验证"></span>
+
+下一 token 预测不等于事实验证。损失下降说明模型更贴合这六句训练语料；新输入能否答对，要用未参与训练的样本和任务证据检查。
+
+训练时从每行取真实后继所在的一列；生成时只用最后一行预测下一个词元。第一次读到这里就可以进入 [5.2 训练数据](02_training_data.md)。
+
+<a id="选读-词表构造、采样与参数记录" name="选读-词表构造、采样与参数记录"></a>
+
+## 按需查阅词表、采样与训练记录
+
+<a id="观察-bpe-合并后的词表变化" name="观察-bpe-合并后的词表变化"></a>
+
+### 词表从哪里来
+
+<span id="bpe-与其他子词方法"></span>
+<span id="为什么常用子词或字节级-token"></span>
+
+看选读的 [BPE 合并示例](extensions/tokenization_and_sampling.md#观察-bpe-合并后的词表变化)。
+
+<a id="prefix-temperature-practice" name="prefix-temperature-practice"></a>
+
+### 怎样选下一个词元
+
+<span id="固定-logits-比较温度、top-k-与-top-p"></span>
+
+可以先看[固定分数下的采样对照](extensions/tokenization_and_sampling.md#固定-logits-比较温度、top-k-与-top-p)，或直接[用同一个微型模型比较前缀和温度](extensions/tokenization_and_sampling.md#prefix-temperature-practice)。
+
 ### 逐张量核对注意力、词表概率与一次参数更新
 
-同一命令还输出 `data/generated/ch05_learning_trace/trace.json`。先检查 `learning_trace.before`；默认输入四个位置、隐藏维度 12、词表大小 9：
+回到本节的[微型模型训练命令](#tiny-attention-lm)：是 `tiny_attention_lm.py` 写入 `data/generated/ch05_learning_trace/trace.json`。先检查 `learning_trace.before`；默认输入四个位置、隐藏维度 12、词表大小 9：
 
 | 记录字段 | 形状 | 核对方法 |
 |---|---|---|
@@ -270,58 +168,18 @@ python code/ch05_llm_basics/tiny_attention_lm.py
 
 `learning_trace.parameter_updates` 保存每组参数的更新前值、梯度与更新后值，可逐项核对 $\theta'=\theta-\eta\nabla L$。这里用独立初始化模型对一个句子更新一步，学习率为 0.05；它用于核对计算，与随后六句语料的整批训练分开。`learning_trace.after` 是这一步更新后的前向记录。
 
-再检查 `trained_forward` 和 `generation`：前者是完整训练后的四位置预测，后者每次只取增长前缀的最后一行 logits。比较两者可区分“已知输入位置批量计算”和“尚未生成的 token 必须逐步产生”。本模型省略 FFN、LayerNorm 和多层堆叠；第 4.4 节解释完整 block 的组成，本实验追踪其中的注意力—预测路径。
-
-![微型因果注意力模型的训练与生成](../public/assets/ch05_tiny_attention_lm.png)
-
-*图5.1d：左侧为训练交叉熵，中间为因果注意力权重，右侧记录每步前缀、选中 token 及其概率。*
-
-训练损失为何停在约 0.45？六个句子共享 `<bos>`，其后两种颜色各占一半；每种颜色后三种名词各占三分之一。模型根据当前前缀给这些后继分配概率。按每句四个预测位置平均，最优经验交叉熵为 $(\ln 2+\ln 3)/4\approx0.4479$ nats。曲线接近这个值，说明模型拟合了这些条件分布。
-
-<span id="prefix-temperature-practice"></span>
-
-比较 `red/blue signal` 之后的预测，再固定模型改变温度，区分参数学习与采样选择。在仓库根目录运行以下代码，只训练一次；两组对照复用同一模型：
-
-```python
-import numpy as np
-from notebooks.bootstrap import load_code_module
-demo = load_code_module("code/ch05_llm_basics/tiny_attention_lm.py")
-result = demo.run_experiment()
-model = result["model"]
-for prefix in ["<bos> red signal", "<bos> blue signal"]:
-    ids = model.encode(prefix)
-    logits, weights, _ = model.forward(ids)
-    probabilities = np.exp(logits[-1] - logits[-1].max())
-    probabilities /= probabilities.sum()
-    print(prefix, dict(zip(model.tokens, probabilities)))
-
-for temperature in (0.5, 1.0, 2.0):
-    ids, trace = model.generate(prefix="<bos> red signal", greedy=False,
-                                temperature=temperature, seed=42)
-    print("temperature:", temperature,
-          "first-step probabilities:", np.round(trace[0]["probabilities"], 4))
-    print("generated:", " ".join(model.tokens[i] for i in ids))
-```
-
-先比较相同前缀下的第一步概率，再看整段输出。温度改变分布的集中程度；固定随机种子便于复跑，但不同温度仍可能采到相同句子。温度对照阶段不再更新参数，也不评价事实正确率。
+`trained_forward` 保存六句语料训练完成后，对四个已知输入位置一次计算出的结果。`generation` 使用同样的训练后参数，但每一步只取当前前缀最后一行的词元分数；前缀接上新词元后才算下一步。
 
 ---
 
-## 选读：规模规律与训练路线
+<a id="选读-规模规律与训练路线" name="选读-规模规律与训练路线"></a>
+
+### 按训练预算理解规模规律
 
 <span id="scaling-laws-规模与训练损失的经验关系"></span>
 <span id="gpt-系列演化-作为训练路线案例"></span>
 
 完成微型训练后，可在[训练专题](extensions/llm_training_details.md)继续比较模型规模、数据与计算预算。Scaling Laws 是特定实验范围内的经验关系，不能直接从这个六句语料实验外推到大型模型。
-
-## 本节小结
-
-- **Tokenization（BPE）** 解决了文字到数字的转换，在序列长度和词表覆盖之间取得平衡
-- **Decoder-only** 与因果语言建模和自回归生成直接对应，是生成式 LLM 的常见架构之一
-- **预训练** 用下一 token 预测学习文本中的语法、语义和任务模式，迁移效果需要按任务验证
-- **训练与生成** 共享模型计算；前者用真实后继计算损失并更新参数，后者选出新 token 后继续预测
-- **微型实验的损失** 反映对六句语料条件分布的拟合，不能据此判断未见文本的泛化能力
-- **事实正确性** 不是下一 token 损失自动保证的属性，需要证据、工具和专门评测补充
 
 ---
 

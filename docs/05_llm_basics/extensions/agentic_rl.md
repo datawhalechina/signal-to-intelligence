@@ -1,6 +1,8 @@
-# 扩展：多步工具交互怎样成为策略训练数据
+# 选读：多步工具交互怎样成为策略训练数据
 
 **前置：** [5.5 的采样、奖励与策略更新](../05_rl_alignment.md#agentic-rl)。工具执行规则见 [6.4](../../06_llm_applications/04_agent.md)。
+
+可以先跳到[只读订单练习](#最低练习-给现有只读流程标出观察、行动与反馈)：在正常与超时记录里，标出工具请求、环境返回和终止状态。它们说明程序执行到了哪一步，却不会自动给出训练奖励。再回查本页，区分哪些字段是模型可见的观察、哪些是它选择的动作，以及要训练模型还得补记什么。
 
 ## 从观测—行动—反馈到训练轨迹
 
@@ -57,4 +59,4 @@ python -m projects.prompt_comparison.tool_workflow
 
 该入口用合成订单、固定规则和只读工具演示执行轨迹。训练策略则需要可采样模型、环境重置、可靠奖励、参数更新与独立测试；这些是从执行记录进入Agentic RL训练的新增环节。
 
-**返回：** [5.5 后训练](../05_rl_alignment.md) · **执行控制：** [第 6 章工具专题](../../06_llm_applications/extensions/agent_advanced.md) · **资源测量：** [8.1](../../08_llm_engineering/04_evaluation_benchmark.md)
+**返回：** [5.5 后训练](../05_rl_alignment.md) · **执行控制：** [第 6 章工具调用检查](../../06_llm_applications/extensions/agent_advanced.md) · **资源测量：** [8.1](../../08_llm_engineering/04_evaluation_benchmark.md)

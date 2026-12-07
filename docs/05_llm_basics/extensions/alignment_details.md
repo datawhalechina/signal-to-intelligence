@@ -1,7 +1,9 @@
-# 扩展：PPO、DPO 与 GRPO 的训练目标
+# 选读：PPO、DPO 与 GRPO 的训练目标
 
 **所属章节：** [第 5 章：LLM 基础](../README.md)
 **前置阅读：** [5.5 后训练中的反馈与更新](../05_rl_alignment.md)
+
+如果在读训练日志时分不清「旧策略」和「参考模型」，先查 [PPO 的概率比](#ppo-中的策略更新)与 [KL 正则](#kl-正则)：前者比较同一动作在当前和旧策略下的概率，后者检查策略偏移。如果想知道同组回答得到不同分数后怎样进入损失，直接看 [GRPO 的正负优势算例](#用正负优势核对裁剪方向)，手算一项概率比被裁剪后的值。手里只有偏好对时，查 [DPO 目标](#dpo-目标)怎样利用两条回答的相对概率。
 
 ---
 
@@ -124,7 +126,32 @@ $$D_{KL}(p\|q)=\sum_a p(a)\log\frac{p(a)}{q(a)}.$$
 
 因此它不是采样 token 的 KL 估计器，也不是多 token 轨迹训练。旧概率与参考概率在初始算例中数值相同，但函数分开接收它们；改变参考分布时，概率比保持不变，KL 会变化。用不同长度回答训练时，还需单独检查有效 token mask、长度归一化与终止位置。
 
-最低实践：改变奖励、参考分布和概率比，分别保存优势、四种正负裁剪项与 KL；检验相同分布 KL 为零。默认程序不生成模型回答、不计算模型梯度、不更新参数；真实 GRPO 训练仍需另建采样、验证器、优化与独立测试链路。
+**对照奖励和概率变化怎样影响 GRPO 目标。** 改变奖励、参考分布和概率比，分别保存优势、四种正负裁剪项与 KL；检验相同分布 KL 为零。默认程序不生成模型回答、不计算模型梯度、不更新参数；真实 GRPO 训练仍需另建采样、验证器、优化与独立测试链路。
+
+### 固定概率，只改变奖励
+
+在仓库根目录运行下面的 Python 代码。三组使用相同的新旧策略与参考分布，分别保留原始奖励、改变一项和让奖励全部相同：
+
+```python
+import numpy as np
+from notebooks.bootstrap import load_code_module
+
+demo = load_code_module("code/ch05_llm_basics/grpo_math.py")
+old = np.full(4, 0.25)
+current = np.array([0.30, 0.20, 0.30, 0.20])
+reference = old.copy()
+comparison = {}
+for name, rewards in (("baseline", [1, 0, 1, 0]),
+                      ("one_changed", [1, 1, 1, 0]),
+                      ("all_equal", [1, 1, 1, 1])):
+    advantages = demo.relative_advantages(rewards)
+    objective = demo.surrogate(current, old, reference, np.arange(4), rewards)
+    comparison[name] = {"advantages": advantages, "objective": objective}
+    print(name, "advantages:", advantages, "objective:", objective)
+print("sign_check:", demo.clipped_terms([0.6, 0.6, 1.4, 1.4], [1, -1, 1, -1]))
+```
+
+在 `all_equal` 里，四个优势都为零；当前策略与参考策略不同，目标仍有 KL 约束项。最后一行的四个裁剪结果可对照[上面的表](#用正负优势核对裁剪方向)：依次是 0.6、−0.8、1.2、−1.4。
 
 ## 实验记录
 
