@@ -1,8 +1,10 @@
 # 7.2 从非视觉信号到语言对齐
 
-**核心问题：** 音频、振动、雷达、通信 I/Q 或多通道传感器信号，如何进入语言模型可以使用的表示空间？
+**核心问题：** 怎样让音频等非视觉信号与文字匹配？要让语言模型读取这些信号，还需要什么？
 
-把同一段音频循环平移，从前半段挪到后半段，整段幅度谱可以完全相同，正确的文字描述却变了。要让检索分清「前半段响起」和「后半段响起」，就得保留时间位置。以下用音频做实验，振动、雷达和通信信号用来讨论迁移。
+把同一段音频循环平移，从前半段挪到后半段，整段幅度谱可以完全相同，正确的文字描述却变了。要让检索分清「前半段响起」和「后半段响起」，信号表示就得保留事件出现的时段。
+
+下面的音频实验只按相似度给描述排序；让语言模型读取信号特征是另一条路径，见[信号序列接口](#_2-序列接口-把信号-token-接入-llm)。振动、雷达和通信信号用于讨论这些方法怎样迁移。
 
 ![非视觉信号与语言的表示对齐](../public/diagrams/ch07-signal-language-alignment.svg)
 
@@ -20,7 +22,7 @@
 python -m projects.audio_event_detection.main
 ```
 
-打开 `projects/audio_event_detection/outputs/metrics.json`，对照 `global_spectrum_without_timing`（整段幅度谱）与 `event_tokens`（STFT 属性基线）的双向 Recall@1。先找 `tone-low-late`：它在后半段响起，整段频谱却把它配给了前半段。**能解释这个错例就完成首读。**
+打开 `projects/audio_event_detection/outputs/metrics.json`，对照 `global_spectrum_without_timing`（整段幅度谱）与 `event_tokens`（STFT 属性基线）的双向 Recall@1。检查 `tone-low-late` 的首位描述：它在后半段响起，整段频谱却把它配给了前半段。这个错例能区分时段错配和频率错配。
 
 <a id="再做-同一段音频换一个窗长" name="再做-同一段音频换一个窗长"></a>
 
