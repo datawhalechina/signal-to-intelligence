@@ -37,6 +37,6 @@
 |---|---|
 | Query 方向不变，只放大范数，为什么权重也会变？ | [投影、范数与注意力分数](extensions/vector_space_basics.md) |
 | 删掉一条有向边，哪一行会重新归一化？ | [删边与 Value 传递练习](extensions/graph_theory_basics.md) |
-| 怎么区分减少连接、缩小 KV 缓存和减少显存读写？ | [按瓶颈选择注意力变体](extensions/attention_variants.md) |
+| 怎么区分减少连接、缩小 KV 缓存和减少显存读写？ | [注意力变体分别改变什么](extensions/attention_variants.md) |
 
 想了解其他输入时，可以看 [4.4 的文本与视觉序列对照](04_architecture.md#同一注意力结构怎样处理文本与视觉-token)；图文对应关系的学习见 [7.1](../07_multimodal_llm/01_vision_language.md)。
