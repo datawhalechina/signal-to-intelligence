@@ -1,10 +1,51 @@
 # 1.8 矩阵分解应用
 
-**核心问题：** 如何用矩阵分解方法解决信号处理问题？
+**核心问题：** 用一个主要分量近似整张读数表后，第二路原来会报警的那个点还会报警吗？
+
+两路传感器同时记录 16 个采样点。每行放同一时刻的两个读数，每列对应一路传感器。第一路一直是 100；第二路除了索引 8 的读数跳到 1，其余都是 0。第二路读数达到 0.5 就报警，原表中只有索引 8 满足这个条件。
 
 ---
 
-## 矩阵分解基础
+<span id="实践-低秩近似保留能量-却丢掉短事件"></span>
+
+<a id="task-information-retention" name="task-information-retention"></a>
+
+## 实践：用一个分量还原两路读数，再比较报警结果
+
+把原表拆成两张同样大小的表，两张相加可以还原原表。这两张表就是两个分量，各有 16 行、2 列，并不是各管一路传感器。现在只用贡献最大的一张来近似原表：参与重构的分量从两个减到一个，采样点和传感器数量都不变。
+
+![第二路的尖峰从 1 降到约 0.063，低于同一条 0.5 报警阈值](../public/diagrams/ch01-svd-spike-threshold.svg)
+
+两图只画第二路，使用相同的纵轴和报警阈值。左图索引 8 的尖峰越过虚线；右图同一位置还有读数，却不再报警。下面用奇异值分解（SVD）复算右图：用最大奇异值和对应向量构成的那一项做重构，这就叫秩 1 近似。
+
+```python
+import numpy as np
+
+event_observation = np.zeros((16, 2))
+event_observation[:, 0] = 100.0
+event_observation[8, 1] = 1.0
+u, singular_values, vt = np.linalg.svd(event_observation, full_matrices=False)
+rank_one = (u[:, :1] * singular_values[:1]) @ vt[:1]
+relative_error = np.linalg.norm(event_observation - rank_one) / np.linalg.norm(event_observation)
+retained_energy = singular_values[0]**2 / np.sum(singular_values**2)
+event_threshold = 0.5
+event_before = np.flatnonzero(event_observation[:, 1] >= event_threshold)
+event_after = np.flatnonzero(rank_one[:, 1] >= event_threshold)
+print("relative error / retained energy:", relative_error, retained_energy)
+print("event positions before / after:", event_before, event_after)
+```
+
+重构前的报警索引是 `[8]`，重构后是 `[]`。整张表的相对 Frobenius 重构误差约为 0.00242，保留的平方和超过原矩阵的 99.99%。第一路持续为 100，主导了这个整体数字；第二路索引 8 从 1 降到约 0.063，对整体误差的影响小，却改变了报警结果。
+
+保持报警阈值为 0.5，把参与重构的分量从一个改成两个，再比较整张表的重构误差和索引 8 的报警结果。
+
+迁移到表示学习时，先规定哪些事件、对象或时间边界要保留，再与重构误差一起检查。第 7.2 节的时间分箱和第 8.6 节的输入预算沿用这一检查方法；单位不同的多通道还需先确定尺度与误差权重，不能直接把幅值较小解释为不重要。
+
+---
+
+<a id="矩阵分解基础" name="矩阵分解基础"></a>
+
+## SVD 怎样把矩阵拆成可逐项保留的分量
 
 ### 奇异值分解（Singular Value Decomposition, SVD）
 
@@ -37,7 +78,10 @@ $$\mathbf{A} = \mathbf{Q} \boldsymbol{\Lambda} \mathbf{Q}^H$$
 
 其中 $\mathbf{Q}$ 是酉矩阵。
 
-### QR分解
+<span id="qr分解"></span>
+
+<details>
+<summary>查阅：QR 分解怎样用于最小二乘</summary>
 
 本段选读：QR 常用于数值求解；本章通向表示学习的主要计算使用 SVD、协方差与 PCA。
 
@@ -50,6 +94,8 @@ $$\mathbf{A} = \mathbf{Q} \mathbf{R}$$
 - $\mathbf{R}$：$n \times n$ 上三角矩阵
 
 **应用：** 数值稳定的最小二乘求解。
+
+</details>
 
 ---
 
@@ -100,33 +146,13 @@ $$
 
 ---
 
-## 子空间方法
 
-### 信号子空间和噪声子空间
-
-**问题：** 给定多次或滑窗观测构成的协方差矩阵，何时可以利用其特征结构区分信号模型与噪声？
-
-**方法：** 在信号由低维子空间生成、噪声近似空间白噪声且协方差估计足够准确等条件下，对协方差矩阵进行 EVD。
-
-$$\mathbf{R} = \mathbf{Q}_s \boldsymbol{\Lambda}_s \mathbf{Q}_s^H + \mathbf{Q}_w \boldsymbol{\Lambda}_w \mathbf{Q}_w^H$$
-
-其中：
-- $\mathbf{Q}_s$：按模型阶数选出的信号子空间
-- $\mathbf{Q}_w$：其正交补空间；在白噪声模型下，对应接近噪声底的特征值
-
-**关键性质：** Hermitian 协方差矩阵的不同特征子空间正交；能否把它们解释为信号与噪声，取决于上述数据模型和模型阶数。
-
-$$\mathbf{Q}_s^H \mathbf{Q}_w = 0$$
-
-### 频率估计的深入入口
-
-若任务是分辨多个接近频率，进入 [MUSIC 与 ESPRIT 专题](extensions/subspace_frequency_estimation.md)。它们额外需要信号阶数和观测结构假设；主线继续用 PCA 与低秩近似观察压缩保留了什么。
-
----
 
 ## 主成分分析（Principal Component Analysis, PCA）
 
-### 原理
+<a id="原理" name="原理"></a>
+
+### 中心化、协方差分解与主方向投影
 
 **问题：** 如何从高维数据中提取主要特征？
 
@@ -172,11 +198,11 @@ $$\mathbf{Q}_s^H \mathbf{Q}_w = 0$$
 - 人脸识别：从人脸图像提取特征脸（eigenfaces）
 - 心电图分析：提取心跳的主要特征
 
-PCA、SVD 以及基于滤波器组的特征（如 MFCC、HOG、SIFT）都可用于压缩或描述信号。PCA 和 SVD 按线性代数准则选择方向，手工特征由设计者规定变换；神经网络则根据训练目标学习表示。三者的假设与适用范围不同，详见 [第3章深度学习基础](../03_deep_learning_fast/02_cnn_essence.md)。
+PCA 和 SVD 可用于降维与低秩近似；MFCC 使用频带能量、对数与倒谱变换描述音频，HOG 汇总局部梯度方向，SIFT 则包含局部关键点及其描述。后面三者不能统一归为同一种滤波器组方法。比较这些表示时，先检查保留的频率、方向或局部结构，再与根据任务损失学习的神经网络表示对照，详见 [第3章深度学习基础](../03_deep_learning_fast/02_cnn_essence.md)。
 
 下面的示例从 200 个合成图像块计算 PCA，并按公式生成八个方向的 Gabor 滤波器，用来比较两种基函数的纹理；脚本没有训练 CNN。可学习卷积核的训练过程见 [3.2 CNN 实验](../03_deep_learning_fast/02_cnn_essence.md)。
 
-![PCA 主方向与公式生成的 Gabor 滤波器](/assets/ch01_feature_extraction.png)
+![PCA 主方向与公式生成的 Gabor 滤波器](../../assets/ch01_feature_extraction.png)
 
 *图1.8b：上行为合成图像块的 PCA 主方向，中行为公式生成的不同方向 Gabor 滤波器，下行为各主成分及累积解释方差。比较前两行的纹理方向，再观察前几个主成分保留的方差。*
 
@@ -232,33 +258,18 @@ $$\mathbf{Y} = \mathbf{S} + \mathbf{W}$$
 
 ---
 
-## 从子空间到频率估计
+<span id="子空间方法"></span>
+<span id="信号子空间和噪声子空间"></span>
+<span id="频率估计的深入入口"></span>
+<span id="从子空间到频率估计"></span>
 
-MUSIC 先把协方差矩阵的特征向量分成信号子空间和噪声子空间，再寻找与噪声子空间近似正交的导向向量。实验中的实信号包含两个正弦分量，因此 Hankel 矩阵的理想信号秩取 4。
-
-![Matrix Decomposition Performance](/assets/ch01_matrix_decomposition_performance.png)
-
-**代码文件：** [`code/ch01_dsp/music_algorithm.py`](../../code/ch01_dsp/music_algorithm.py)  
-**运行方式：** `python code/ch01_dsp/music_algorithm.py`
-
-*图 1.10：同一次实验中的两个步骤。左图按设定秩划分信号与噪声子空间，右图用噪声子空间构造 MUSIC 伪谱并读取峰值。参数为 $N=256$、SNR = 12 dB、归一化频率 0.100 和 0.145；这张图用于解释过程，不用于证明 MUSIC 普遍优于其他估计器。*
-
-子空间方法还可用于阵列到达角估计；低秩近似可用于去噪和压缩。能否获得更小误差，取决于信号数估计、样本量、噪声模型和信号间隔。
+要分辨相近的频率，而不是压缩数据时，可读[用噪声子空间估计多个频率](extensions/subspace_frequency_estimation.md)。其中的 [MUSIC 图](extensions/subspace_frequency_estimation.md#从子空间到频率估计)可对照选取信号子空间与读取伪谱峰这两步。
 
 ---
 
-## 本节小结
+<span id="本节小结"></span>
+<span id="与后续章节的联系"></span>
 
-本节用三个操作分析观测：根据特征值或奇异值选择主要维度，用子空间正交性寻找信号参数，用截断分解完成低秩重构。
-
----
-
-## 与后续章节的联系
-
-后续可以用SVD或低秩分解压缩权重，用QR/SVD求解线性问题，用主方向观察表示中的方差分布。改变保留的秩时，同时记录重构误差和下游任务指标，检查被舍弃的分量是否影响任务。
-
-[2.8 从数据中发现结构](../02_optimization/08_data_mining_patterns.md)把PCA坐标用于聚类与异常检测。比较原始特征和降维坐标，观察尺度、距离与保留维数如何改变样本分组及异常排序。
-
----
+[2.8 数据模式分析](../02_optimization/08_data_mining_patterns.md)把 PCA 坐标用于聚类与异常检测：对比原始坐标和降维坐标下的分组与异常排序。
 
 **下一章：** [第2章：优化与机器学习](../02_optimization/README.md)

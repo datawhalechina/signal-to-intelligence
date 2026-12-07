@@ -1,6 +1,23 @@
 # 附录 A：数学与符号参考
 
-本附录是全教程数学符号、核心公式和适用条件的统一参考。它回答“公式怎么写、各量维度是什么、在什么条件下成立”。如果需要判断某章应先补哪些数学基础，请查[附录 D：数学前置导航](D_math_quick_reference.md)；术语含义和易混概念见[附录 G：术语表](G_glossary.md)。
+按章补基础用下表；查公式、符号和适用条件用[公式目录](#目录)。查术语见[术语表](G_glossary.md)。
+
+<span id="d-1-章节前置总览"></span>
+
+## 各章需要哪些数学基础
+
+| 章节 | 需要先懂什么 | 读正文时要会什么 | 公式入口 |
+| --- | --- | --- | --- |
+| 第 1 章 DSP | 复数、三角函数、求和与卷积 | 能解释幅度/相位、时域/频域和卷积输出 | [A.3](#a-3-复数基础)、[A.4](#a-4-信号处理) |
+| 第 2 章优化 | 导数、梯度、概率均值 | 能读懂目标函数、梯度更新和训练/验证划分 | [A.1](#a-1-线性代数与微积分)、[A.5](#a-5-优化与统计学习) |
+| 第 3 章深度学习 | 矩阵乘法、链式法则、卷积 | 能追踪张量维度并说明反向传播更新什么 | [A.1](#a-1-线性代数与微积分)、[A.6](#a-6-深度学习) |
+| 第 4 章 Transformer | 点积、softmax、矩阵维度 | 能检查 Q/K/V 的形状和 softmax 的归一化轴 | [A.7](#a-7-transformer) |
+| 第 5 章 LLM | 条件概率、交叉熵 | 能区分训练目标、下一 token 分布和生成循环 | [A.2](#a-2-概率、统计与信息论)、[A.8](#a-8-llm-训练与生成) |
+| 第 6 章 LLM 应用 | 第 5 章的概率与生成基础 | 能区分模型概率输出、外部证据和系统评价指标 | [A.8](#a-8-llm-训练与生成)、[A.10](#a-10-数值计算与评价指标) |
+| 第 7 章多模态 | 向量相似度、交叉熵、注意力 | 能解释“编码—投影—对齐—融合”各自改变什么 | [A.9](#a-9-多模态表示与对齐) |
+| 第 8 章工程 | 数值精度、复杂度、评价口径 | 能同时报告质量、时延、显存和吞吐量 | [A.10](#a-10-数值计算与评价指标) |
+
+随机过程与线性系统可在第 1 章按需选读：[随机过程](../01_dsp/extensions/stochastic_processes.md)、[线性系统](../01_dsp/extensions/linear_systems.md)。
 
 ## 使用方式
 
@@ -8,6 +25,8 @@
 - 同一符号在局部章节有特殊含义时，以该章紧邻公式的定义为准。
 - 概率公式中的对数底必须结合上下文说明：自然对数对应 nat，以 2 为底对应 bit。
 - 数值公式默认使用实数；涉及复数时显式使用共轭转置 $\mathsf H$。
+
+<span id="d-7-按问题快速查找"></span>
 
 ## 目录
 
@@ -78,6 +97,8 @@ $$
 
 ---
 
+<span id="d-4-向量空间与图结构"></span>
+
 ## A.1 线性代数与微积分
 
 ### 线性映射、投影与相似度
@@ -137,6 +158,8 @@ $$
 $$
 
 ---
+
+<span id="d-5-概率与信息论"></span>
 
 ## A.2 概率、统计与信息论
 
@@ -203,6 +226,8 @@ $D_{\mathrm{KL}}$ 一般不对称，因此不是距离度量。
 
 ---
 
+<span id="d-2-复数与信号变换"></span>
+
 ## A.3 复数基础
 
 本节编号保持稳定，供第 1 章傅里叶内容直接引用。
@@ -242,6 +267,8 @@ $$
 $$
 
 ---
+
+<span id="d-6-随机过程与线性系统"></span>
 
 ## A.4 信号处理
 
@@ -283,6 +310,28 @@ $$
 
 离散时间 LTI 系统 BIBO 稳定的充要条件是 $\sum_n|h[n]|<\infty$。对因果有理系统，这等价于所有极点严格位于单位圆内。
 
+### 自相关的时延方向与功率谱
+
+对宽平稳复过程，取后时刻减前时刻为时延，采用负指数正变换：
+
+$$
+R_x[k]=\mathbb E[x[n+k]x^*[n]],\qquad
+S_x(\omega)=\sum_{k=-\infty}^{\infty}R_x[k]e^{-j\omega k}.
+$$
+
+这里 $\omega$ 是数字角频率；谱线可按广义函数理解。稳定 LTI 滤波器的响应为 $H(\omega)=\sum_mh[m]e^{-j\omega m}$，对应 $S_y(\omega)=|H(\omega)|^2S_x(\omega)$。有限记录的归一化与中心化见 [1.5](../01_dsp/05_random_signals.md#遍历性-ergodicity)。
+
+### 小波的尺度归一化
+
+本教程连续小波采用能量归一化、正尺度 $a>0$：
+
+$$
+W(a,b)=\frac1{\sqrt{|a|}}\int_{-\infty}^{\infty}x(t)
+\psi^*\!\left(\frac{t-b}{a}\right)dt.
+$$
+
+离散 Ricker 算例按采样点求和，尺度—频率换算与功率／系数幅值图的单位见 [1.4](../01_dsp/04_time_freq.md#小波变换-wavelet-transform)。
+
 ### 能量、功率与信噪比
 
 $$
@@ -315,6 +364,38 @@ L_{\mathrm{reg}}(\mathbf w)=\widehat R(\mathbf w)+\lambda\Omega(\mathbf w).
 $$
 
 常见选择为 $\Omega(\mathbf w)=\|\mathbf w\|_2^2$，但权重衰减与“把 L2 项直接加到损失”在所有优化器中并不完全等价。
+
+<a id="map-l2-reference" name="map-l2-reference"></a>
+
+### 高斯参数先验与 L2 系数
+
+设 $\mathbf X\in\mathbb R^{N\times d}$、$\mathbf w,\boldsymbol\mu\in\mathbb R^d$，观测噪声独立同分布为 $\mathcal N(0,\sigma^2)$，先验为 $\mathcal N(\boldsymbol\mu,\tau^2\mathbf I)$，两个方差均为已知正数。负对数后验中与参数有关的项为
+
+$$
+J(\mathbf w)=\frac{\|\mathbf y-\mathbf X\mathbf w\|_2^2}{2\sigma^2}
++\frac{\|\mathbf w-\boldsymbol\mu\|_2^2}{2\tau^2}.
+$$
+
+若拟合项使用平方误差和，等价正则系数为 $\lambda_{\mathrm{sum}}=\sigma^2/\tau^2$；若使用平均 MSE，则为 $\lambda_{\mathrm{mean}}=\sigma^2/(N\tau^2)$。两者均将系数乘在 $\|\mathbf w-\boldsymbol\mu\|_2^2$ 前，约定全部参数分量都受先验约束。推导与非零先验算例见 [2.5](../02_optimization/05_linear_logistic_regression.md#map-regularization)。
+
+<a id="lms-ema-reference" name="lms-ema-reference"></a>
+
+### LMS 更新与指数移动平均
+
+实数输入 $\mathbf x_t\in\mathbb R^d$、目标 $d_t$、残差 $e_t=d_t-\mathbf w_t^{\mathsf T}\mathbf x_t$，按单样本损失 $\ell_t=e_t^2$ 更新：
+
+$$
+\nabla\ell_t=-2e_t\mathbf x_t,\qquad
+\mathbf w_{t+1}=\mathbf w_t+2\eta e_t\mathbf x_t.
+$$
+
+对给定的梯度序列，指数移动平均为
+
+$$
+\mathbf m_t=\beta\mathbf m_{t-1}+(1-\beta)\mathbf g_t,\qquad 0\le\beta<1.
+$$
+
+LMS 改变参数，EMA 聚合历史；将 EMA 用作动量时，再由其输出构造参数更新。初始化与启动偏差分别说明，数值练习见 [2.2](../02_optimization/02_adaptive_optimizers.md#lms-update)。
 
 ### 常用损失
 
@@ -468,8 +549,10 @@ $$
 $$
 \mathbf y=\mathbf x+F(\mathbf x),
 \qquad
-\operatorname{FFN}(\mathbf x)=\phi(\mathbf x\mathbf W_1+\mathbf b_1)\mathbf W_2+\mathbf b_2.
+\operatorname{FFN}(\mathbf x)=\mathbf W_2\phi(\mathbf W_1\mathbf x+\mathbf b_1)+\mathbf b_2.
 $$
+
+这里 $\mathbf x\in\mathbb R^d$ 为列向量，$\mathbf W_1\in\mathbb R^{d_{ff}\times d}$、$\mathbf b_1\in\mathbb R^{d_{ff}}$，$\mathbf W_2\in\mathbb R^{d\times d_{ff}}$、$\mathbf b_2\in\mathbb R^d$，输出仍为 $d$ 维。批量代码按行存放 token 时，应转置相应权重，不能直接混用两套乘法顺序。
 
 Pre-LN 与 Post-LN 的归一化位置不同，不能只凭上述组件公式判断具体架构。
 
@@ -535,6 +618,20 @@ $$
 
 ## A.9 多模态表示与对齐
 
+<a id="sensor-fusion-reference" name="sensor-fusion-reference"></a>
+
+### 同量测量的逆方差融合
+
+若 $z_i=T+\epsilon_i$ 测量同一标量，误差零均值、相互独立且方差 $r_i>0$ 已知，则最小方差线性无偏加权为
+
+$$
+a_i=\frac{r_i^{-1}}{\sum_j r_j^{-1}},\qquad
+\widehat T=\sum_i a_i z_i,\qquad
+\operatorname{Var}(\widehat T)=\frac1{\sum_j r_j^{-1}}.
+$$
+
+求和仅覆盖可用观测。$a_i$ 无单位，$r_i$ 与估计方差使用测量单位的平方；相关误差需要完整协方差，偏差也不能由上述方差项替代。与注意力融合的区别及缺失观测算例见 [7.3](../07_multimodal_llm/03_multimodal_architecture.md#sensor-fusion-and-attention)。
+
 ### 归一化表示与相似度
 
 给定两种模态编码器 $f$、$g$：
@@ -580,9 +677,41 @@ $$
 
 信号模态同样可以把波形窗口、时频块或事件片段映射成 token。对齐公式不要求输入必须是图像，关键是编码器、时间或空间定位以及配对监督是否保留任务所需信息。
 
+<a id="patch-invertibility-reference" name="patch-invertibility-reference"></a>
+
+### patch 重排与线性映射的可逆条件
+
+若高宽可整除、无裁剪，$C$ 通道图像展平为不重叠 patch 时，保存的标量总数为 $N_{patch}P^2C=HWC$，这一步只是重排。对单个 patch 的一般线性映射
+
+$$
+\mathbf z=\mathbf W\mathbf x,\qquad
+\mathbf x\in\mathbb R^{P^2C},\quad
+\mathbf W\in\mathbb R^{d\times P^2C},
+$$
+
+要在已知 $\mathbf W$、精确运算下恢复任意输入，需要满列秩 $\operatorname{rank}(\mathbf W)=P^2C$，因此 $d\ge P^2C$ 是必要条件，但维度足够仍不保证秩足够。数值恢复稳定性还取决于条件数。这里的“投影”指一般线性映射，不要求正交；它的可逆性也不代表下游任务质量。像素抽取、均值与展平对照见 [7.4](../07_multimodal_llm/04_high_resolution.md#sampling-and-patches)。
+
 ---
 
+<span id="d-3-数值方法与优化"></span>
+
 ## A.10 数值计算与评价指标
+
+<a id="probability-scoring-reference" name="probability-scoring-reference"></a>
+
+### 二分类概率评分与校准
+
+标签 $y_i\in\{0,1\}$，正类预测概率 $p_i$。本教程使用二元 Brier 分数与自然对数负对数似然：
+
+$$
+L_{\mathrm{Brier}}=\frac1N\sum_i(p_i-y_i)^2,
+\qquad
+L_{\mathrm{NLL}}=-\frac1N\sum_i\big[y_i\ln p_i+(1-y_i)\ln(1-p_i)\big].
+$$
+
+NLL 上式在 $0<p_i<1$ 时直接使用；端点按极限处理，给真实标签分配零概率时损失为无穷。该 Brier 约定只对正类计算平方误差，不是对两个类别的平方误差再求和。
+
+二分类总体校准要求 $\Pr(Y=1\mid\widehat P=p)=p$，对预测概率分布几乎处处成立。有限样本通常按概率区间报告样本数、平均概率与事件频率；较低的 Brier 或 NLL 不单独证明完全校准。温度缩放练习与独立数据要求见 [5.6](../05_llm_basics/06_evaluation.md#probability-calibration)。
 
 ### 稳定 softmax 与 log-sum-exp
 

@@ -1,29 +1,36 @@
 # 章节项目与综合项目
 
-本目录用于存放“最低实践任务”之上的完整项目。它与 `code/` 的职责不同：
+项目把数据、基线、指标和错例放在同一个任务里。章首页的动手入口也可以直接连到项目的基础流程；真实数据、训练和部署按需求选做。
 
-- `code/` 保存可复用的算法实验和演示实现，是算法源头；
-- `projects/` 保存围绕一个问题组织的实验流程、对照方案、评估和结论；
-- `notebooks/` 保存交互式讲解和参数探索，不复制核心算法；
-- `docs/` 解释项目背后的概念、主线和工程取舍。
+## 按任务选择项目
 
-## 当前阶段的组织方式
+在克隆仓库、装好依赖后，从仓库根目录运行。表中「回放」指用已有的输出重算指标；「离线运行」可以重新算一项实验，但用的是本地数据或程序生成的样本。
 
-最低实践任务直接复用现有 `code/chXX_*/` 脚本，不为每个任务单独新建文件。
+| 任务 | 首做入口 | 这条命令做什么 | 说明与结果 |
+|---|---|---|---|
+| 信号检测与估计 | `make run-project-signal-detection` | CPU 离线生成含噪信号，比较不同检测方法的误报和漏报 | [实验与输出](signal_detection/README.md) |
+| 视觉目标检测 | 按[运行方法](vision_detection_comparison/README.md)准备后运行 `make run-project-vision-detection`，并传入 `ANNOTATIONS` 和 `IMAGES_DIR` | 用本地标注与图片重新跑 YOLO、DETR；需视觉依赖，首次加载可能下载权重 | [固定评价结果](vision_detection_comparison/VAL2017_RESULTS.md) |
+| 空间感知 | `make run-project-spatial-perception` | CPU 离线生成相机与三维点，比较位姿、三角化和 BA 的误差 | [位姿、深度与 BA](spatial_perception/README.md) |
+| 提示、LoRA 与工具流程 | `make run-project-prompt-comparison` | 复算旧日志分类分数，并运行只读工具流程；重跑模型另有入口 | [日志分类与运行记录](prompt_comparison/README.md) |
+| 图文检索与生成 | `make run-project-image-text-retrieval` | CPU 离线计算合成图文的双向排名，输出 `metrics.json` 和对照图 | [检索、训练与生成入口](image_text_retrieval/README.md)、[直接回放旧描述](../docs/07_multimodal_llm/05_applications.md#caption-replay) |
+| 音频事件与文本匹配 | `make run-project-audio-event-detection` | CPU 离线合成音频，输出检索指标、时间平移对照图与可试听的 WAV；真实录音另行准备 | [运行方法](audio_event_detection/README.md)、[真实录音基线](audio_event_detection/REAL_AUDIO_RESULTS.md)、[CLAP 对照](audio_event_detection/REAL_ENCODER_COMPARISON.md) |
+
+## 项目怎样复用章节实践
+
+动手练习可复用 `code/chXX_*/` 脚本或项目的基础入口，以章首页列出的路线与交付物为准，不为每个任务单独新建文件。例如，第 7 章可选择图文或音频项目的默认离线流程；同一项目中的真实编码器与生成任务另有运行条件。
 
 当一个任务需要多个实验、指标、失败分析或综合报告时，再创建一个独立项目目录：
 
 ```text
 projects/<project-name>/
-├── README.md          # 问题、目标、实验设计、结果和结论
+├── README.md          # 默认命令、运行条件、实践路线与结果入口
 ├── main.py            # 统一入口，负责编排实验
 ├── experiment.py      # 项目特有的数据处理或实验逻辑
 ├── evaluate.py        # 指标和对照分析（需要时再添加）
-├── tests/             # 项目行为测试（需要时再添加）
 └── outputs/           # 本地生成物，不提交
 ```
 
-项目脚本应优先调用 `code/` 中已有的函数或模块。只有当逻辑确实属于项目编排、评估或数据处理时，才在项目目录中新增代码。
+算法调用 `code/` 中已有的实现；项目目录保存数据处理、实验编排和评估。运行 `make test-projects` 可检查 `tests/projects/` 中的项目测试；其他测试见[维护说明](../docs/appendix/E_project_maintenance.md#测试维护规则)。
 
 ## 项目最低要求
 
@@ -41,7 +48,7 @@ projects/<project-name>/
 ## 建议的项目层次
 
 ```text
-最低实践任务：复用已有脚本，完成一次参数修改和解释
+选一个脚本或项目入口 → 比较两档配置 → 解释结果
     ↓
 章节项目：多个实验 + 对照 + 指标 + 失败分析
     ↓
@@ -52,16 +59,7 @@ projects/<project-name>/
 
 ## 项目路线图
 
-当前已有六个项目目录。下面先列完成状态，再说明后续路线；“入口已实现”与“真实权重已实测”分别记录。
-
-| 项目 | 已完成的实验 | 真实数据与后续任务 |
-|---|---|---|
-| [提示、低秩更新与只读工具流程](prompt_comparison/README.md) | BGL 提示对照、真实 q/v LoRA 更新与独立重载、串行 CPU 测量，以及合成工具执行检查 | 提示测试 13/16→11/16；LoRA 测试 13/16→12/16，更新与重载通过但任务收益未通过；96 次预热后调用保留原输出。schema 强约束与真实模型工具选择未执行 |
-| [信号检测](signal_detection/README.md) | 传统检测、时频检测、失配与轻量 CNN 对照 | 合成数据；真实传感器数据未建立 |
-| [视觉检测](vision_detection_comparison/README.md) | YOLO/DETR 统一评价与错误分析 | 已有真实权重 smoke test 和固定 50 张 COCO 图片结果 |
-| [空间感知](spatial_perception/README.md) | 位姿、三角化、深度敏感性、多视图 BA | 合成相机与三维点；真实图像管线待建设 |
-| [图文检索](image_text_retrieval/README.md) | 配对、投影训练、资源与输入预算；复用数据做描述生成 | 真实 CLIP 四组输入预算已测，联合报告50／26／10／50编码位置、质量、CPU耗时与RSS；未据此选择部署配置。BLIP 10图／20条生成，前 3 图经助手检查，独立人工事实复核待做；投影训练未显示测试检索收益 |
-| [音频事件](audio_event_detection/README.md) | 合成事件、时频匹配、失配与压缩对照 | 已有 ESC-10 四类原型基线与冻结 CLAP 的同批 32 条测试对照；不作为开放词汇泛化成绩 |
+当前六个项目的入口见上表；下面按学习问题说明组合路线，不重复登记各次运行的成绩或复核进度。
 
 `signal_pattern_mining/` 与 `multimodal_system/` 是候选或规划目录，目前没有独立项目实现。项目按模态和系统复杂度继续深化：
 
@@ -76,11 +74,11 @@ projects/
 
 先建立传统信号检测和视觉目标检测的对照基础，验证“表示 → 检测 → 评估”的项目模板。
 
-`spatial_perception/` 是第一阶段的视觉几何扩展：用合成相机把二维检测/分割之后的空间问题拆成投影、位姿估计、三角化、深度敏感性和多视图 Bundle Adjustment。当前版本固定前两台相机消除规范自由度，并用鲁棒损失联合优化其余相机与三维点；它仍不依赖真实数据或大型模型。
+`spatial_perception/` 用合成相机继续比较投影、位姿估计、三角化、深度敏感性和多视图 Bundle Adjustment；具体规范约束、运行参数与误差见[空间感知项目](spatial_perception/README.md)。
 
 ### 项目候选：信号模式挖掘
 
-第 2.8 节当前先使用 [`data_mining_patterns.py`](../code/ch02_optimization/data_mining_patterns.py) 作为最低实践实验，不立即创建 `signal_pattern_mining/` 项目目录。默认结果已经显示：标准化可能降低当前聚类一致性，简单中心距离也会漏检异常；把这一版本包装成完整项目，容易被误读为推荐管线。
+第 2.8 节先使用 [`data_mining_patterns.py`](../code/ch02_optimization/data_mining_patterns.py) 做特征尺度对照，不立即创建 `signal_pattern_mining/` 项目目录。参数对照与错误解释见[正文](../docs/02_optimization/08_data_mining_patterns.md)。
 
 满足以下条件后再升级为章节项目：
 
@@ -98,13 +96,11 @@ projects/
 └── image_text_retrieval/
 ```
 
-`audio_event_detection/` 已完成第一版离线基线。它是第一个非视觉信号与文本匹配项目：使用可控的稳态音、扫频和脉冲事件，比较能量位置、整段幅度谱模板匹配和 STFT 模板匹配；将识别的属性与规则文本向量进行双向检索，并检查噪声与频率失配。`event_tokens` 基线实际使用七维属性向量，尚未构造 token 序列或训练编码器。IMU 和振动只作为接口迁移说明，不在当前阶段扩成并行项目。
+音频路径从可控事件的波形、频谱和 STFT 匹配开始，再按[真实录音方案](audio_event_detection/REAL_AUDIO_PLAN.md)进入类别原型与冻结 CLAP 对照。IMU 和振动只作为接口迁移说明，不在当前阶段扩成并行项目。
 
-`image_text_retrieval/` 已完成合成配对基线、冻结规则编码器的小投影训练，以及验证质量门槛下的权重存储对照。[COCO + CLIP](image_text_retrieval/COCO_RESULTS.md)沿用同一多正样本评价契约，已完成固定小图库的真实推理与助手错误样本检查；[真实特征训练](image_text_retrieval/REAL_ALIGNMENT.md)另建 60 图数据池，保护原图库，按图分组。验证损失降低而测试排序未改善，不作为微调必然有效的证据。
+图文方向可分别做 [COCO 检索](image_text_retrieval/COCO_RETRIEVAL.md)、[投影训练](image_text_retrieval/REAL_ALIGNMENT.md)或[视觉生成](image_text_retrieval/README.md#generation-route)。COCO 检索的实测指标和错例见[结果报告](image_text_retrieval/COCO_RESULTS.md)。
 
 两个项目共享 [`retrieval_metrics.py`](retrieval_metrics.py) 中的多正样本排名评价。图像侧与音频侧使用相同指标，但分别保留空间属性和时间属性，用于区分模态无关的对齐问题与具体信号表示造成的错误。
-
-按[真实音频验证方案](audio_event_detection/REAL_AUDIO_PLAN.md)，已实现显式公开数据准备、清单校验和[信号特征与类别原型基线](audio_event_detection/README.md#本地录音的类别原型与检索基线)，并完成四类共 160 条录音的[首次真实验证](audio_event_detection/REAL_AUDIO_RESULTS.md)。流程包含训练集拟合、验证集选型和测试集多正样本评价；数据准备需显式联网，原有离线合成入口保持可独立运行。后续补充真实录音的时间池化与资源比较。[冻结 CLAP 对照](audio_event_detection/REAL_ENCODER_COMPARISON.md)已复用相同测试录音与八条文本完成真实推理及离线复跑，不重拟合原型基线，不按测试成绩选择模板。
 
 ### 第三阶段：综合多模态系统与端侧验收
 
@@ -115,4 +111,15 @@ projects/
 
 综合多个章节，增加外部信息或工具接入，并设置一个明确的端侧配置作为验收环境。项目同时记录信号保真、跨模态对齐、任务输出、峰值内存、延迟和功耗；设备验收同时检查模型、运行时和硬件配置；表示质量用独立任务指标评价，运行速度与内存不能单独归因于表示效率。
 
-这是后续规划，不是已有完整系统。当前 `image_text_retrieval/system_comparison.py` 只完成合成检索流程的质量与存储对照，不含 LLM 生成、真实设备峰值内存或功耗测量。具体子任务与验收条件见[维护清单](../docs/appendix/E_project_maintenance.md#多模态增强与遗留任务拆分)。
+这是后续规划，不是已有完整系统。当前 `image_text_retrieval/system_comparison.py` 只完成合成检索流程的质量与存储对照，不含 LLM 生成、真实设备峰值内存或功耗测量。设备验收方法见[第 8.6 节](../docs/08_llm_engineering/06_edge_multimodal_deployment.md)。
+
+## 项目文档怎样分工
+
+| 文档 | 保存什么 | 从哪里进入 |
+|---|---|---|
+| 项目 `README.md` | 默认命令、运行条件、预期输出、实践路线 | 本总览和章节正文 |
+| 运行协议 | 数据准备、划分、模型版本、参数与复现步骤 | 项目首页 |
+| 结果报告 | 实际配置、指标、错误案例、结论与未测范围 | 项目首页和对应协议 |
+| 规划说明 | 尚未实现的任务及其完成条件 | 明确标为候选或规划，不混入默认命令 |
+
+现有协议与报告保留原路径；本总览不复制报告中的分数。日常复跑的日志与机器记录写入项目 `outputs/`，不为每次运行新增一份导航文档。网站中的项目链接当前打开 GitHub 文档，代码链接用于查看实现，不作为教程正文。

@@ -86,6 +86,11 @@ models/
 # Temporary documentation (intermediate process documents)
 tmpdoc/
 
+# Retired internal appendix pages: keep local copies outside the site source.
+/docs/appendix/E_construction_history.md
+/docs/appendix/F_visual_guide.md
+/docs/appendix/topic_review_inventory.md
+
 # Root directory temporary work files (process documents)
 COMMIT_PLAN.md
 COMPLETION_SUMMARY.md

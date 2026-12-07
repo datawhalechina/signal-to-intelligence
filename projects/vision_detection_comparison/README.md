@@ -162,7 +162,7 @@ prediction:   image_id, category_id, x1, y1, x2, y2, score
 
 ```bash
 make lint-project-vision-detection
-env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_vision_detection_project.py -q
+env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/projects/test_vision_detection_project.py -q
 ```
 
 ## 后续加深方向

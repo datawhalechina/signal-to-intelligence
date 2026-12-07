@@ -1,233 +1,175 @@
 # 4.1 自注意力机制
 
-**核心问题：** 每个位置怎样计算聚合权重，并从其他位置得到新的表示？
+**核心问题：** 要为序列中的一个位置算出新向量，怎样决定从各个位置取多少信息？
 
----
+假设一段序列有三个位置，每个位置用两个数表示：`[1, 0]`、`[0, 1]`、`[1, 1]`。现在只给最后一个位置算一个新向量。它可以用前两个位置的信息，也可以用自己的输入。问题是：这三份信息各占多少？
 
-## 从状态递推到位置间直接聚合
+本例用**因果掩码（Mask）**规定读取范围：每个位置只能读自己和左边，所以最后一个位置可以读全部三个。接下来用最后位置的向量与三个来源分别打分，把分数变成权重，再按权重合成最后位置的新向量。
 
-### RNN 和注意力怎样传递信息
+<span id="从状态递推到位置间直接聚合"></span>
+<span id="rnn-和注意力怎样传递信息"></span>
+<span id="每行权重怎样决定当前位置的输出"></span>
 
-RNN 用状态递推传播信息；全自注意力则为每个 Query 计算它与可见 Key 的分数，再用归一化权重聚合 Value。位置能否交互由 Mask 决定，因此“任意位置直接连接”只适用于未被屏蔽的全注意力。
+<a id="three-position-aggregation" name="three-position-aggregation"></a>
 
-### Q、K、V、分数与掩码分别表示什么
+## 用三个位置手算最后一行输出
 
-- **Query（Q）**：用于发起匹配的投影表示
-- **Key（K）**：用于被匹配的投影表示
-- **Value（V）**：被权重聚合的投影表示
-- **Attention Score**：Q 和 K 的匹配程度
-- **Attention Weight**：softmax 后得到的归一化聚合系数
-- **Mask**：限制哪些 Query—Key 连接参与计算
+把三个输入向量按顺序排成三行，编号为 0、1、2。为方便手算，本例把投影设为单位矩阵，直接用输入向量作 Query、Key 和 Value。只算位置 2：用 `[1, 1]` 作 Query，与三行 Key 分别做点积，再用得到的权重加权三行 Value。
 
-### 文本、图像 patch 与多模态序列中的位置交互
+| 位置 2 的计算 | 结果 |
+|---|---|
+| 和三个 Key 做点积 | `[1, 1, 2]` |
+| 除以 $\sqrt{2}$，沿三个来源做 softmax | 三个权重约为 `[0.2483, 0.2483, 0.5035]` |
+| 用这三个权重加权三个 Value | 一个两维向量，约为 `[0.7517, 0.7517]` |
 
-- 文本理解中的上下文建模
-- 机器翻译中的对齐关系
-- 长序列依赖建模
-- 图像 patch 与多模态 token 的全局交互
+三个权重对应三个来源，和为 1；输出的两个数对应两个特征，和不必为 1，也不是词表概率。下面从仓库根目录运行，先复算这一行，再分别做两次只改一个条件的对照。
 
----
+```python
+import numpy as np
+from notebooks.bootstrap import load_code_module
 
-## 每行权重怎样决定当前位置的输出
+core = load_code_module("code/ch04_transformer/attention_core.py")
+three_positions = np.array([[1., 0.], [0., 1.], [1., 1.]])
+three_mask = core.causal_mask(len(three_positions))
+three_output, three_weights = core.scaled_dot_product_attention(
+    three_positions, three_positions, three_positions, three_mask
+)
+changed_positions = three_positions.copy()
+changed_positions[2] = [3., 1.]
+changed_output, changed_weights = core.scaled_dot_product_attention(
+    changed_positions, changed_positions, changed_positions, three_mask
+)
+unmasked_output, unmasked_weights = core.scaled_dot_product_attention(
+    three_positions, three_positions, three_positions
+)
+print("位置 2 的权重", three_weights[2])
+print("位置 2 的输出", three_output[2])
+print("只改输入：各位置的输出差", changed_output - three_output)
+print("只去掉 Mask：位置 1 的权重", three_weights[1], unmasked_weights[1])
+print("只去掉 Mask：位置 1 的输出", three_output[1], unmasked_output[1])
+```
 
-对序列中的每个位置，自注意力都会产生一行权重。权重矩阵的第 $i$ 行决定哪些位置的 Value 参与形成第 $i$ 个输出，以及各自所占比例。
 
-与 RNN 沿时间步传递状态不同，训练阶段的全注意力可以一次计算整张分数矩阵；自回归推理仍需逐 token 生成。
+保持因果 Mask，只改位置 2 的输入，位置 0、1 的输出保持不变。恢复原输入，只去掉 Mask，位置 1 给位置 2 的权重从 0 变为约 0.4011。第一个对照检查未来输入能否影响当前输出，第二个对照检查读取范围本身的影响。
 
----
+[3.6 结尾](../03_deep_learning_fast/06_why_transformer_better.md#本节小结)用同一组输入先问「哪些位置能影响当前输出」；这里接着算「能读到的各个位置占多少权重」。
 
-## Q/K 点积、softmax 与 Value 加权和
+<a id="q-k-点积、softmax-与-value-加权和" name="q-k-点积、softmax-与-value-加权和"></a>
 
-令输入序列表示为 $\mathbf X\in\mathbb R^{n\times d}$，单头投影得到 $\mathbf Q,\mathbf K\in\mathbb R^{n\times d_k}$ 和 $\mathbf V\in\mathbb R^{n\times d_v}$：
+## 把一行计算写成矩阵：点积、Mask 与聚合
 
-$$
-\operatorname{Attention}(\mathbf Q,\mathbf K,\mathbf V)
-=\operatorname{softmax}_{\text{key}}
-\left(\frac{\mathbf Q\mathbf K^{\mathsf T}}{\sqrt{d_k}}\right)\mathbf V.
-$$
+<span id="自注意力的计算步骤"></span>
+<span id="_1-q-k-点积生成位置间分数矩阵"></span>
+<span id="_2-缩放分数并沿-key-轴归一化"></span>
+<span id="_3-权重矩阵乘-value-得到输出表示"></span>
 
-其中：
-- $\mathbf Q$：查询投影
-- $\mathbf K$：键投影
-- $\mathbf V$：值投影
-
-这里的 softmax 对每个 query 对应的 key 轴归一化，因此每一行权重之和为 1。完整的符号和带 Mask 公式见[附录 A.7](../appendix/A_math_reference.md#a-7-transformer)。
-
-这个公式可以拆成三步理解：
-1. 用 $\mathbf Q\mathbf K^{\mathsf T}$ 计算 Query—Key 点积分数
-2. 用 softmax 沿 Key 轴归一化分数
-3. 用权重对 $\mathbf V$ 做加权求和，得到新的表示
-
----
-
-## 为什么需要 Q / K / V？
-
-一个常见问题是：为什么不直接让 token 两两比较，然后加权求和？为什么要专门拆成 Q、K、V 三个投影？
-
-原因是匹配分数和被聚合内容可以使用不同的线性投影。
-
-### 1. Query：匹配的左侧表示
-
-Query 由当前位置表示投影得到，并参与和所有可见 Key 的点积。投影矩阵通过训练学习匹配模式。
-
-### 2. Key：匹配的右侧表示
-
-Key 由各位置表示投影得到，与 Query 的维度相同，二者的点积用于计算匹配分数。
-
-### 3. Value：被聚合的表示
-
-softmax 权重作用在 Value 上，而不是 Key 上，因此匹配空间和输出内容空间可以不同。
-
-### 匹配投影与内容投影怎样联合学习
-
-Q/K/V 投影使模型可以：
-- 用 Query 与 Key 的投影坐标计算分数
-- 用独立的 Value 投影形成输出内容
-- 在固定维度下联合训练匹配与聚合参数
-
-训练时，匹配投影和内容投影根据同一任务损失联合更新。
-
----
-
-## 自注意力的计算步骤
-
-### 1. Q/K 点积生成位置间分数矩阵
-
-$$\mathbf S=\mathbf Q\mathbf K^{\mathsf T}\in\mathbb R^{n\times n}$$
-
-**含义：** 当前位置与其他位置的匹配程度。
-
-点积分数同时受方向和向量范数影响。分数越大只表示当前参数化下 softmax 前的匹配值越大，不能直接解释为语义更相似或对最终输出更重要。
-
-### 2. 缩放分数并沿 Key 轴归一化
+令输入为 $\mathbf X\in\mathbb R^{n\times d}$，单头投影得到 $\mathbf Q,\mathbf K\in\mathbb R^{n\times d_k}$ 与 $\mathbf V\in\mathbb R^{n\times d_v}$。对所有接收位置一次计算：
 
 $$
-\mathbf A=\operatorname{softmax}_{\text{key}}
-\left(\frac{\mathbf S}{\sqrt{d_k}}\right)
-\in\mathbb R^{n\times n}
+\begin{aligned}
+&\mathbf S=\mathbf Q\mathbf K^{\mathsf T}\in\mathbb R^{n\times n},\\
+&\mathbf A=\operatorname{softmax}_{\text{key}}\left(\frac{\mathbf S}{\sqrt{d_k}}+\mathbf M\right)\in\mathbb R^{n\times n},\\
+&\mathbf O=\mathbf A\mathbf V\in\mathbb R^{n\times d_v}.
+\end{aligned}
 $$
 
-**含义：** 把每行分数变成非负且和为 1 的聚合权重。它在数学形式上类似离散分布，但不是校准后的事件概率。
+$\mathbf S$ 和 $\mathbf A$ 的行对应 Query，列对应来源 Key；若每行至少有一个可见 Key，归一化后每行权重和为 1。$\mathbf O$ 的行仍对应输出位置，列则变成特征通道。统一记号见[附录 A.7](../appendix/A_math_reference.md#a-7-transformer)。
 
-热力图显示这些聚合系数。分析某个输入对最终预测的因果影响，还需要遮挡、替换等干预实验。
+点积同时受方向和范数影响，分数更高不能直接解释为语义更相似或对最终输出更重要。权重是聚合系数，不是校准后的事件概率。固定 $\mathbf A$ 时输出对 $\mathbf V$ 是线性组合；完整注意力的权重随输入改变，不是固定的线性滤波器。
 
-除以 $\sqrt{d_k}$ 用于在常见初始化假设下控制点积分数尺度。
+<span id="与向量空间和线性代数的联系"></span>
 
-### 为什么要除以 $\sqrt{d_k}$？
+<a id="mask-为什么重要" name="mask-为什么重要"></a>
 
-若 query 和 key 的各维近似独立、均值接近 0 且方差相近，点积方差会随 $d_k$ 增长。这样一来，softmax 的输入就容易变得非常尖锐：
-- 最大值对应的位置权重接近 1
-- 其他位置权重接近 0
-- softmax 在大幅值区域的梯度可能变小
+### Mask 决定哪些来源能进入每一行
 
-除以 $\sqrt{d_k}$ 的作用，就是把分数重新压回一个更稳定的量级，让 softmax 不至于过早饱和。
+<span id="_1-padding-mask"></span>
+<span id="_2-causal-mask"></span>
 
-第 2 章介绍的数值尺度控制，在这里具体表现为点积分数的缩放。
+允许读取的位置通常取 $M_{ij}=0$，被屏蔽的位置在 softmax 前加 $-\infty$，或在数值范围合适的演示里加足够小的负数。**Padding Mask** 把补齐位置排除出有效 Key；**Causal Mask** 让位置 $i$ 只读取自身及过去的位置，防止预测后继 token 时读到未来输入。
 
-### 3. 权重矩阵乘 Value 得到输出表示
+<span id="为什么自注意力更适合长依赖和并行训练"></span>
+<span id="_1-长距离依赖路径更短"></span>
+<span id="_2-训练时批量计算所有位置的注意力"></span>
+<span id="_3-聚合权重随当前输入变化"></span>
+<span id="_4-重复-block-便于矩阵化与分布式计算"></span>
 
-$$\mathbf O=\mathbf A\mathbf V\in\mathbb R^{n\times d_v}$$
+对已知训练输入，各行可以批量计算；自回归解码仍按输出位置串行。训练并行与生成时序分别看待，路径和资源代价回查 [3.6](../03_deep_learning_fast/06_why_transformer_better.md)，文本与视觉序列对照见 [4.4](04_architecture.md#同一注意力结构怎样处理文本与视觉-token)。
 
-**含义：** 按照当前行的归一化系数，对可见位置的 Value 做加权求和。
+<span id="文本、图像-patch-与多模态序列中的位置交互"></span>
 
-每行输出都是可见位置的 Value 向量的加权和。
+<a id="为什么需要-q-k-v" name="为什么需要-q-k-v"></a>
 
----
+## 为什么匹配用 Q/K，取回内容却用 V
 
-## Mask 为什么重要？
+<span id="q、k、v、分数与掩码分别表示什么"></span>
+<span id="_1-query-匹配的左侧表示"></span>
+<span id="_2-key-匹配的右侧表示"></span>
+<span id="_3-value-被聚合的表示"></span>
+<span id="匹配投影与内容投影怎样联合学习"></span>
 
-全注意力允许任意位置建立直接计算路径；Mask 会删除其中不符合任务约束的连接。
+跟着位置 $i$ 看两步：**先打分**，用这个位置的 Query 和各个可见位置的 Key 比较。**再取内容**，把分数归一化为权重，用这些权重加权各个位置的 Value。用来判断“该看谁”的特征，可以和“从那里取什么”的特征不同。
 
-### 1. Padding Mask
+三位置算例把三组投影都设成了单位矩阵，方便手算。一般情况下，三组投影都直接作用于同一个输入 $\mathbf X$：
 
-有些序列长度不一致，需要补齐空白位置。padding mask 的作用是告诉模型：
-- 这些补齐位置不是真实内容
-- 计算注意力时不把它们作为有效 Key
+$$
+\mathbf Q=\mathbf X\mathbf W_Q,\qquad
+\mathbf K=\mathbf X\mathbf W_K,\qquad
+\mathbf V=\mathbf X\mathbf W_V.
+$$
 
-### 2. Causal Mask
+三组映射可以不同，并由同一个任务损失联合更新。到了 [4.2](02_multihead.md)，每个头仍直接从同一 $\mathbf X$ 计算自己的 Q、K、V。
 
-在语言生成任务里，模型预测当前位置时不能偷看未来 token。
+<a id="correlation-and-qk" name="correlation-and-qk"></a>
 
-训练 next-token prediction 时，位置 $t$ 的表示只能利用当前位置及其之前的输入表示，并预测相应的后继目标；具体索引取决于输入与标签是否做了移位。
+### 从相关检测的内积到 Q/K 匹配与 Value 聚合
 
-因果 Mask 防止训练时从未来输入泄漏目标信息，是自回归 Transformer 的结构约束之一。
+[1.6 的相关检测器](../01_dsp/06_signal_detection.md#_2-相关检测器-correlation-detector)把观测与已知模板做内积，再按阈值判决。Q/K 也计算内积，但投影可由训练得到，分数之后还要归一化并聚合另一组 Value：
 
----
+| 比较项 | 相关检测 | 注意力 |
+|---|---|---|
+| 匹配对象 | 观测与指定波形模板；复数信号使用共轭 | Query 与可见 Key 的投影表示 |
+| 分数之后 | 按观测模型构造统计量并设阈值 | 沿 Key 轴做 softmax，再加权 Value |
+| 输出 | 接受／拒绝或随时延变化的相关响应 | 供后续层使用的新向量 |
 
-## 为什么自注意力更适合长依赖和并行训练？
+先人为指定实数 Q/K/V，观察点积、余弦与输出内容的区别：
 
-### 1. 长距离依赖路径更短
+```python
+import numpy as np
 
-RNN 中，前后两个位置要通过很多时间步逐步传播信息；距离越远，信息越容易衰减。
+matching_query = np.array([1., 0.])
+matching_keys = np.array([[1., 0.], [0., 1.], [10., 0.]])
+matching_values = np.array([[0., 1.], [1., 0.], [.5, .5]])
+dot_scores = matching_keys @ matching_query
+cosine_scores = dot_scores / (np.linalg.norm(matching_keys, axis=1) * np.linalg.norm(matching_query))
+scaled = dot_scores / np.sqrt(matching_query.size)
+attention_weights = np.exp(scaled - scaled.max())
+attention_weights /= attention_weights.sum()
+matching_output = attention_weights @ matching_values
+changed_output = attention_weights @ matching_values[::-1]
+print("dot / cosine:", dot_scores, cosine_scores)
+print("weights / output / changed values:", attention_weights, matching_output, changed_output)
+```
 
-在未被 Mask 屏蔽的全注意力层中，任意两个位置可通过一次聚合交互。
+第一与第三个 Key 方向相同，余弦都是 1；第三个 Key 的范数较大，点积为 10，因此得到更大的注意力权重。只交换 Value 的内容，权重保持不变，输出却改变，说明“用于匹配什么”与“取回什么内容”是两个计算角色。本例没有学习投影，也没有验证检测性能；相关检测的最优性依赖其信号与噪声假设，不能由共同使用内积直接转给注意力。
 
-### 2. 训练时批量计算所有位置的注意力
+<a id="为什么要除以-sqrt-d-k" name="为什么要除以-sqrt-d-k"></a>
 
-RNN 的状态更新沿时间步串行；自注意力在训练时可批量计算所有位置。标准注意力同时要存储 $n\times n$ 分数矩阵，自回归解码也仍按输出位置串行。
+## 为什么要缩放点积分数
 
-### 3. 聚合权重随当前输入变化
+<span id="实验-比较缩放前后的分数与权重分布"></span>
 
-卷积预设局部连接，RNN 预设状态递推，自注意力的聚合权重随输入变化。三者的效果取决于任务结构、数据与计算预算。
+在 Q/K 各维近似独立、零均值、方差相近的初始化条件下，点积方差随 $d_k$ 增长。除以 $\sqrt{d_k}$ 控制分数尺度，减少 softmax 在训练初始阶段过度集中的可能；它不是在所有参数和输入下都能保证权重更平缓。
 
-### 4. 重复 block 便于矩阵化与分布式计算
+![缩放前后的点积分数与 softmax 权重](../../assets/ch04_scaled_attention.png)
 
-重复的 Transformer block 适合矩阵化和分布式实现，但扩大模型是否带来收益仍取决于数据、优化、硬件利用率和目标任务。
+*图 4.1：比较不同维度下的分数与权重分布。这里检查缩放对数值的影响，不评价任务准确率。*
 
----
+运行 `python code/ch04_transformer/scaled_attention_demo.py`。对照同一维度下缩放前后的分数方差与 softmax 峰值，再看维度变化后两组如何分离。
 
-## 与向量空间和线性代数的联系
+<span id="实验-观察各头的-query—key-权重矩阵"></span>
+<span id="本节小结"></span>
 
-从线性代数角度看，自注意力并不神秘：
-- $\mathbf Q\mathbf K^{\mathsf T}$ 是 Query—Key 点积分数矩阵
-- softmax 沿 Key 轴把分数变成归一化权重
-- 权重矩阵再去乘 $V$，得到新的线性组合
-
-给定权重矩阵 $\mathbf A$ 时，输出是 Value 的线性组合；由于 $\mathbf A$ 本身由输入经投影和 softmax 得到，完整注意力映射不是固定线性算子。
-
-和固定卷积核不同，注意力的聚合系数会随输入变化；Q/K/V 投影参数本身仍是训练后固定的模型参数。
-
----
-
-## 实验：观察各头的 Query—Key 权重矩阵
-
-实验使用合成序列与预设投影计算前向结果。热力图显示归一化聚合系数；分析某个位置对预测的影响，还需改变输入并比较输出。
-
-![Self-Attention Visualization](/assets/ch04_self_attention.png)
-
-*图4.1：每一行对应一个 Query，每一列对应一个 Key，颜色表示归一化权重。先比较各头同一行的权重，再查看平均权重与权重分布。*
-
-**代码文件：** [`code/ch04_transformer/self_attention.py`](../../code/ch04_transformer/self_attention.py)  
-**运行方式：** `python code/ch04_transformer/self_attention.py`
-
----
-
-## 实验：比较缩放前后的分数与权重分布
-
-除了基本的注意力热力图，本章还提供一个更聚焦的问题实验：为什么注意力分数必须除以 $\sqrt{d_k}$？
-
-- **代码实验：** [`code/ch04_transformer/scaled_attention_demo.py`](../../code/ch04_transformer/scaled_attention_demo.py)
-- **作用：** 展示维度增大时，未缩放点积如何让 softmax 变得过尖，而缩放后分数分布更稳定
-
-![Scaled Attention](/assets/ch04_scaled_attention.png)
-
-*图4.3：缩放前后的点积分数与 softmax 权重分布，观察 `sqrt(d_k)` 怎样控制分数尺度。*
-
-**代码文件：** [`code/ch04_transformer/scaled_attention_demo.py`](../../code/ch04_transformer/scaled_attention_demo.py)  
-**运行方式：** `python code/ch04_transformer/scaled_attention_demo.py`
-
----
-
-## 本节小结
-
-一次自注意力计算包括：
-- 用 Q / K / V 把检索、匹配、内容聚合分开
-- 用缩放稳定 softmax 的数值范围
-- 用 mask 控制信息是否允许流动
-- 用全局并行关系建模替代串行递推
-
-全注意力缩短了远距离位置的计算路径，训练时可并行计算序列位置；代价是标准分数矩阵随序列长度二次增长。现代 LLM 采用这一结构，还依赖因果目标、数据、优化和推理系统。
-
----
+[4.2 的各头权重对照](02_multihead.md#实验-修改一个输入维度-比较各头权重)用同一输入展示不同的权重矩阵。
 
 **下一节：** [4.2 多头注意力](02_multihead.md)

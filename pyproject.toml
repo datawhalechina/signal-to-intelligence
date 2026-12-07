@@ -44,6 +44,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+classical = [
+    "scikit-learn>=1.3,<2.0",
+]
 notebook = [
     "notebook>=7.0.0",
     "nbconvert>=7.0.0",
@@ -88,7 +91,7 @@ dev = [
     "pytest-cov>=4.0.0",
 ]
 all = [
-    "signals-to-intelligence[llm,ml,rag,hf,vision,dev]",
+    "signals-to-intelligence[classical,llm,ml,rag,hf,vision,dev]",
 ]
 
 [project.urls]

@@ -2,6 +2,8 @@
 
 **核心问题：** 怎样从样本构造损失、更新参数，并用独立数据检查训练结果？
 
+先拿两个校准点，画一条斜率和截距都是零的直线。它显然贴不住数据：手算一次更新，看看斜率和截距分别往哪边调、误差降了多少。再换成带噪的一批观测，用验证集比较学习率。
+
 ---
 
 ## 从含噪样本到模型、损失与参数更新
@@ -15,7 +17,7 @@
 | 优化方法 | 梯度下降 | 怎样调整 $w,b$ |
 | 独立评价 | 未参与更新或选型的数据上的 MSE | 学到的参数对新样本表现如何 |
 
-![训练更新、验证选择与测试评价的分工](/diagrams/ch02-training-workflow.svg)
+![训练更新、验证选择与测试评价的分工](../public/diagrams/ch02-training-workflow.svg)
 
 *图 2.1-1：训练数据参与损失与梯度计算，验证数据比较学习率，选定模型后再评价测试数据。验证和测试的误差不回传到参数更新。*
 
@@ -49,18 +51,7 @@ $$
 
 $\eta$ 是学习率。该更新利用局部信息，不保证在非凸问题中找到全局最优解。
 
-## 链式法则与反向传播
-
-当计算由多步函数组成时，链式法则把输出对中间变量的导数组合起来：
-
-$$
-\frac{\partial L}{\partial x}
-=\frac{\partial L}{\partial y}\frac{\partial y}{\partial x}
-$$
-
-反向传播是反向模式自动微分在计算图上的实现。对一个标量目标，一次反向过程可以复用中间结果，得到参与该计算图的可训练参数梯度；它负责计算梯度，优化器负责使用梯度更新参数。
-
-## 学习率怎样影响损失下降与振荡
+### 学习率怎样影响损失下降与振荡
 
 - 过小：单步变化小，达到同一损失需要更多更新；
 - 过大：可能跨过低损失区域并产生振荡或发散；
@@ -68,7 +59,9 @@ $$
 
 选择学习率时，固定目标函数、批大小、优化器与调度策略，比较候选值的损失曲线和验证指标。
 
-## 三种梯度估计
+<a id="三种梯度估计" name="三种梯度估计"></a>
+
+### 每步使用多少样本
 
 | 方法 | 每次更新使用的数据 | 特点 |
 |---|---|---|
@@ -86,6 +79,24 @@ $$
 梯度累积可以扩大有效批大小，但归一化、随机层和学习率调度的更新时机可能使它与单次大批量并不完全相同。
 
 ---
+
+<span id="链式法则与反向传播"></span>
+
+<details>
+<summary>选读：计算有多层时怎样得到梯度</summary>
+
+在只有一条标量计算路径 $x\to y\to L$ 的例子里，链式法则把两段导数相乘：
+
+$
+\frac{\partial L}{\partial x}
+=\frac{\partial L}{\partial y}\frac{\partial y}{\partial x}
+$
+
+反向传播是反向模式自动微分在计算图上的实现。对一个标量目标，一次反向过程可以复用中间结果，得到参与该计算图的可训练参数梯度；它负责计算梯度，优化器负责使用梯度更新参数。
+
+网络怎样联合学习中间表示，见 [3.1 为什么需要深度学习](../03_deep_learning_fast/01_why_deep_learning.md)。
+
+</details>
 
 ## 训练、验证和测试数据分别做什么
 
@@ -106,10 +117,12 @@ $$
 实验生成 240 个 $y=2x+1+\epsilon$ 样本，噪声标准差为 0.5，随机种子为 42。三个候选使用同一划分、零初始化与全批量 MSE，分别取学习率 0.001、0.01、0.1，更新 100 次。本例不拟合前处理参数。
 
 ```bash
-python code/ch02_optimization/linear_logistic_regression.py --workflow
+python code/ch02_optimization/linear_logistic_regression.py --workflow \
+  --report-path data/generated/ch02_training_workflow/metrics.json \
+  --figure-path data/generated/ch02_training_workflow/ch02_training_workflow.png
 ```
 
-![相同更新预算下的训练与验证曲线，以及选定模型的测试预测](/assets/ch02_training_workflow.png)
+![相同更新预算下的训练与验证曲线，以及选定模型的测试预测](../../assets/ch02_training_workflow.png)
 
 *图2.1-2：左、中图记录三种学习率更新前及每步更新后的训练、验证MSE，纵轴为对数刻度；右图展示选定候选的测试预测，虚线表示预测等于目标。*
 
@@ -123,27 +136,21 @@ python code/ch02_optimization/linear_logistic_regression.py --workflow
 
 选定模型的测试 MSE 为 **0.367393**。这三个候选仅说明当前数据和 100 步预算下的差异；较小学习率可能需要更多更新，不能从本表推断其最终一定更差。
 
-终端打印选定候选的第一步：训练 MSE 从 4.459449 降至 3.155407，$w$ 从 0 变为 0.324412，$b$ 从 0 变为 0.192701。完整梯度、逐步曲线、划分索引和测试预测保存在 `data/generated/ch02_training_workflow/metrics.json`，图保存在 `assets/ch02_training_workflow.png`。
+终端打印选定候选的第一步：训练 MSE 从 4.459449 降至 3.155407，$w$ 从 0 变为 0.324412，$b$ 从 0 变为 0.192701。完整梯度、逐步曲线、划分索引和测试预测保存在 `data/generated/ch02_training_workflow/metrics.json`，曲线图也写到这个目录。
 
-接下来保持种子与更新预算不变，重新指定候选学习率：
+接下来保持种子与更新预算不变，重新指定候选学习率。报告和图是两个独立的输出；为了保留上一组，两条路径都换到新目录：
 
 ```bash
-python code/ch02_optimization/linear_logistic_regression.py --workflow --learning-rates 0.002 0.02 0.2
+python code/ch02_optimization/linear_logistic_regression.py --workflow \
+  --learning-rates 0.002 0.02 0.2 \
+  --report-path data/generated/ch02_training_workflow_alt/metrics.json \
+  --figure-path data/generated/ch02_training_workflow_alt/ch02_training_workflow.png
 ```
 
-每次运行会覆盖默认结果；比较前先保存自己的记录，或用 `--report-path` 和 `--figure-path` 指定不同路径。保存第一步的预测公式、梯度与参数更新，以及候选的训练／验证误差表。说明验证集选中了谁、测试集何时使用，再解释一个较慢下降或误差较大的候选。选择规则预先固定，最后的测试误差只用于报告，不用于反复调整候选。
+这次写到 `ch02_training_workflow_alt/`，可以和原结果并排比较。保存第一步的预测公式、梯度与参数更新，以及候选的训练／验证误差表。说明验证集选中了谁、测试集何时使用，再解释一个较慢下降或误差较大的候选。选择规则预先固定，最后的测试误差只用于报告，不用于反复调整候选。
 
 线性回归与逻辑回归的完整输出形式在 [2.5](05_linear_logistic_regression.md)展开；模型假设与神经网络的对照见 [2.3](03_optimization_and_traditional_ml.md)。
 
----
-
-## 本节小结
-
-- 梯度描述目标函数的局部变化，学习率控制更新步长。
-- 反向传播计算梯度，梯度下降使用梯度更新参数。
-- 批量方式影响梯度方差、单步成本和硬件利用率。
-- 训练集更新参数，验证集选择配置，测试集评价选定模型；三者职责不同。
-
----
+<span id="本节小结"></span>
 
 **下一节：** [2.2 自适应优化器](02_adaptive_optimizers.md)

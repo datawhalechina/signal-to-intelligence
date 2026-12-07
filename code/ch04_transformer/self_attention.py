@@ -4,6 +4,7 @@
 目标：用 NumPy 实现简单的多头自注意力，并可视化注意力权重
 """
 
+import argparse
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
@@ -76,6 +77,12 @@ def build_demo_projection_matrices(d_model=D_MODEL, num_heads=NUM_HEADS):
 
 
 def multi_head_attention(X, W_q, W_k, W_v, W_o, num_heads=NUM_HEADS):
+    """Compute one sequence, returning (seq_len, d_model) and per-head weights."""
+    if X.ndim != 3 or X.shape[0] != 1:
+        raise ValueError(
+            f"Expected a single sequence shaped (1, seq_len, d_model); got {X.shape}. "
+            "Run each sequence separately."
+        )
     batch_size, seq_len, _ = X.shape
     d_model = W_q.shape[1]
     if d_model % num_heads != 0:
@@ -215,9 +222,12 @@ def plot_attention(result, output_path=OUTPUT_PATH):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Plot a small self-attention example.")
+    parser.add_argument("--output", type=Path, default=OUTPUT_PATH, help="Output PNG path")
+    args = parser.parse_args()
     result = run_experiment()
     print_summary(result)
-    output_path = plot_attention(result)
+    output_path = plot_attention(result, output_path=args.output)
     print(f"Figure saved to: {output_path}")
 
 

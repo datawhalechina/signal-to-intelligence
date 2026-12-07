@@ -1,6 +1,6 @@
 """
-实验8.1：ViT Patches
-对应章节：第8章 - 视觉与多模态（ViT）
+实验7.1：ViT Patches
+对应章节：第7章 - 多模态（ViT）
 目标：ViT的patch embedding可视化
 """
 

@@ -7,7 +7,8 @@
 3. In-Context Learning
 4. 多轮对话
 
-支持的 API 提供商（按国内可用性排序）：
+通过 --provider 或 LLM_PROVIDER 选择服务；默认仅连接本地服务，不自动切换。
+支持的服务：
   - 本地 OpenAI 兼容服务（llama.cpp / Ollama）：启动本地服务后配置 LOCAL_LLM_BASE_URL
   - DeepSeek：export DEEPSEEK_API_KEY="your-key"
   - 阿里云百炼（Qwen）：export DASHSCOPE_API_KEY="your-key"
@@ -15,10 +16,10 @@
   - Anthropic（Claude）：export ANTHROPIC_API_KEY="your-key"
   - OpenAI（GPT）：export OPENAI_API_KEY="your-key"
 
-离线优先：优先检测本地 OpenAI 兼容服务（llama.cpp / Ollama；无需 API Key）。
-国内用户推荐 DeepSeek 或阿里云百炼，无需境外网络。
+连接失败或缺少凭据时停止；远程调用前核对服务、模型、费用及数据使用条件。
 """
 
+import argparse
 import os
 
 try:
@@ -28,63 +29,38 @@ except ImportError:
     _OPENAI_AVAILABLE = False
 
 
-def get_client():
-    """
-    按优先级自动选择可用的 API 提供商。
-    优先使用本地 OpenAI 兼容服务（llama.cpp / Ollama；离线），然后是国内 API，最后是境外 API。
-    """
+PROVIDERS = ("local", "deepseek", "dashscope", "zhipu", "openai", "anthropic")
+REMOTE_SERVICES = {
+    "deepseek": ("DEEPSEEK_API_KEY", "https://api.deepseek.com", "deepseek-chat"),
+    "dashscope": ("DASHSCOPE_API_KEY", "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-plus"),
+    "zhipu": ("ZHIPUAI_API_KEY", "https://open.bigmodel.cn/api/paas/v4", "glm-4-flash"),
+    "openai": ("OPENAI_API_KEY", "https://api.openai.com/v1", "gpt-4o-mini"),
+}
+
+
+def get_client(provider=None):
+    """Select exactly one service, without discovery requests or fallback."""
+    provider = provider if provider is not None else os.environ.get("LLM_PROVIDER", "local")
+    if provider not in PROVIDERS:
+        raise ValueError(f"Unknown provider; choose one of: {', '.join(PROVIDERS)}")
+    if provider == "anthropic":
+        if not os.environ.get("ANTHROPIC_API_KEY"):
+            raise ValueError("anthropic requires ANTHROPIC_API_KEY")
+        print("服务：anthropic；模型：claude-sonnet-4-6")
+        return None, "anthropic"  # call_api uses the separate Anthropic SDK.
     if not _OPENAI_AVAILABLE:
-        print("提示：openai 库未安装，跳过 OpenAI 兼容格式的提供商。")
-        print("安装：pip install openai")
-
-    # 0. 本地 OpenAI 兼容服务（llama.cpp / Ollama）
-    local_base = os.environ.get("LOCAL_LLM_BASE_URL") or os.environ.get("OLLAMA_BASE_URL") or "http://localhost:11434/v1"
-    local_model = os.environ.get("LOCAL_LLM_MODEL") or os.environ.get("OLLAMA_MODEL") or "qwen2.5:7b"
-    if _OPENAI_AVAILABLE:
-        try:
-            local_client = OpenAI(api_key="local", base_url=local_base)
-            local_client.models.list()
-            print(f"使用本地 OpenAI 兼容服务（{local_model}）")
-            return local_client, local_model
-        except Exception:
-            pass  # 本地服务未运行，继续检查远程 API
-
-    # 1. DeepSeek（国内首选，兼容 OpenAI 格式）
-    if _OPENAI_AVAILABLE and os.environ.get("DEEPSEEK_API_KEY"):
-        print("使用 DeepSeek API")
-        return OpenAI(
-            api_key=os.environ["DEEPSEEK_API_KEY"],
-            base_url="https://api.deepseek.com"
-        ), "deepseek-chat"
-
-    # 2. 阿里云百炼 / Qwen（国内备选，兼容 OpenAI 格式）
-    if _OPENAI_AVAILABLE and os.environ.get("DASHSCOPE_API_KEY"):
-        print("使用阿里云百炼 API（Qwen）")
-        return OpenAI(
-            api_key=os.environ["DASHSCOPE_API_KEY"],
-            base_url="https://dashscope.aliyuncs.com/compatible-mode/v1"
-        ), "qwen-plus"
-
-    # 3. 智谱 AI / GLM（兼容 OpenAI 格式）
-    if _OPENAI_AVAILABLE and os.environ.get("ZHIPUAI_API_KEY"):
-        print("使用智谱 AI API（GLM）")
-        return OpenAI(
-            api_key=os.environ["ZHIPUAI_API_KEY"],
-            base_url="https://open.bigmodel.cn/api/paas/v4"
-        ), "glm-4-flash"
-
-    # 4. OpenAI（需境外网络）
-    if _OPENAI_AVAILABLE and os.environ.get("OPENAI_API_KEY"):
-        print("使用 OpenAI API")
-        return OpenAI(
-            api_key=os.environ["OPENAI_API_KEY"]
-        ), "gpt-4o-mini"
-
-    # 5. Anthropic（需境外网络，单独处理）
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        return None, "anthropic"
-
-    return None, None
+        raise RuntimeError("Install API dependencies: python -m pip install -e '.[llm]'")
+    if provider == "local":
+        base_url = os.environ.get("LOCAL_LLM_BASE_URL") or os.environ.get("OLLAMA_BASE_URL") or "http://localhost:11434/v1"
+        model = os.environ.get("LOCAL_LLM_MODEL") or os.environ.get("OLLAMA_MODEL") or "qwen2.5:7b"
+        key = os.environ.get("LOCAL_LLM_API_KEY") or "local"
+    else:
+        key_name, base_url, model = REMOTE_SERVICES[provider]
+        key = os.environ.get(key_name)
+        if not key:
+            raise ValueError(f"{provider} requires {key_name}")
+    print(f"服务：{provider}；模型：{model}")
+    return OpenAI(api_key=key, base_url=base_url), model
 
 
 def call_api(client, model, messages, max_tokens=512):
@@ -183,41 +159,32 @@ def demo_multi_turn_conversation(client, model):
     print(f"助手：{reply2}\n")
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=PROVIDERS,
+                        help="Select one service; overrides LLM_PROVIDER (default: local).")
+    args = parser.parse_args(argv)
     print("\n" + "=" * 50)
     print("第5章：LLM 基础 - API 调用演示")
     print("=" * 50 + "\n")
 
-    client, model = get_client()
-
-    if model is None:
-        print("未找到可用的 LLM。请选择以下任意一种方式：")
-        print("  离线（推荐）：")
-        print("    llama.cpp / Ollama 本地服务           # OpenAI 兼容接口，无需 API Key")
-        print("    export LOCAL_LLM_BASE_URL=...         # 本地服务地址（可选）")
-        print("    export LOCAL_LLM_MODEL=qwen2.5:7b     # 自定义模型（可选）")
-        print("  国内 API：")
-        print("    export DEEPSEEK_API_KEY='your-key'    # DeepSeek")
-        print("    export DASHSCOPE_API_KEY='your-key'   # 阿里云百炼")
-        print("    export ZHIPUAI_API_KEY='your-key'     # 智谱 AI")
-        print("  境外 API：")
-        print("    export ANTHROPIC_API_KEY='your-key'   # Claude")
-        print("    export OPENAI_API_KEY='your-key'      # GPT")
-        print("\n完整说明见 docs/appendix/B_environment_setup.md")
-        exit(1)
-
-    print(f"模型：{model}\n")
-
     try:
+        client, model = get_client(args.provider)
         demo_basic_api_call(client, model)
         demo_prompt_engineering(client, model)
         demo_in_context_learning(client, model)
         demo_multi_turn_conversation(client, model)
     except Exception as e:
-        print(f"\nAPI 调用失败：{e}")
-        print("请检查 API Key 是否正确，以及网络是否可用。")
-        exit(1)
+        print(f"\n所选服务调用失败：{type(e).__name__}")
+        print("已停止，不切换到其他服务。核对 --provider、凭据、模型和服务状态。")
+        print("配置说明：docs/appendix/B_api_configuration.md")
+        return 1
 
     print("=" * 50)
     print("演示完成！")
     print("=" * 50)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

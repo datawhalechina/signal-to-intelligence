@@ -1,50 +1,42 @@
 # 第 4 章：Transformer
 
-沿一次前向计算解释输入表示、位置、注意力和 Mask，再理解残差、归一化与 FFN 怎样组成重复的 block。第 5 章接上词表预测与训练目标，第 7 章把图像和信号组织成向量序列。
+读到「红灯」时，如果要理解当前的「灯」，可以从左边的「红」取信息；用于续写时，还得挡住尚未读到的词。本章用三个位置说明这个过程：先算每个来源占多少权重，再把它们的信息合成当前行的向量。
 
-![Transformer 信息流](/diagrams/ch04-transformer-information-flow.svg)
+同一位置可以用多个注意力头取信息，位置编码则让模型区分先后。把注意力、前馈网络、残差和归一化接起来，就得到能层层堆叠的 Transformer Block。
 
-*章节主图：输入表示经过位置编码、注意力、前馈网络、残差连接与归一化，得到上下文表示。*
+![Transformer 信息流](../public/diagrams/ch04-transformer-information-flow.svg)
+
+*章节主图：先沿输入找到注意力在哪里跨位置取信息，再看前馈网络怎样变换每个位置的特征。*
+
+<a id="最低实践任务" name="最低实践任务"></a>
+
+<a id="改一个未来位置-检查因果掩码" name="改一个未来位置-检查因果掩码"></a>
+
+**动手入口：** [只改一个未来位置，看看当前位置的输出是否变化](01_attention.md#three-position-aggregation)。
 
 ## 小节目录
 
-先按 4.1—4.3 核对张量与权重，再在 4.4 组合完整结构。遇到内积或投影问题时回查线性代数，数值稳定性可回看第 2.4 节。
-
 | 小节 | 要回答的问题 |
 |---|---|
-| [4.1 自注意力](01_attention.md) | Q/K/V、缩放与 Mask 怎样产生聚合结果？ |
-| [4.2 多头注意力](02_multihead.md) | 多个投影子空间怎样计算与合并？ |
-| [4.3 位置编码](03_positional_encoding.md) | 顺序与相对距离怎样进入计算？ |
-| [4.4 完整架构](04_architecture.md) | 注意力、FFN、残差与归一化怎样组成一层？ |
+| [4.1 自注意力](01_attention.md) | 一行来源权重怎样变成当前行的输出向量？ |
+| [4.2 多头注意力](02_multihead.md) | 为什么不同头可以取不同信息？各头的什么输出会被拼接？ |
+| [4.3 位置编码](03_positional_encoding.md) | 模型通过什么区分同一个词出现在开头还是末尾？ |
+| [4.4 完整架构](04_architecture.md) | 残差怎样接起注意力和 FFN？两种归一化顺序差在哪？ |
 
-文本与视觉序列的对照见 [4.4](04_architecture.md#同一注意力结构怎样处理文本与视觉-token)，图文对应关系的学习见 [7.1](../07_multimodal_llm/01_vision_language.md)。
+看到 4.4 [每个位置输出一个上下文向量](04_architecture.md#representation-to-token)后，就可以到 [5.1](../05_llm_basics/01_pretraining.md#prefix-hidden-to-vocabulary)看它怎样变成词表概率。下方选读可按问题回查。
 
-## 最低实践任务
+<a id="代码实验" name="代码实验"></a>
 
-```bash
-python code/ch04_transformer/self_attention.py
-python code/ch04_transformer/causal_mask_demo.py
-```
+[脚本与 Notebook](../appendix/C_code_guide.md#第4章-transformer详解)
 
-实验使用合成输入与预设投影展示前向计算。改变一个 token 表示或 Mask，保存修改前后的权重与输出，指出哪些 Key 被屏蔽，以及变化发生在匹配分数还是 Value 聚合。
+<a id="专题阅读" name="专题阅读"></a>
 
-完成后可运行第 5 章的[微型因果注意力语言模型](../05_llm_basics/01_pretraining.md#tiny-attention-lm)，观察这些计算怎样参与交叉熵训练与逐 token 生成。
-
-## 代码实验
-
-| 入口 | 观察内容 |
-|---|---|
-| [`self_attention.py`](../../code/ch04_transformer/self_attention.py) | Q/K/V、权重矩阵与输出 |
-| [`scaled_attention_demo.py`](../../code/ch04_transformer/scaled_attention_demo.py) | 维度、分数方差与 softmax |
-| [`positional_encoding.py`](../../code/ch04_transformer/positional_encoding.py) | 多频率位置表示 |
-| [`causal_mask_demo.py`](../../code/ch04_transformer/causal_mask_demo.py) | 双向与因果可见范围 |
-
-实验图片和分析见正文，完整脚本与依赖见[代码运行指南](../appendix/C_code_guide.md)。
-
-## 专题阅读
+## 按需选读
 
 | 遇到的问题 | 入口 |
 |---|---|
-| 内积、范数、投影和线性变换怎样计算 | [向量空间](extensions/vector_space_basics.md) |
-| 怎样用连接图观察聚合路径 | [图与消息传递](extensions/graph_theory_basics.md) |
-| 连接、KV 共享、位置与执行方式有哪些改动 | [注意力变体](extensions/attention_variants.md) |
+| Query 方向不变，只放大范数，为什么权重也会变？ | [投影、范数与注意力分数](extensions/vector_space_basics.md) |
+| 删掉一条有向边，哪一行会重新归一化？ | [删边与 Value 传递练习](extensions/graph_theory_basics.md) |
+| 怎么区分减少连接、缩小 KV 缓存和减少显存读写？ | [注意力变体分别改变什么](extensions/attention_variants.md) |
+
+想了解其他输入时，可以看 [4.4 的文本与视觉序列对照](04_architecture.md#同一注意力结构怎样处理文本与视觉-token)；图文对应关系的学习见 [7.1](../07_multimodal_llm/01_vision_language.md)。

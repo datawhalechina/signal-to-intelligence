@@ -22,15 +22,7 @@ revision / commit hash / tag
 
 ### Hugging Face
 
-Hugging Face Hub 提供模型、数据集、配置和版本历史。下载时固定 `revision`：
-
-```bash
-pip install huggingface_hub
-
-huggingface-cli download ORG/REPO \
-  --revision COMMIT_OR_TAG \
-  --local-dir models/REPO
-```
+Hugging Face Hub 提供模型、数据集、配置和版本历史。下载时固定 `revision`；先在所选环境安装 `huggingface_hub`，再选择 Python 接口或下方 CLI。以下占位标识应替换为项目确定的仓库与完整版本，下载会使用网络和磁盘。参见 [官方文件下载说明](https://huggingface.co/docs/huggingface_hub/guides/download)。
 
 Python 方式：
 
@@ -95,7 +87,6 @@ model_dir = snapshot_download(
 Ollama 适合快速试运行其模型库中已有的标签：
 
 ```bash
-ollama list
 ollama pull <model-tag>
 ollama show <model-tag>
 ```
@@ -107,13 +98,15 @@ ollama show <model-tag>
 下载前先查看文件列表，只获取需要的分片或配置：
 
 ```bash
-huggingface-cli download ORG/REPO \
+hf download ORG/REPO \
   --revision COMMIT_OR_TAG \
   --include "*.json" "*.safetensors" \
   --local-dir models/REPO
 ```
 
 大文件下载完成后，检查目录大小、分片索引和加载 smoke test。
+
+当前 CLI 使用 `hf download`；已锁定旧环境时先检查其 `--help`，不要为切换 CLI 破坏原实验依赖。过滤文件前查看项目需要的 tokenizer、配置、处理器与分片清单，不能只下载权重后就假定目录完整。
 
 ---
 
@@ -173,6 +166,10 @@ print(dataset.num_rows)
 ### 下载中断
 
 优先使用支持缓存和断点续传的官方客户端，并保持相同 revision 与目标目录。不要把多个不明来源的分片直接混合。
+
+### 下载缓慢或更换来源
+
+先检查网络、剩余磁盘与是否反复下载同一版本。需要镜像或替代平台时，核对维护者、许可、版本与文件哈希；同名目录不保证权重相同。访问令牌只按该来源的要求注入，不向不可信镜像转发凭据。更换下载来源后保留实际来源与校验记录。
 
 ### 磁盘空间不足
 

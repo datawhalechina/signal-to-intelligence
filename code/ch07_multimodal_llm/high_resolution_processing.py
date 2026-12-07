@@ -82,7 +82,7 @@ def run_experiment(
     patches, _, patch_grid = patch_division_method(
         image, patch_size, standard_size
     )
-    resized, resized_shape, dynamic_grid = dynamic_resolution_method(image)
+    resized, resized_shape, dynamic_grid = dynamic_resolution_method(image, patch_size=patch_size)
     scales = progressive_processing_method(image, patch_size=patch_size)
 
     methods_info = {

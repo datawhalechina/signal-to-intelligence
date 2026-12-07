@@ -40,19 +40,27 @@ for pos in range(5):
     print(f"Position {pos}: {pe[pos, :8].round(4)}")
 print()
 
-print("Periodicity check:")
+print("Cosine similarity at the same offset:")
 print("-" * 70)
 sim_01 = np.dot(pe[0], pe[1]) / (np.linalg.norm(pe[0]) * np.linalg.norm(pe[1]))
 sim_12 = np.dot(pe[1], pe[2]) / (np.linalg.norm(pe[1]) * np.linalg.norm(pe[2]))
 print(f"Cosine similarity between positions 0 and 1: {sim_01:.4f}")
 print(f"Cosine similarity between positions 1 and 2: {sim_12:.4f}")
+print("Cosine similarity at different offsets from position 0:")
+for offset in (1, 2, 4, 8):
+    if offset < SEQ_LEN:
+        similarity = np.dot(pe[0], pe[offset]) / (
+            np.linalg.norm(pe[0]) * np.linalg.norm(pe[offset])
+        )
+        print(f"Offset {offset}: {similarity:.4f}")
 print()
 
-print("Orthogonality check (first 4 dimensions):")
+print("Finite-window Gram matrix (first 4 dimensions):")
 print("-" * 70)
 pe_subset = pe[:, :4]
 gram_matrix = pe_subset.T @ pe_subset / SEQ_LEN
-print("Gram matrix (should be near identity after normalization):")
+print("Average column products: diagonal = mean square; off-diagonal = mean product.")
+print("Dividing by sequence length does not normalize column norms to one.")
 print(gram_matrix.round(4))
 print()
 

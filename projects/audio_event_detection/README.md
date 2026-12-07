@@ -5,7 +5,7 @@
 **对应章节：** 1.4 时频分析、3.5 一维信号、7.2 信号—语言对齐  
 **状态：** 离线合成基线、显式公开数据准备与首次真实录音验证
 
-第一次使用先阅读[第 7.2 节的表示对照](../../docs/07_multimodal_llm/02_signal_language_alignment.md#项目实践-用音频检验非视觉对齐链路)，再运行本页基础实验并完成最低任务。之后可选做噪声与频率失配，或直接进入[第 8.6 节的资源取舍实践](../../docs/08_llm_engineering/06_edge_multimodal_deployment.md#最低实践任务)。本页维护运行方式、数据条件和输出；正文负责结果分析与判断练习。
+第一次做音频匹配，从 [7.2 的时段错例](../../docs/07_multimodal_llm/02_signal_language_alignment.md#最低实践任务)进入。这里查数据设置、运行命令和输出文件；想比较压缩开销，可直接做 [8.6 的分箱对照](../../docs/08_llm_engineering/06_edge_multimodal_deployment.md#音频实践-减少时间分箱会节省什么)。
 
 ## 项目要回答什么
 
@@ -90,14 +90,18 @@ outputs/
 python -m projects.audio_event_detection.main --tutorial-figure assets/ch07_audio_time_shift.png
 ```
 
-## 最低实践任务
+<a id="最低实践任务" name="最低实践任务"></a>
 
-1. 运行默认实验，比较 Timing only、Global spectrum 和 Event tokens；
-2. 找出全局频谱表示混淆的 early/late 描述；
-3. 修改 `--mismatch-count`，比较配对错误对两个检索方向的影响；
-4. 解释为什么事件识别正确仍不能自动证明语言对齐正确。
+## 选做：换几条音频的文字配对
 
-完成标准：能分别指出波形属性提取、表示压缩、跨模态配对和排序评价中的错误来源。
+已能解释 [7.2 的时段错例](../../docs/07_multimodal_llm/02_signal_language_alignment.md#最低实践任务)后，可以另跑一次：把 `--mismatch-count` 从默认的 4 改成 6，保持音频和特征计算不变，比较改配对前后的双向 Recall@1。
+
+```bash
+python -m projects.audio_event_detection.main --mismatch-count 6 \
+  --output-dir projects/audio_event_detection/outputs/mismatch_6
+```
+
+把错配后的结果与默认报告里的 `event_tokens` 对照：表示仍能区分时段，绑定到它的文字却可能换错。
 
 ## 固定模板在噪声与频率失配下会怎样
 

@@ -2,6 +2,10 @@
 
 **核心问题：** 如何提高 LLM 服务的吞吐、降低延迟，并控制显存占用？
 
+一次请求感觉慢，可能是第一个 token 迟迟不出现，也可能是开始输出后，每个新 token 都要等很久。[8.1 的日志实测](04_evaluation_benchmark.md#text-cpu-baseline)里，加四条示例后，等到第一个 token 的中位时间从约 0.50 秒增到 0.91 秒，后续生成间隔却接近。这个结果提示先查首段等待；要确认究竟慢在哪个计算步骤，还得分段测量。
+
+首个 token 的等待时间和后续生成间隔要[分开记录](#同时记录-ttft、生成间隔、吞吐与峰值显存)。如果首段变慢，可以进一步区分排队和输入处理；如果后续每步都变慢，再查缓存读写和调度。
+
 ---
 
 ## Prefill 处理输入，Decode 逐步生成 token
@@ -14,6 +18,8 @@
 | Decode | 每次生成一个新 token | 常受权重/KV 读取、批处理和调度影响 |
 
 长 Prompt 会让 Prefill 变重，长输出会让 Decode 持续占用资源。
+
+与流式信号处理对照时，先看“哪些历史量可以保留”：滤波递推保存状态，因果生成缓存历史 K/V，二者都减少重复计算。K/V 随序列增长占用内存，且依赖模型权重、位置和历史输入；它与固定维度滤波状态的大小和更新规则不同。
 
 ![LLM 推理请求的生命周期](../public/diagrams/ch08-inference-request-lifecycle.svg)
 
@@ -82,9 +88,43 @@ $$
 
 ---
 
+## 示例：按输入长度、批大小和 KV 头数估算开销
+
+把单请求的输入从 512 增到 1024 个 token，输出预算仍是 128，KV 缓存载荷的估算就从 320 增到 576 MiB。这里算的是缓存张量的大小，不是设备实测的峰值显存。
+
+[`inference_benchmark.py`](../../code/ch08_llm_engineering/inference_benchmark.py) 用模型尺寸公式和预设的每 token 耗时估算结果，输出标记为 `simulated_estimate`。运行：
+
+```bash
+python code/ch08_llm_engineering/inference_benchmark.py
+```
+
+分别修改 `InferenceConfig` 的 `prompt_tokens`、`batch_size` 或 `kv_heads`，比较估算缓存量与时间。脚本是固定批量算术，未模拟连续批处理的进入、退出或排队；批量收益由预设效率系数给定，不是调度收益实测。
+
+在仓库根目录运行以下对照，固定单请求和 128 个输出 token 的预算，分别改变输入长度与 KV 头数：
+
+```python
+from dataclasses import replace
+from notebooks.bootstrap import load_code_module
+
+demo = load_code_module("code/ch08_llm_engineering/inference_benchmark.py")
+baseline = demo.InferenceConfig("baseline", batch_size=1, prompt_tokens=512, output_tokens=128)
+configs = (baseline, replace(baseline, name="longer_input", prompt_tokens=1024),
+           replace(baseline, name="fewer_kv_heads", kv_heads=8))
+results = {}
+for config in configs:
+    result = demo.simulate_inference(config)
+    results[config.name] = result
+    print(config.name, result.data_kind, "cache MiB:", result.kv_cache_mib,
+          "prefill estimate ms:", result.prefill_ms)
+```
+
+三个配置的缓存估算分别为 320、576、80 MiB。前两个配置的差别来自缓存长度：输入加上预设的输出预算，总长度从 640 增至 1152。第三个配置把基线的 KV 头数从 32 减至 8，缓存载荷降为四分之一。两种头数沿用相同的时延系数，所以算例中的 Prefill 时间相同；真实 GQA 的计算、质量与后端收益需另行测量。
+
+缓存以 MiB（1024² 字节）报告，接口名称见[代码指南](../appendix/C_code_guide.md#kv-cache-units)。本算例 TTFT 仅取 Prefill 估算，不含排队、分词和网络；`tpot_ms` 为全部模拟 Decode 步的平均耗时，与排除首 token 的服务 TPOT 分开。实际部署时，固定模型、版本、输入输出长度分布和并发条件，在目标设备上测量，并补充任务质量与错误率。
+
 ## 同时记录 TTFT、生成间隔、吞吐与峰值显存
 
-上线时至少同时看：
+同样是等两秒，用户可能在等第一段文字，也可能是第一段很快出现、后面一顿一顿地输出。前者看首 token 延迟，后者看逐 token 间隔。上线测量时可以查这几项：
 
 - 首 token 延迟（TTFT）：排队、分词和 Prefill 后多久开始返回；
 - 逐 token 间隔（ITL）：相邻可观察输出 token 的时间差，记录是否被流式缓冲合并；
@@ -96,26 +136,10 @@ $$
 
 只优化吞吐可能牺牲交互体验，只优化延迟可能导致 GPU 利用率过低。
 
-## 示例：按输入长度、批大小和 KV 头数估算开销
+---
 
-[`inference_benchmark.py`](../../code/ch08_llm_engineering/inference_benchmark.py) 用模型尺寸公式和预设的每 token 耗时估算结果，输出标记为 `simulated_estimate`。运行：
-
-```bash
-python code/ch08_llm_engineering/inference_benchmark.py
-```
-
-分别修改 `InferenceConfig` 的 `prompt_tokens`、`batch_size` 或 `kv_heads`，比较估算缓存量与时间。脚本是固定批量算术，未模拟连续批处理的进入、退出或排队；批量收益由预设效率系数给定，不是调度收益实测。
-
-缓存以 MiB（1024² 字节）报告；`estimate_kv_cache_mb` 和 `kv_cache_mb` 是兼容旧调用的名称，值仍为 MiB，新调用优先使用 `estimate_kv_cache_mib` 和 `kv_cache_mib`。本算例 TTFT 仅取 Prefill 估算，不含排队、分词和网络；`tpot_ms` 为全部模拟 Decode 步的平均耗时，与排除首 token 的服务 TPOT 分开。实际部署时，固定模型、版本、输入输出长度分布和并发条件，在目标设备上测量，并补充任务质量与错误率。
+<span id="本节小结"></span>
 
 ---
 
-## 本节小结
-
-- Prefill处理输入并建立缓存，Decode读取已有缓存逐步生成。
-- KV cache减少重复计算，批处理改变资源共享与调度方式；二者都影响显存和请求等待。
-- 对照运行时固定模型、输入输出长度分布及并发条件，分别记录首token、后续生成和整体完成时间。
-
----
-
-**下一节：** [8.3 成本优化](03_cost_optimization.md)
+**下一节：** [8.3 模型压缩](01_quantization_distillation.md)

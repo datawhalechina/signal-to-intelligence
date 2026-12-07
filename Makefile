@@ -1,5 +1,5 @@
 .PHONY: help install install-ml install-llm install-rag install-hf install-vision install-all \
-        test test-cov lint lint-ch04 lint-project-signal-detection lint-project-vision-detection \
+        test test-core test-examples test-projects test-docs test-cov lint lint-ch04 lint-project-signal-detection lint-project-vision-detection \
         lint-project-spatial-perception lint-project-image-text-retrieval \
         lint-project-audio-event-detection format \
         run-jupyter run-exp-ch01 run-exp-ch02 run-exp-ch03 run-exp-ch04 \
@@ -12,7 +12,7 @@
         prepare-project-image-text-data run-project-image-text-real \
         run-project-audio-compression validate-project-audio-data \
         run-project-audio-real-baseline prepare-project-audio-data run-all-exp \
-        docker-up docker-up-gpu docker-down docker-logs \
+        docker-check docker-up docker-up-gpu docker-down docker-logs docker-logs-gpu \
         clean clean-cache
 
 help:
@@ -34,7 +34,7 @@ help:
 	@echo "  make run-exp-ch02     第2章：训练流程、LMS vs Adam、MMSE（主力 3 个）"
 	@echo "  make run-exp-ch03     第3章：MLP、CNN、RNN（主力 3 个）"
 	@echo "  make run-exp-ch04     第4章：自注意力（主力 1 个）"
-	@echo "  make run-exp-ch05     第5章：全部离线实验（9 个）"
+	@echo "  make run-exp-ch05     第5章：离线示例（10 个）"
 	@echo "  make run-exp-ch06     第6章：Prompt、微调、RAG、Agent 与系统选型（5 个）"
 	@echo "  make run-exp-ch07     第7章：ViT、CLIP、高分辨率与评测图（8 个）"
 	@echo "  make run-exp-ch08     第8章：压缩、推理、成本与工程配置模拟（4 个）"
@@ -52,13 +52,17 @@ help:
 	@echo "  make run-all-exp      运行所有离线实验"
 	@echo ""
 	@echo "代码实验与数据准备（需要网络 / API Key / GPU / 额外依赖）："
-	@echo "  make run-exp-ch05-api       第5章：LLM API 演示（需要 Ollama 或 API Key）"
-	@echo "  make run-exp-ch07-heavy     第7章：真实 CLIP 对齐演示（需 GPU + openai-clip）"
+	@echo "  make run-exp-ch05-api       第5章：LLM API 演示（先核对 LLM_PROVIDER 与凭据）"
+	@echo "  make run-exp-ch07-heavy     第7章：旧版 CLIP 演示（需额外依赖与权重，支持 CPU 或 CUDA）"
 	@echo "  make run-project-signal-detection-cnn  项目扩展：轻量 1D CNN（需 torch）"
 	@echo "  make prepare-project-audio-data  联网准备固定版本 ESC-10 四类录音（约71 MB）"
 	@echo ""
 	@echo "测试："
 	@echo "  make test             运行所有测试"
+	@echo "  make test-core        只运行核心算法测试"
+	@echo "  make test-examples    只运行教程算例测试"
+	@echo "  make test-projects    只运行已归组的项目测试"
+	@echo "  make test-docs        检查文档链接、图片、命令和 Notebook 语法"
 	@echo "  make test-cov         运行测试并生成覆盖率报告"
 	@echo "  make lint-ch04        第4章试点代码与测试的静态检查"
 	@echo "  make lint-project-signal-detection  信号检测项目的静态检查"
@@ -68,10 +72,12 @@ help:
 	@echo "  make lint-project-audio-event-detection  音频事件项目静态检查"
 	@echo ""
 	@echo "Docker（配置文件在 deploy/ 目录）："
-	@echo "  make docker-up        启动 CPU 版 Jupyter（第1-5章）"
-	@echo "  make docker-up-gpu    启动 GPU 版 Jupyter（第5-6章开源模型）"
+	@echo "  make docker-check     离线解析 CPU/GPU 配置，不启动服务"
+	@echo "  make docker-up        构建并启动 CPU 版 Jupyter（核心轻量实验）"
+	@echo "  make docker-up-gpu    按需构建 GPU 版 Jupyter（先核对镜像与设备）"
 	@echo "  make docker-down      停止容器"
 	@echo "  make docker-logs      查看容器日志"
+	@echo "  make docker-logs-gpu  查看 GPU 容器日志（含登录 token，勿公开）"
 	@echo ""
 	@echo "清理："
 	@echo "  make clean            删除构建产物"
@@ -120,7 +126,7 @@ run-exp-ch03:
 run-exp-ch04:
 	python code/ch04_transformer/self_attention.py
 
-# 第5章：全部离线实验（不需要 API Key，不需要 GPU）
+# 第5章：默认离线示例（不需要 API Key，不需要 GPU）
 run-exp-ch05:
 	python code/ch05_llm_basics/tiny_attention_lm.py
 	python code/ch05_llm_basics/bpe_tokenization.py
@@ -133,7 +139,7 @@ run-exp-ch05:
 	python code/ch05_llm_basics/grpo_math.py
 	python code/ch05_llm_basics/benchmark_comparison.py
 
-# 第5章：API 演示（需要本地 Ollama 或任一受支持 API Key）
+# 第5章：API 演示（读取 LLM_PROVIDER，未设置时默认 local）
 run-exp-ch05-api:
 	python code/ch05_llm_basics/llm_api_demo.py
 
@@ -160,8 +166,8 @@ run-exp-ch07:
 	python code/ch07_multimodal_llm/multimodal_applications.py
 	python code/ch07_multimodal_llm/case_studies.py
 
-# 第7章：重度实验（需要 GPU + pip install -e ".[hf]" + 下载模型）
-# clip_alignment_demo 还需要 openai-clip：pip install openai-clip
+# 第7章：旧版 CLIP 演示（torch、Pillow、seaborn、openai-clip 和 CLIP 权重）
+# 脚本有 CUDA 时优先使用，否则使用 CPU。
 run-exp-ch07-heavy:
 	python code/ch07_multimodal_llm/clip_alignment_demo.py
 
@@ -259,6 +265,18 @@ sync-assets:
 test: sync-assets
 	env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/ -q
 
+test-core:
+	env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/core/ -q
+
+test-examples:
+	env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/examples/ -q
+
+test-projects:
+	env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/projects/ -q
+
+test-docs: sync-assets
+	env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/docs/ -q
+
 test-cov: sync-assets
 	env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p pytest_cov tests/ -q --cov=code --cov-report=html --cov-report=term-missing
 
@@ -268,29 +286,31 @@ lint:
 
 # 第4章采用核心计算与演示入口分层，作为渐进式质量门禁试点。
 lint-ch04:
-	flake8 code/ch04_transformer tests/test_ch04_transformer.py --max-line-length=100
+	flake8 code/ch04_transformer tests/core/test_ch04_transformer.py \
+		tests/examples/test_transformer_demos.py --max-line-length=100
 
 lint-project-signal-detection:
-	flake8 projects/signal_detection tests/test_signal_detection_project.py \
-		tests/test_signal_detection_cnn.py --max-line-length=100
+	flake8 projects/signal_detection tests/projects/test_signal_detection_project.py \
+		tests/projects/test_signal_detection_cnn.py --max-line-length=100
 
 lint-project-vision-detection:
-	flake8 projects/vision_detection_comparison tests/test_vision_detection_project.py --max-line-length=100
+	flake8 projects/vision_detection_comparison tests/projects/test_vision_detection_project.py \
+		--max-line-length=100
 
 lint-project-spatial-perception:
-	flake8 projects/spatial_perception tests/test_spatial_perception_project.py \
+	flake8 projects/spatial_perception tests/projects/test_spatial_perception_project.py \
 		--max-line-length=100
 
 lint-project-image-text-retrieval:
-	flake8 projects/image_text_retrieval tests/test_image_text_retrieval_project.py \
-		tests/test_coco_retrieval.py \
+	flake8 projects/image_text_retrieval tests/projects/test_image_text_retrieval_project.py \
+		tests/projects/test_coco_retrieval.py \
 		--max-line-length=100
 
 lint-project-audio-event-detection:
 	flake8 projects/retrieval_metrics.py projects/audio_event_detection \
-		tests/test_audio_event_detection_project.py tests/test_esc10_adapter.py \
-		tests/test_real_audio_baseline.py \
-		tests/test_audio_data_preparation.py \
+		tests/projects/test_audio_event_detection_project.py tests/projects/test_esc10_adapter.py \
+		tests/projects/test_real_audio_baseline.py \
+		tests/projects/test_audio_data_preparation.py \
 		--max-line-length=100
 
 format:
@@ -299,20 +319,27 @@ format:
 
 # ── Docker（配置文件在 deploy/）────────────────────────────
 
+docker-check:
+	docker compose -f deploy/docker-compose.yml config --quiet
+	docker compose -f deploy/docker-compose.gpu.yml config --quiet
+
 docker-up:
-	docker compose -f deploy/docker-compose.yml up -d
-	@echo "Jupyter 已启动：http://localhost:8888"
+	docker compose -f deploy/docker-compose.yml up -d --build
+	@echo "查看本地登录链接和 token：make docker-logs（日志不要公开分享）"
 
 docker-up-gpu:
-	docker compose -f deploy/docker-compose.gpu.yml up -d
-	@echo "GPU 版 Jupyter 已启动：http://localhost:8888"
+	docker compose -f deploy/docker-compose.gpu.yml up -d --build
+	@echo "查看本地 GPU 登录 token：make docker-logs-gpu（默认宿主端口 8889）"
 
 docker-down:
 	docker compose -f deploy/docker-compose.yml down
-	docker compose -f deploy/docker-compose.gpu.yml down 2>/dev/null || true
+	docker compose -f deploy/docker-compose.gpu.yml down
 
 docker-logs:
 	docker compose -f deploy/docker-compose.yml logs -f jupyter
+
+docker-logs-gpu:
+	docker compose -f deploy/docker-compose.gpu.yml logs -f jupyter-gpu
 
 # ── 清理 ──────────────────────────────────────────────────
 
