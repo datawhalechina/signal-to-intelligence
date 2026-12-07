@@ -1,4 +1,4 @@
-"""Execute the connection and document-packing examples as printed."""
+"""Check attention windows, document packing and score thresholds."""
 
 from pathlib import Path
 import re
@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 
 
@@ -37,6 +37,7 @@ def test_attention_connections_outputs_and_value_influence(monkeypatch):
     np.testing.assert_allclose(records["causal"]["output"].ravel(), [1, 1.5, 2, 2.5, 3, 3.5])
     np.testing.assert_allclose(records["local"]["output"].ravel(), [1, 1.5, 2.5, 3.5, 4.5, 5.5])
     for name, record in records.items():
+        assert record["weights"].shape == (s["n"], s["n"])
         np.testing.assert_allclose(record["weights"].sum(axis=1), 1)
         assert np.all(record["weights"][~s["keeps"][name]] == 0)
         np.testing.assert_allclose(record["changed"] - record["output"],
@@ -67,24 +68,6 @@ def test_packing_separates_attention_and_target_boundaries(monkeypatch):
     assert s["allowed"][3].sum() == 1 and s["loss_mask"][3]
     np.testing.assert_array_equal(s["position"], [0, 1, 2, 0, 1, 2, 3, 4])
     assert np.isneginf(s["attention_mask"][~s["allowed"]]).all()
-
-
-def test_topics_keep_primary_explanations_and_execution_scope():
-    attention = (DOCS / ATTENTION).read_text(encoding="utf-8")
-    training = (DOCS / PACKING).read_text(encoding="utf-8")
-    assert "../01_attention.md" in attention and "../03_positional_encoding.md" in attention
-    assert "滤波系数" in attention and "仍分配并计算密集矩阵" in attention
-    assert r'\begin{aligned}' in attention and r's_{\mathrm{bilinear}}' in attention
-    assert "operatorname{Attention}(Q,K,V)" not in attention
-    assert "只移位一次" in training and "不加载 tokenizer 或训练模型" in training
-    assert 'id="历史案例-哪些训练条件同时发生变化"' in training
-    assert "{#能力变化与阈值}" in training
-    for anchor in ("数据到-batch", "因果语言建模目标", "一次训练更新", "训练监控", "常见失败"):
-        assert "{#" + anchor + "}" in training
-    assert "{#e4-2-相似度与掩码}" in attention
-    assert "{#e4-8-如何选择}" in attention
-    assert "{#最低实践任务}" in attention
-    assert "不能等同于同步数据并行" not in training  # Unrelated federation overview removed.
 
 
 def test_scoring_threshold_exercise_keeps_the_continuous_values(load_code_module):

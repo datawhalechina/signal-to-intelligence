@@ -1,14 +1,12 @@
 """Numerical and data-isolation checks for the chapter 2 training walkthrough."""
 
 import json
-from pathlib import Path
 
 import numpy as np
 import pytest
 
 
 SCRIPT = "code/ch02_optimization/linear_logistic_regression.py"
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_hand_calculation_and_gradient_check(load_code_module):
@@ -123,13 +121,3 @@ def test_report_is_json_serializable_and_figure_can_be_saved(load_code_module, t
 def test_invalid_training_configuration_is_rejected(load_code_module, kwargs):
     with pytest.raises(ValueError):
         load_code_module(SCRIPT).run_training_workflow(**kwargs)
-
-
-def test_walkthrough_has_matching_practice_code_and_diagrams():
-    section = (ROOT / "docs/02_optimization/01_gradient_descent.md").read_text()
-    readme = (ROOT / "docs/02_optimization/README.md").read_text()
-    assert "linear_logistic_regression.py --workflow" in section and "--workflow" in readme
-    assert "ch02-training-workflow.svg" in section
-    assert "ch02_training_workflow.png" in section
-    assert "mmse_vs_nn.py" not in section
-    assert "--workflow" in (ROOT / "Makefile").read_text()

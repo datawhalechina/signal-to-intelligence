@@ -5,19 +5,23 @@ import re
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
-def run_topic(name):
+def run_topic(name, *, reverse_edge=False):
     path = ROOT / "docs/04_transformer/extensions" / name
     blocks = re.findall(r"```python\n(.*?)```", path.read_text(), re.DOTALL)
     assert len(blocks) == 1
+    code = blocks[0]
+    if reverse_edge:
+        assert "receiver, source = 2, 0" in code
+        code = code.replace("receiver, source = 2, 0", "receiver, source = 0, 2")
     scope = {}
-    exec(compile(blocks[0], str(path), "exec"), scope)
+    exec(compile(code, str(path), "exec"), scope)
     return scope
 
 
-def test_mask_removes_source_zero_to_receiver_two_only():
+def test_mask_removes_only_the_selected_source_to_receiver_edge():
     s = run_topic("graph_theory_basics.md")
     np.testing.assert_allclose(s["blocked_weights"].sum(axis=1), 1)
     np.testing.assert_allclose(s["blocked_weights"][:2], s["weights"][:2])
@@ -26,6 +30,12 @@ def test_mask_removes_source_zero_to_receiver_two_only():
     np.testing.assert_allclose(s["changed"][:2] - s["blocked"][:2],
                                10 * s["blocked_weights"][:2, :1])
     np.testing.assert_allclose(s["changed"][2], s["blocked"][2])
+    # Swapping source and receiver must change the opposite row.
+    s = run_topic("graph_theory_basics.md", reverse_edge=True)
+    assert s["blocked_weights"][0, 2] == 0
+    assert s["blocked_weights"][2, 0] > 0
+    np.testing.assert_allclose(s["weights"][1:], s["blocked_weights"][1:])
+    np.testing.assert_allclose(s["blocked"][0], s["changed"][0])
 
 
 def test_query_scale_and_value_changes_have_distinct_effects():

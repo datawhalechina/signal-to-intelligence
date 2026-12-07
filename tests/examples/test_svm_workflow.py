@@ -102,7 +102,7 @@ def test_test_labels_do_not_change_selected_svc_configuration(load_code_module, 
 
 def test_workflow_cli_saves_metrics_and_refuses_overwrite(tmp_path):
     pytest.importorskip('sklearn')
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     output = tmp_path / 'comparison'
     command = [sys.executable, 'code/ch02_optimization/svm_kernel.py', '--workflow', '--output-dir', str(output)]
     subprocess.run(command, cwd=root, capture_output=True, text=True, check=True)

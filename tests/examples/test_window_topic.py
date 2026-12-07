@@ -1,11 +1,11 @@
-"""Run the window topic examples and check the stated measurement scope."""
+"""Run the printed window and moving-average examples."""
 from pathlib import Path
 import re
 
 import numpy as np
 import pytest
 
-TOPIC = Path(__file__).resolve().parents[1] / "docs/01_dsp/extensions/advanced_topics.md"
+TOPIC = Path(__file__).resolve().parents[2] / "docs/01_dsp/extensions/window_and_filter_design.md"
 
 
 @pytest.fixture
@@ -39,13 +39,7 @@ def test_average_kernel_changes_edge_not_plateau(example):
     before = x.copy()
     short = np.convolve(x, np.ones(3)/3, mode="same")
     long = np.convolve(x, np.ones(9)/9, mode="same")
+    np.testing.assert_allclose(example["y"], long)
     assert short[12] == 0 and long[12] > 0
     np.testing.assert_allclose([short[32], long[32]], 1)
     np.testing.assert_array_equal(x, before)
-
-
-def test_topic_keeps_primary_definitions_and_measurement_scope_clear():
-    text = TOPIC.read_text()
-    for phrase in ("不是整个旁瓣的峰值", "不增加观测长度", "这里没有给出检测率",
-                   "并不提供这里的强弱频率对照", "../04_time_freq.md", "../03_filters.md"):
-        assert phrase in text

@@ -81,7 +81,7 @@ class TestSimilarityCalculation:
         import subprocess
         import sys
 
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[2]
         script = (
             "import runpy; "
             "m=runpy.run_path('code/ch07_multimodal_llm/clip_similarity.py'); "

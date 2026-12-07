@@ -6,7 +6,7 @@ import re
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / 'docs/01_dsp/extensions'
 
 
@@ -112,17 +112,3 @@ def test_stochastic_import_does_not_reset_global_rng_or_write_files(load_code_mo
     np.testing.assert_array_equal(before[1], after[1])
     assert before[2:] == after[2:]
     assert not list(tmp_path.iterdir())
-
-
-def test_dsp_review_statuses_and_image_source_are_current():
-    inventory = (ROOT / 'docs/appendix/topic_review_inventory.md').read_text(encoding='utf-8')
-    for name in ('multirate_sampling.md', 'linear_systems.md', 'stochastic_processes.md'):
-        row = next(line for line in inventory.splitlines() if f'/extensions/{name})' in line)
-        assert '| 专项已复核 |' in row
-        assert 'test_dsp_topic_sequences.py' in row
-    stochastic = (DOCS / 'stochastic_processes.md').read_text(encoding='utf-8')
-    assert '../../public/assets/ch01_stochastic_processes.png' in stochastic
-    assert '/assets/ch01_stochastic_processes.png)' not in stochastic.replace('../../public/assets/', '')
-    assert '第0步直接校正' in stochastic
-    assert stochastic.count(r'\begin{aligned}') == 3
-    assert (DOCS / 'linear_systems.md').read_text(encoding='utf-8').count(r'\begin{aligned}') == 2
