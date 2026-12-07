@@ -2,163 +2,103 @@
 
 **核心问题：** 同一输入怎样经过多组 Q/K/V 投影，并合成为一层输出？
 
----
+沿用 [4.1 的三个位置](01_attention.md#three-position-aggregation)。让第 0 个头只看每个位置的第一个特征，第 1 个头只看第二个特征。现在把位置 0 从 `[1, 0]` 改成 `[2, 0]`：对于位置 2 的查询，哪个头会重新给位置 0 打出不同的分数？
 
-## 同一输入怎样产生多组注意力权重
-
-单头注意力为每个位置计算一组聚合权重。多头注意力对同一输入使用多组 Q/K/V 投影，每组分别计算权重和聚合结果，最后合并输出。
-
-### Head、投影空间、拼接与输出投影
-
-- **Head**：使用一组 Q/K/V 投影分别计算匹配与聚合的注意力分支
-- **Projection Subspace**：每个头各自的 Q / K / V 线性投影空间
-- **Concatenation**：把多个头的结果拼接起来
-- **Output Projection**：把多头结果重新映射回模型维度
-
-### 局部位置、远距离依赖与跨模态交互
-
-- 文本中的语法关系与语义关系同时建模
-- 长上下文中的局部模式与全局主题同时建模
-- 图像 patch 之间的不同空间依赖
-- 多模态对齐中的文本-视觉交互
-
----
-
-## 单头与多头的差异
-
-单头为每个 Query 产生一行权重，并形成一组 Value 聚合结果。一个头也可以产生复杂权重模式；多头的区别是并行使用多组投影参数。
-
-例如，模型维度为 32、头数为 4 时，常见设置中每个头得到 8 维的 Q/K/V，并产生一张自己的注意力矩阵。四组 8 维输出拼接成 32 维，再通过输出投影混合通道。
-
----
+<span id="同一输入怎样产生多组注意力权重"></span>
+<span id="head、投影空间、拼接与输出投影"></span>
+<span id="局部位置、远距离依赖与跨模态交互"></span>
+<span id="单头与多头的差异"></span>
 
 ## 各头投影、分别聚合，再拼接输出
 
-多头注意力的做法是：
-- 先把输入通过不同的线性变换投影到多个子空间
-- 每个头在自己的投影坐标中分别计算注意力
-- 再把多个头的结果拼接起来，交给输出层融合
+<span id="单头输出怎样拼接并乘输出矩阵"></span>
+<span id="从输入投影到多头输出的计算顺序"></span>
+<span id="多组投影怎样组织上下文表示"></span>
 
-### 单头输出怎样拼接并乘输出矩阵
-
-$$
-\operatorname{MHA}(\mathbf Q,\mathbf K,\mathbf V)
-=\operatorname{Concat}(\operatorname{head}_1,\ldots,\operatorname{head}_h)\mathbf W^O
-$$
-
-其中：
+这里讲的是**自注意力**。给定同一个 $\mathbf X\in\mathbb R^{n\times d}$，第 $r$ 个头直接从 $\mathbf X$ 投影：
 
 $$
-\operatorname{head}_i
-=\operatorname{Attention}(\mathbf Q\mathbf W_i^Q,
-\mathbf K\mathbf W_i^K,
-\mathbf V\mathbf W_i^V)
+\mathbf Q_r=\mathbf X\mathbf W_Q^{(r)},\qquad
+\mathbf K_r=\mathbf X\mathbf W_K^{(r)},\qquad
+\mathbf V_r=\mathbf X\mathbf W_V^{(r)}.
 $$
 
-常见设置下，每个头的 $d_k=d_v=d/h$，拼接后恢复到模型维度 $d$；具体模型也可以采用不同的键值头配置。统一记号见[附录 A.7](../appendix/A_math_reference.md#a-7-transformer)。
+把这组已经投影好的 Q/K/V 交给 4.1 的单头运算。若有 Mask，把同一可见性约束作用到各头；下面省略 Mask 参数。
 
-各头的投影矩阵分别参数化，并通过同一任务损失联合更新。
+$$
+\operatorname{head}_r=\operatorname{Attention}(\mathbf Q_r,\mathbf K_r,\mathbf V_r),
+\qquad
+\operatorname{MHA}(\mathbf X)
+=\operatorname{Concat}(\operatorname{head}_1,\ldots,\operatorname{head}_h)\mathbf W_O.
+$$
 
-![多头注意力的投影、并行聚合与融合过程](/diagrams/ch04-multihead-attention.svg)
+以 $d=32$、$h=4$、$d_k=d_v=8$ 为例：每个头有一张 $n\times n$ 的权重图和一组 $n\times8$ 的输出。拼接沿特征轴进行，得到 $n\times32$，再经 $\mathbf W_O$ 混合通道。实际代码可以先用大矩阵把各头一起投影，再按列拆开；这与逐头从 $\mathbf X$ 投影是同一计算。统一记号见[附录 A.7](../appendix/A_math_reference.md#a-7-transformer)。
 
-*图4.2-1：同一个输入经过各头的 Q/K/V 投影，分别计算权重和聚合结果；结果拼接后，经输出投影恢复到模型维度。*
+![多头注意力的投影、并行聚合与融合过程](../public/diagrams/ch04-multihead-attention.svg)
 
----
-
-## 投影矩阵怎样影响各头的聚合结果
-
-不同头使用不同的 Q/K/V 投影参数，因此可以形成不同的点积分数和 Value 聚合结果；它们也可能出现冗余。
-
-### 1. 不同头关注不同关系
-
-训练后的某些头可能偏向局部位置、远距离位置或特定标记，但这些解释需要在具体模型和数据上验证。
-
-### 2. 不同头工作在不同子空间
-
-输入表示经过多个不同线性映射。常把每个映射后的坐标空间简称为“头的子空间”，但这些空间不要求彼此正交或统计独立。
-
-### 3. 输出投影混合各头的聚合结果
-
-每个头输出一组聚合结果，拼接后再由 $\mathbf W^O$ 进行通道混合。下一层接收的是混合后的向量。
-
----
-
-## 从输入投影到多头输出的计算顺序
-
-```text
-输入表示
-   ↓
-分成 h 个投影子空间
-   ↓
-每个头分别计算自注意力
-   ↓
-得到 h 组关系聚合结果
-   ↓
-拼接（Concat）
-   ↓
-线性映射（W^O）
-   ↓
-输出表示
-```
-
-图中的并行分支在同一层内共同训练，输出通过拼接和线性投影合并。
-
----
-
-## 多组投影怎样组织上下文表示
-
-### 1. 各头分别计算匹配分数与权重
-
-多个投影子空间让同一层可以并行计算不同的匹配模式。具体是否形成局部、句法或其他关系，应从训练结果观察。
-
-### 2. 固定模型维度时，各头分配较低维表示
-
-在固定模型维度下，每个头处理较低维的 Query、Key 和 Value，最后再合并为一层输出。头数增加也会改变单头维度与计算布局，并非越多越好。
-
-### 3. 文本与图像特征采用相同的注意力计算
-
-相同计算形式可以用于文本 token、图像 patch 或多模态序列，但效果取决于表示方式、训练数据和注意力掩码。
-
-### 4. 下一层继续聚合与变换当前层输出
-
-一层的输出成为下一层输入，后续层继续进行位置间聚合和逐位置变换。
-
----
-
-## 多头注意力的代价与权衡
-
-### 1. 计算布局与实现成本
-
-在模型维度 $d$ 固定且各头维度满足 $h d_k=d$ 时，标准多头注意力的 Q/K/V 与输出投影参数量仍约为 $4d^2$，不会仅因头数增加而按比例增长；主要矩阵乘法的理论计算量也处于同一量级。头数会改变单头维度、中间张量形状、并行粒度和算子效率，因此实际速度与显存仍需测量。
-
-### 2. 头数与单头维度的取舍
-
-如果头太多，每个头分到的维度会太小，单个头能表达的信息反而受限。
-
-### 3. 部分头可能退化
-
-训练后可能出现功能重复或影响较弱的头。选择头数时，可在相同模型维度和训练预算下比较验证效果，再测量目标硬件上的速度与内存。
-
----
-
-## 与多通道卷积的对照
-
-CNN 用多个卷积核形成多个特征通道，多头注意力用多组投影形成多组聚合结果。卷积核在局部窗口共享；注意力则根据当前输入计算各位置的权重。
+*图 4.2-1：各头共享输入，分别计算；最后拼接的是各头输出，不是各头的权重矩阵。*
 
 ## 实验：修改一个输入维度，比较各头权重
 
-运行 `python code/ch04_transformer/self_attention.py`，查看不同头的热力图。脚本使用合成序列和预设投影矩阵，展示前向计算。
+用 4.1 的三个向量，但改成两个各一维的头。这里用**双向可见范围**，两次运行采用同一设置，只改变位置 0 的第一个特征。单位矩阵的两列让两个头分别取到第一个和第二个特征；这是人为设计的对照。沿用的是输入，不是 4.1 的权重：本例的单头维度和读取范围都变了。
 
-保持投影矩阵不变，只修改一个位置的输入特征，比较各头权重及输出变化。结合 Q/K 投影中非零元素的位置，解释哪些头受到影响；训练后的分工还需在已训练模型上分析。
+```python
+import numpy as np
+from notebooks.bootstrap import load_code_module
 
----
+demo = load_code_module("code/ch04_transformer/self_attention.py")
+head_input = np.array([[[1., 0.], [0., 1.], [1., 1.]]])
+w_q = w_k = w_v = np.eye(2)
+w_o = np.array([[1., 0.5], [0., 1.]])
 
-## 本节小结
+head_output, head_weights = demo.multi_head_attention(
+    head_input, w_q, w_k, w_v, w_o, num_heads=2
+)
+head_values = (head_input @ w_v)[0]
+head_concat = np.column_stack([
+    head_weights[r] @ head_values[:, r] for r in range(2)
+])
 
-- 每个头根据各自投影计算注意力，输出拼接后再投影。
-- 多头共同训练，不等同于多个独立模型或专家投票。
-- 头数会影响单头维度、参数布局和计算效率，需要结合模型规模验证。
+changed_head_input = head_input.copy()
+changed_head_input[0, 0, 0] += 1
+changed_head_output, changed_head_weights = demo.multi_head_attention(
+    changed_head_input, w_q, w_k, w_v, w_o, num_heads=2
+)
 
----
+print("位置 2：两个头的权重", [weights[2] for weights in head_weights])
+print("位置 2：拼接前的两个数 / 输出投影后的两个数", head_concat[2], head_output[2])
+print("两头权重的最大变化", [
+    np.max(np.abs(after - before))
+    for before, after in zip(head_weights, changed_head_weights)
+])
+```
+
+先看最后一行的两个变化量：第 0 头大于零，第 1 头为零。位置 2 的 Query 没动，但第 0 头在位置 0 看到的 Key 和 Value 都从 1 变成了 2；第 1 头读到的第二个特征仍为 0。
+
+位置 2 在每个头里都有三个来源权重，却只取回一个数。拼接的是这两个取回的数。输出投影又将它们混合，所以第 1 头保持不变，最终输出的第二个特征仍可能变化。
+
+### 看四头示例里的同一查询行
+
+运行 `python code/ch04_transformer/self_attention.py --output data/generated/ch04/self_attention.png`，查看用预设投影生成的合成序列热力图。这个演示接收一条序列：输入形状是 `(1, 序列长度, 模型维度)`，输出形状是 `(序列长度, 模型维度)`。
+
+![预设四头注意力的权重热力图](../../assets/ch04_self_attention.png)
+
+*图 4.2-2：在各头图里对照同一个 Query 行；每一列是一个来源。平均权重图只能概览，不能替代逐头结果。*
+
+<a id="多头注意力的代价与权衡" name="多头注意力的代价与权衡"></a>
+
+## 不同投影带来什么，代价在哪里
+
+<span id="投影矩阵怎样影响各头的聚合结果"></span>
+<span id="_1-计算布局与实现成本"></span>
+<span id="_2-头数与单头维度的取舍"></span>
+<span id="_3-部分头可能退化"></span>
+<span id="与多通道卷积的对照"></span>
+
+CNN 用多个卷积核形成多个特征通道；多头注意力用多组投影形成多组内容相关的聚合。不同头的映射不要求正交或统计独立，也没有预设的语法或距离分工。本节的一维对照只能解释给定投影的行为；评估已训练模型中某个头的作用，需要受控移除并测量任务结果，不能只看热力图。
+
+在模型维度 $d$ 固定、各头满足 $d_k=d_v=d/h$ 时，不计偏置，标准多头注意力的 Q/K/V 与输出投影参数量仍约为 $4d^2$。更多的头意味着更小的单头维度，但也意味着更多张各为 $n\times n$ 的权重图；实际计算和显存开销还取决于实现是否保存这些矩阵、如何布局和调度。
+
+<span id="本节小结"></span>
 
 **下一节：** [4.3 位置编码](03_positional_encoding.md)

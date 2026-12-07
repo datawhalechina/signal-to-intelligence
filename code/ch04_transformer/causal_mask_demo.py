@@ -44,7 +44,10 @@ def run_experiment(seed=42, seq_len=SEQ_LEN, d_model=D_MODEL):
     causal_output = causal_weights @ v
 
     bidirectional_top = np.argsort(bidirectional_weights, axis=1)[:, -3:][:, ::-1]
-    causal_top = np.argsort(causal_weights, axis=1)[:, -3:][:, ::-1]
+    causal_top = [
+        np.argsort(row[: position + 1])[-3:][::-1]
+        for position, row in enumerate(causal_weights)
+    ]
     output_diffs = np.linalg.norm(bidirectional_output - causal_output, axis=1)
 
     return {
@@ -72,6 +75,7 @@ def print_summary(result):
     print()
     print("Bidirectional attention: each position can attend to the full sequence.")
     print("Causal attention: each position can only attend to itself and previous positions.")
+    print("Up to three visible key positions are listed for each query.")
     print()
 
     for i in range(result["seq_len"]):
