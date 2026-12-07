@@ -89,8 +89,8 @@ def correlation_detector(y, s, threshold):
 correlation = np.sum(y * s)
 print(f"相关统计量: {correlation:.4f}")
 
-# 设置阈值
-threshold_corr = np.sum(s**2) * sigma * 2  # 简单阈值
+# 单个已知对齐位置：H0 下相关分数的标准差为 sigma * ||s||。
+threshold_corr = 2 * sigma * np.linalg.norm(s)
 decision_corr = correlation_detector(y, s, threshold_corr)
 print(f"相关检测阈值: {threshold_corr:.4f}")
 print(f"相关检测决策: {'H1 (信号存在)' if decision_corr else 'H0 (无信号)'}")
@@ -102,21 +102,19 @@ print("\n4. 匹配滤波器")
 print("-" * 60)
 
 def matched_filter(y, s):
-    """匹配滤波器"""
-    # 冲激响应：h[n] = s[N-1-n]
-    h = s[::-1]
-    # 卷积
-    output = signal.correlate(y, h, mode='same')
-    return output
+    """返回与共轭反转模板卷积的完整输出，以及对应的样本时延。"""
+    output = signal.convolve(y, np.conjugate(s[::-1]), mode='full')
+    lags = signal.correlation_lags(len(y), len(s), mode='full')
+    return output, lags
 
 # 应用匹配滤波器
-mf_output = matched_filter(y, s)
-mf_max = np.max(mf_output)
-mf_max_idx = np.argmax(mf_output)
+mf_response, lags = matched_filter(y, s)
+mf_scores = mf_response.real
+mf_max_idx = np.argmax(mf_scores)
 
-print(f"匹配滤波器最大输出: {mf_max:.4f}")
-print(f"最大输出位置: {mf_max_idx}")
-print(f"匹配滤波器决策: {'H1 (信号存在)' if mf_max > threshold_corr else 'H0 (无信号)'}")
+print(f"匹配滤波零时延分数: {mf_scores[lags == 0].item():.4f}")
+print(f"匹配滤波峰值: {mf_scores[mf_max_idx]:.4f}，候选时延: {lags[mf_max_idx]} 样本")
+print("扫描峰值用于定位；固定对齐的判决阈值不用于扫描后的最大分数。")
 
 # ============================================================================
 # 5. ROC曲线
@@ -207,12 +205,12 @@ axes[0, 0].legend()
 axes[0, 0].grid(True, alpha=0.3)
 
 # 匹配滤波器输出
-axes[0, 1].plot(t, mf_output, 'b-', linewidth=1)
-axes[0, 1].axhline(y=threshold_corr, color='r', linestyle='--', linewidth=2, label='Threshold')
-axes[0, 1].plot(mf_max_idx, mf_max, 'ro', markersize=8, label='Peak')
+axes[0, 1].plot(lags, mf_scores, 'b-', linewidth=1)
+axes[0, 1].axvline(x=0, color='0.45', linestyle='--', linewidth=1, label='Zero lag')
+axes[0, 1].plot(lags[mf_max_idx], mf_scores[mf_max_idx], 'ro', markersize=8, label='Peak')
 axes[0, 1].set_title('Matched Filter Output')
-axes[0, 1].set_xlabel('Time')
-axes[0, 1].set_ylabel('Output')
+axes[0, 1].set_xlabel('Lag (samples)')
+axes[0, 1].set_ylabel('Real correlation score')
 axes[0, 1].legend()
 axes[0, 1].grid(True, alpha=0.3)
 
@@ -245,9 +243,9 @@ plt.savefig('assets/ch01_signal_detection.png', dpi=150, bbox_inches='tight')
 print("Figure saved to assets/ch01_signal_detection.png")
 
 # ============================================================================
-# 7. 检测器性能对比
+# 7. 相关检测性能随 SNR 的变化
 # ============================================================================
-print("\n7. 检测器性能对比")
+print("\n7. 相关检测性能随 SNR 的变化")
 print("-" * 60)
 
 fig, axes = plt.subplots(1, 2, figsize=(14, 5))

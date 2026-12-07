@@ -1,8 +1,10 @@
-# 专题：用噪声子空间估计多个频率
+# 选读：用噪声子空间估计多个频率
 
 前置：[1.8 的协方差与子空间](../08_matrix_decomposition.md)。本页采用归一化频率（cycles/sample），解释怎样从延迟观测中分离方向，再搜索频率；低秩分解的定义查正文。
 
-## 复指数个数与实正弦个数怎样决定子空间维数 {#music算法-multiple-signal-classification}
+<a id="music算法-multiple-signal-classification" name="music算法-multiple-signal-classification"></a>
+
+## 复指数个数与实正弦个数怎样决定子空间维数
 
 先考虑 K 个不同的复指数：
 
@@ -63,22 +65,26 @@ for name, record in (("complex", complex_result), ("real", real_result)):
 
 默认应得到接近 0.100、0.145 的频率，复信号／实信号的子空间维数分别为 2／4。本例只验证固定数据、阶数与噪声下的估计；两条输入的噪声结构也不同，不用于排名方法性能。
 
-最低实践：保持观测不变，将阶数改为 1，再改变扫描间隔或最小峰距，保存特征值、候选峰数和估计偏差。区分阶数设定、扫描精度和可分辨性，不用已知真值反复挑选“最漂亮”的配置。
+**只改模型阶数，观察谱峰怎样变。** 保持观测和扫描网格不变，把阶数改为 1，比较峰数和估计偏差。想看扫描精度的影响，再把阶数恢复原值，只改扫描间隔。
 
-原六图与子空间诊断图可运行：
+## 从子空间到频率估计
+
+先从实余弦对照图左侧看怎样按设定的维数划分子空间，再到右侧读取 MUSIC 伪谱的峰。要重现这组图，在仓库根目录运行：
 
 ```bash
 python code/ch01_dsp/music_algorithm.py
 ```
 
-![两个实余弦的子空间维数与 MUSIC 峰值](../../public/assets/ch01_matrix_decomposition_performance.png)
+![两个实余弦的子空间维数与 MUSIC 峰值](../../../assets/ch01_matrix_decomposition_performance.png)
 
 *图：原实余弦实验采用 N=256、M=80、K=2、信号维数4及 SNR=12 dB；左图按设定维数分组，右图扫描导向向量。它不是本页复信号算例的结果，也不证明普遍的精度优势。*
 
-## ESPRIT 需要怎样的移位结构 {#esprit算法-estimation-of-signal-parameters-via-rotational-invariance-techniques}
+<a id="esprit算法-estimation-of-signal-parameters-via-rotational-invariance-techniques" name="esprit算法-estimation-of-signal-parameters-via-rotational-invariance-techniques"></a>
+
+## ESPRIT 需要怎样的移位结构
 
 相邻选择矩阵从同一信号子空间提取错开一个采样点的两组行，由其旋转关系估计频率，减少网格峰值搜索。能使用这一关系的前提是数据满足相应的移位结构，且信号阶数与子空间估计可靠。本教程当前实现的是 MUSIC；ESPRIT 留作机制对照，不列为已运行实验。
 
 迁移到表示学习时，可以借鉴“先明确观测模型，再检查保留的方向与任务”的步骤；嵌入空间没有天然的正弦导向向量或白噪声子空间，不能直接用 MUSIC 峰值解释语义。
 
-理论精度的条件见[估计下界专题](estimation_bounds.md)。返回 [1.8](../08_matrix_decomposition.md)。
+理论精度的条件见[估计下界](estimation_bounds.md)。返回 [1.8](../08_matrix_decomposition.md)。

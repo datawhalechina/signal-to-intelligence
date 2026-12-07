@@ -1,10 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 500" role="img" aria-labelledby="title desc">
-<title id="title">比较 DSP、卷积、递推与注意力的表示和聚合</title><desc id="desc">DSP 同时包含固定变换与数据驱动的参数、子空间估计。卷积、递推和注意力进一步提供不同的可训练信息聚合方式，箭头表示教程比较顺序而非算法替代关系。</desc>
-<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;fill:#172033}.t{font-size:25px;font-weight:700}.n{font-size:20px;font-weight:700}.s{font-size:15px;fill:#526076}.a{stroke:#7b879d;stroke-width:3;fill:none;marker-end:url(#arrow)}</style><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3z" fill="#7b879d"/></marker></defs>
-<rect width="1440" height="500" rx="24" fill="#f8fafc"/><text x="60" y="60" class="t">对照表示与聚合：固定规则、参数估计与可学习网络</text>
-<g transform="translate(60 150)"><rect width="240" height="180" rx="18" fill="#dbeafe"/><text x="24" y="43" class="n">DSP</text><text x="24" y="76" class="s">时域、频域与时频表示</text><text x="24" y="110" class="s">变换、参数估计与子空间</text><text x="24" y="144" class="s">结合已知结构与观测数据</text></g>
-<g transform="translate(360 150)"><rect width="240" height="180" rx="18" fill="#e0e7ff"/><text x="24" y="43" class="n">CNN</text><text x="24" y="76" class="s">学习局部滤波器与层级特征</text><text x="24" y="110" class="s">局部感受野 + 参数共享</text><text x="24" y="144" class="s">适合：平移结构与视觉模式</text></g>
-<g transform="translate(660 150)"><rect width="240" height="180" rx="18" fill="#ede9fe"/><text x="24" y="43" class="n">RNN / 序列模型</text><text x="24" y="76" class="s">把历史压入递推状态</text><text x="24" y="110" class="s">沿序列递推；并行条件受限</text><text x="24" y="144" class="s">状态容量与训练影响记忆</text></g>
-<g transform="translate(960 150)"><rect width="360" height="180" rx="18" fill="#ffedd5"/><text x="24" y="43" class="n">Transformer</text><text x="24" y="76" class="s">按内容聚合可见位置的信息</text><text x="24" y="110" class="s">位置编码补顺序；Mask 限定可见连接</text><text x="24" y="144" class="s">训练可并行；自回归输出逐步生成</text></g>
-<path d="M301 240H351" class="a"/><path d="M601 240H651" class="a"/><path d="M901 240H951" class="a"/><path d="M180 396H1240" class="a"/><text x="60" y="438" class="n">共同检查的问题：</text><text x="245" y="438" class="s">哪些规则固定？哪些参数从数据估计？信息怎样聚合？怎样用目标与独立样本检查结果？</text>
+<title id="title">从读出频率到按内容取信息</title><desc id="desc">从频谱读出提示音频率，可从观测估计其幅度。CNN 用训练学出的卷积核组合附近输入，RNN 用上一状态汇入历史，Transformer 注意力按本次输入给可读取的位置分配权重。箭头表示阅读顺序。</desc>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;fill:#172033}.t{font-size:32px;font-weight:700}.n{font-size:22px;font-weight:700}.s{font-size:19px;fill:#334155}.a{stroke:#64748b;stroke-width:3;fill:none;marker-end:url(#arrow)}</style><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3z" fill="#64748b"/></marker></defs>
+<rect width="1440" height="500" rx="24" fill="#f8fafc"/>
+<text x="60" y="80" class="t">从读出频率到按内容取信息</text>
+<text x="60" y="121" class="s">箭头表示教程阅读顺序</text>
+<g transform="translate(60 156)"><rect width="280" height="200" rx="18" fill="#dbeafe"/><text x="22" y="44" class="n">DSP：观察信号</text><text x="22" y="91" class="s">把波形分解成频率分量</text><text x="22" y="125" class="s">对照模板，估计提示音幅度</text></g>
+<g transform="translate(390 156)"><rect width="280" height="200" rx="18" fill="#e0e7ff"/><text x="22" y="44" class="n">CNN：组合附近输入</text><text x="22" y="91" class="s">用训练样本学出卷积核</text><text x="22" y="125" class="s">同一组权重沿输入滑动</text></g>
+<g transform="translate(720 156)"><rect width="280" height="200" rx="18" fill="#ede9fe"/><text x="22" y="44" class="n">RNN：把历史带到下一步</text><text x="22" y="91" class="s">合并当前输入与上一步状态</text><text x="22" y="125" class="s">把新状态传给下一步</text></g>
+<g transform="translate(1050 156)"><rect width="330" height="200" rx="18" fill="#ffedd5"/><text x="22" y="44" class="n">Transformer：按内容取信息</text><text x="22" y="91" class="s">先限定能读取的位置</text><text x="22" y="125" class="s">再按当前输入给各位置分配权重</text></g>
+<path d="M344 256H380" class="a"/><path d="M674 256H710" class="a"/><path d="M1004 256H1040" class="a"/>
+<text x="60" y="414" class="n">拿卷积和注意力比一比</text>
+<text x="60" y="451" class="s">训练好的卷积核沿输入复用；注意力用训练好的投影为这次输入重新计算权重。</text>
 </svg>

@@ -1,25 +1,66 @@
 # 1.7 信号估计
 
-**核心问题：** 如何从噪声中估计信号的参数？如何评估估计器的性能？
+**核心问题：** 已知提示音的波形，怎样从带噪录音估出它的幅度系数？换一次噪声，答案会变多少？
+
+先看下面的实验图。左上是一次带噪观测：模板的频率和相位已知，只需找一个系数，让缩放后的模板尽量贴合观测。右上固定真实系数，多次更换噪声，看每次估出的值聚在哪里、散得有多开。先看懂这两格，就能区分「从一次观测给出估计」与「用多次试验检查估计误差」。
+
+![已知正弦模板的幅度估计、重复试验分布与误差变化](../../assets/ch01_parameter_estimation.png)
+
+*图 1.8：上排从一次观测到多次估计；下排分别改变样本数和噪声方差。计算与复跑步骤见[本节实验](#实验-已知波形时-噪声与样本量怎样影响幅度估计)。*
 
 ---
 
-## 参数估计问题
+<a id="参数估计问题" name="参数估计问题"></a>
 
-### 问题设置
+## 模板已知时，怎样从录音估出幅度
 
-**观测模型：**
-$$y[n] = s(x[n]; \theta) + w[n], \quad n = 0, 1, \ldots, N-1$$
+<span id="问题设置"></span>
 
-其中：
-- $y[n]$：观测信号
-- $s(x[n]; \theta)$：参数化信号模型
-- $\theta$：待估计的参数
-- $w[n]$：加性高斯白噪声
+设 $s_0[n]$ 是频率、相位都已知的单位幅度提示音。在第 $n$ 个采样点，麦克风读到的是缩放后的提示音加上噪声：
 
-**估计任务：** 给定观测 $\mathbf{y} = [y[0], y[1], \ldots, y[N-1]]^T$，估计参数 $\theta$。
+$$y[n]=A\,s_0[n]+w[n],\quad n=0,1,\ldots,N-1.$$
 
-### 参数估计的例子
+已知的是 $N$ 个观测 $y[n]$ 和模板 $s_0[n]$；要估的是同一个幅度系数 $A$，每一点的噪声 $w[n]$ 无法单独观测。最小二乘会比较各采样点的残差平方，选出让残差平方和最小的 $A$。
+
+<a id="实验-已知波形时-噪声与样本量怎样影响幅度估计" name="实验-已知波形时-噪声与样本量怎样影响幅度估计"></a>
+
+### 实验：样本从 100 增到 200，估计值还会波动多大
+
+同一段正弦波，每次混入不同的噪声，估出的幅度会有波动。把每次估计用的样本数从 100 增到 200，看看多次估计值是否更集中。
+
+在仓库根目录运行 [参数估计脚本](../../code/ch01_dsp/parameter_estimation.py)：
+
+```bash
+estimation_dir=$(mktemp -d)
+python code/ch01_dsp/parameter_estimation.py --output "$estimation_dir/samples-100.png"
+python code/ch01_dsp/parameter_estimation.py --samples 200 --output "$estimation_dir/samples-200.png"
+```
+
+先看两次输出里 `ls_statistics` 的 `variance`：默认约为 0.00396，增加样本后约为 0.00190。想单看噪声的影响，可将样本数恢复默认，只把噪声方差改为 `--noise-variance 0.4`。
+
+<span id="为什么样本增多后-估计值更集中"></span>
+
+#### 为什么样本增多后，估计值更集中
+
+频率、相位和噪声方差已知，要估计的是实数幅度系数 $A$，允许取负值。
+
+$$\mathbf y=A\mathbf h+\mathbf w,\qquad
+h[n]=\sin(2\pi\cdot0.1n+\pi/4),\qquad
+\mathbf w\sim\mathcal N(\mathbf0,\sigma^2\mathbf I).$$
+
+这里的 $0.1$ 是归一化频率，单位为 cycles/sample。三种估计都使用同一模板和同一批观测：
+
+$$\hat A_{\mathrm{LS}}=\hat A_{\mathrm{MLE}}
+=\frac{\mathbf h^{\mathsf T}\mathbf y}{\mathbf h^{\mathsf T}\mathbf h},
+\qquad \operatorname{CRB}(A)=\frac{\sigma^2}{\mathbf h^{\mathsf T}\mathbf h}.$$
+
+每次保持真值 $A=2$，只重新生成噪声，共做 5000 次试验。样本数从 100 增到 200 后，模板能量从 50 增到 100，理论方差由 $0.2/50=0.004$ 降到 $0.2/100=0.002$，与上面的经验方差接近。
+
+<span id="参数估计的例子"></span>
+
+### 未知量也可以是频率、增益或时延
+
+把未知量统记为 $\theta$，用 $s[n;\theta]$ 表示给定参数时模型预测的第 $n$ 个无噪声采样值。上面的幅度例子就是 $\theta=A$、$s[n;A]=A\,s_0[n]$。下面的似然与最小二乘都比较观测 $y[n]$ 和对应的预测 $s[n;\theta]$。
 
 **例1：正弦波参数估计**
 $$s(t; \theta) = A \sin(2\pi f t + \phi)$$
@@ -29,7 +70,7 @@ $$s(t; \theta) = A \sin(2\pi f t + \phi)$$
 **例2：信道估计**
 $$y[n] = h \cdot x[n] + w[n]$$
 
-参数：$\theta = h$（信道增益）
+其中 $x[n]$ 是已知的发送序列，$\theta=h$ 是要估计的信道增益。
 
 **例3：时延估计**
 $$y[n] = s[n - \tau] + w[n]$$
@@ -38,9 +79,13 @@ $$y[n] = s[n - \tau] + w[n]$$
 
 ---
 
-## 最大似然估计（Maximum Likelihood Estimation, MLE）
+<a id="最大似然估计-maximum-likelihood-estimation-mle" name="最大似然估计-maximum-likelihood-estimation-mle"></a>
 
-### 固定观测，构造参数的似然函数 {#原理}
+## 哪组参数最能解释这次观测（最大似然估计）
+
+<a id="原理" name="原理"></a>
+
+### 固定观测，构造参数的似然函数
 
 **似然函数：** 把观测 $\mathbf{y}$ 固定，将其概率密度（离散情形为概率）视为参数 $\theta$ 的函数。
 
@@ -59,13 +104,13 @@ $$\hat{\theta}_{\text{ML}} = \arg\max_{\theta} \ln L(\theta; \mathbf{y})$$
 **假设：** 噪声是AWGN，方差为 $\sigma^2$。
 
 **似然函数：**
-$$L(\theta; \mathbf{y}) = \prod_{n=0}^{N-1} \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(y[n] - s(x[n];\theta))^2}{2\sigma^2}\right)$$
+$$L(\theta; \mathbf{y}) = \prod_{n=0}^{N-1} \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(y[n] - s[n;\theta])^2}{2\sigma^2}\right)$$
 
 **对数似然函数：**
-$$\ln L(\theta; \mathbf{y}) = -\frac{1}{2\sigma^2} \sum_{n=0}^{N-1} (y[n] - s(x[n];\theta))^2 + \text{常数}$$
+$$\ln L(\theta; \mathbf{y}) = -\frac{1}{2\sigma^2} \sum_{n=0}^{N-1} (y[n] - s[n;\theta])^2 + \text{常数}$$
 
 **最大化对数似然等价于最小化误差平方和：**
-$$\hat{\theta}_{\text{ML}} = \arg\min_{\theta} \sum_{n=0}^{N-1} (y[n] - s(x[n];\theta))^2$$
+$$\hat{\theta}_{\text{ML}} = \arg\min_{\theta} \sum_{n=0}^{N-1} (y[n] - s[n;\theta])^2$$
 
 ### MLE 的渐近性质
 
@@ -81,13 +126,15 @@ $$\hat{\theta}_{\text{ML}} = \arg\min_{\theta} \sum_{n=0}^{N-1} (y[n] - s(x[n];\
 
 ## 最小二乘估计（Least Squares Estimation, LSE）
 
-### 用模型残差构造误差平方和 {#原理-1}
+<a id="原理-1" name="原理-1"></a>
+
+### 用模型残差构造误差平方和
 
 **最小二乘准则：** 最小化观测与模型的误差平方和。
 
-$$\hat{\theta}_{\text{LS}} = \arg\min_{\theta} \sum_{n=0}^{N-1} (y[n] - s(x[n];\theta))^2$$
+$$\hat{\theta}_{\text{LS}} = \arg\min_{\theta} \sum_{n=0}^{N-1} (y[n] - s[n;\theta])^2$$
 
-**与 MLE 的关系：** 在独立、同方差、零均值高斯加性噪声下，未加权 LSE 等价于 MLE。噪声相关或方差不同时，应使用广义/加权最小二乘口径。
+**与 MLE 的关系：** 在独立、同方差、零均值高斯加性噪声下，未加权 LSE 等价于 MLE。若噪声仍是零均值高斯，且协方差已知、正定并且不随待估参数变化，最大化似然等价于用协方差的逆矩阵加权残差，得到广义最小二乘。若样本独立但方差不同，这就简化为给每项残差平方乘以该样本方差的倒数。
 
 ### 线性最小二乘
 
@@ -114,7 +161,7 @@ $$
 
 ### 非线性最小二乘
 
-**非线性模型：** $s(x[n];\theta)$ 对 $\theta$ 非线性。
+**非线性模型：** $s[n;\theta]$ 对 $\theta$ 非线性。
 
 **求解方法：**
 - 梯度下降法
@@ -129,7 +176,9 @@ $$
 
 ## 贝叶斯估计
 
-### 结合先验与似然得到后验 {#原理-2}
+<a id="原理-2" name="原理-2"></a>
+
+### 结合先验与似然得到后验
 
 **贝叶斯定理：**
 $$p(\theta|\mathbf{y}) = \frac{p(\mathbf{y}|\theta) p(\theta)}{p(\mathbf{y})}$$
@@ -170,9 +219,20 @@ $$\hat{\theta}_{\text{MAE}} = \text{median}(\theta|\mathbf{y})$$
 
 ---
 
+### 固定真值时，先验会让幅度估计偏向哪里
+
+沿用开头的正弦模板 $\mathbf h$、观测 $\mathbf y$ 和噪声方差 $\sigma^2$。对高斯先验 $A\sim\mathcal N(\mu_0,\tau_0^2)$，后验也是高斯分布：
+
+$$v_N=\left(\frac{\mathbf h^{\mathsf T}\mathbf h}{\sigma^2}
++\frac1{\tau_0^2}\right)^{-1},\qquad
+\mu_N=v_N\left(\frac{\mathbf h^{\mathsf T}\mathbf y}{\sigma^2}
++\frac{\mu_0}{\tau_0^2}\right).$$
+
+先验均值设为 $\mu_0=1$、先验方差设为 $0.25$，用来观察先验和真值不一致时的偏差。后验均值的误差满足 $\mathrm{MSE}=\mathrm{Var}+\mathrm{Bias}^2$。输出中的经验方差来自固定真值、反复加噪声得到的一组后验均值；公式里的 $v_N$ 则是给定观测后的参数不确定性。后验均值可能有偏，这里的无偏 CRB 适用于 LS/MLE。
+
 ## 克拉美罗界（Cramér-Rao Bound, CRB）
 
-CRB 在模型可辨识并满足正则条件时，给出无偏估计器方差的理论下界；它不是任意学习模型的测试误差下界。需要 Fisher 信息的标量、向量参数推导时，进入[估计精度下界专题](extensions/estimation_bounds.md)。主线先用下面的偏差、方差与 MSE 比较估计结果。
+CRB 在模型可辨识并满足正则条件时，给出无偏估计器方差的理论下界；它不是任意学习模型的测试误差下界。需要 Fisher 信息的标量、向量参数推导时，进入[估计精度下界](extensions/estimation_bounds.md)。主线先用下面的偏差、方差与 MSE 比较估计结果。
 
 ## 估计器性能指标
 
@@ -216,44 +276,8 @@ $$\text{MSE}(\hat{\theta}) = \text{Bias}^2(\hat{\theta}) + \text{Var}(\hat{\thet
 
 ---
 
-## 实验：已知波形时，噪声与样本量怎样影响幅度估计
 
-**问题：** 频率、相位与噪声方差已知，从带噪观测估计一个实数幅度系数 $A$。本实验允许 $A$ 取负值，不增加非负约束。
-
-$$\mathbf y=A\mathbf h+\mathbf w,\qquad
-h[n]=\sin(2\pi\cdot0.1n+\pi/4),\qquad
-\mathbf w\sim\mathcal N(\mathbf0,\sigma^2\mathbf I).$$
-
-这里的 $0.1$ 是归一化频率，单位为 cycles/sample。三种估计都使用同一模板和同一批观测：
-
-$$\hat A_{\mathrm{LS}}=\hat A_{\mathrm{MLE}}
-=\frac{\mathbf h^{\mathsf T}\mathbf y}{\mathbf h^{\mathsf T}\mathbf h},
-\qquad \operatorname{CRB}(A)=\frac{\sigma^2}{\mathbf h^{\mathsf T}\mathbf h}.$$
-
-对高斯先验 $A\sim\mathcal N(\mu_0,\tau_0^2)$，后验也是高斯分布：
-
-$$v_N=\left(\frac{\mathbf h^{\mathsf T}\mathbf h}{\sigma^2}
-+\frac1{\tau_0^2}\right)^{-1},\qquad
-\mu_N=v_N\left(\frac{\mathbf h^{\mathsf T}\mathbf y}{\sigma^2}
-+\frac{\mu_0}{\tau_0^2}\right).$$
-
-默认真值为 $A=2$，先验均值为 $\mu_0=1$、先验方差为 $0.25$，刻意让先验不等于真值。每次保持真值不变，只重新生成噪声，共做 5000 次试验，分别计算偏差、方差和 MSE。
-
-![已知正弦模板的幅度估计、重复试验分布与误差变化](/assets/ch01_parameter_estimation.png)
-
-**代码文件：** [`code/ch01_dsp/parameter_estimation.py`](../../code/ch01_dsp/parameter_estimation.py)
-
-**运行方式：** `python code/ch01_dsp/parameter_estimation.py`
-
-*图1.8：左上是一次观测，右上是独立噪声试验中的估计分布；下方分别改变样本数和噪声方差。LS 的经验方差应在蒙特卡洛误差内接近 CRB，后验均值则需要同时观察偏差和 MSE。*
-
-运行后核对三件事：
-
-1. LS 与 MLE 的结果相同；默认理论方差为 $0.2/50=0.004$，比较的是多次试验的经验方差，不是单次估计的方差。
-2. 使用 `--samples 200` 或 `--noise-variance 0.4`，观察样本量和噪声对精度的影响。
-3. 检查 $\mathrm{MSE}=\mathrm{Var}+\mathrm{Bias}^2$。$v_N$ 是给定观测后的参数不确定性，不是固定真值、重复采样时后验均值的方差；后验均值可能有偏，不用无偏 CRB 判断其是否“达标”。
-
-频率未知时需要另建似然和搜索过程，见[子空间频率估计专题](extensions/subspace_frequency_estimation.md)；这里先完成一个能逐式核对的标量实验。
+频率未知时需要另建似然和搜索过程，见[子空间频率估计](extensions/subspace_frequency_estimation.md)；这里先完成一个能逐式核对的标量实验。
 
 | 迁移问题 | 观测中的未知量 | 额外检查 |
 |---|---|---|
@@ -265,37 +289,9 @@ $$v_N=\left(\frac{\mathbf h^{\mathsf T}\mathbf h}{\sigma^2}
 
 ---
 
-## 本节小结
+<span id="本节小结"></span>
+<span id="与后续章节的联系"></span>
 
-信号估计是信号处理的核心问题：
-
-- **估计方法**：MLE、LSE、贝叶斯估计
-- **性能界**：Cramér-Rao界
-- **性能指标**：偏差、方差、MSE、一致性
-- **实际应用**：频率估计、信道估计、时延估计、医学信号处理
-
-选择合适的估计方法取决于问题的具体特性和可用的先验知识。
-
----
-
-## 与后续章节的联系
-
-估计理论强调“先写观测模型，再根据目标从有限数据推断未知量”。后续章节会复用其中几个明确工具：
-
-1. **MLE / LSE**
-   - 负对数似然和平方误差会直接成为第 2、5 章中的训练目标；等价关系取决于噪声或概率模型。
-
-2. **贝叶斯估计**
-   - 先验与似然共同决定后验；这与仅在提示词中加入背景信息不是同一件事。
-
-3. **误差分析**
-   - 偏差、方差和 MSE 用于区分系统误差与随机波动，也提醒后续实验不能只报告单次结果。
-
-4. **性能界**
-   - CRB 针对指定统计模型和估计任务，不是神经网络或 LLM 能力的通用上界。
-
-这些概念会在第 2 章优化、第 5 章训练和第 6 章评估中继续出现。
-
----
+接着用 [2.1 的梯度下降](../02_optimization/01_gradient_descent.md)逐步求解同一类平方误差目标。最大似然和最小二乘在本节的高斯观测模型下得到相同解，换噪声模型后需重新看似然。
 
 **下一节：** [1.8 矩阵分解应用](08_matrix_decomposition.md)

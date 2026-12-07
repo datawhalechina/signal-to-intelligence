@@ -1,10 +1,18 @@
 # 第 1 章：传统数字信号处理
 
-从含噪观测出发，学习怎样分析频率、滤除干扰、检测事件和估计参数。后续章节会把固定变换与可学习卷积、注意力相比较，关注参与计算的位置、权重来源和输出变化。
+想象用麦克风录下一段环境声，其中夹着一声短促的提示音。直接看波形，可以找到振幅变化；看频谱，可以判断有哪些频率成分；要知道某个频率何时出现，就看时频图。若底噪遮住了提示音，可以先试着滤除干扰，再判断提示音是否出现；确认存在后，还可以估计它的幅度。**检测回答「有没有」，估计回答「是多少」。**
 
-![从 DSP 到 Transformer 的信息处理桥接](/diagrams/ch01-03-information-processing-bridge.svg)
+第一次读本章，先看每种方法保留了什么、会漏掉什么。例如，两段声音的整段幅度谱可能接近，却在不同时刻发声。这种对表示取舍的判断，后面还会用到卷积、注意力和音频—文本匹配中。
 
-*章节主图：对照固定信号变换、可学习卷积和注意力，比较参数来源、聚合位置和输出表示。*
+![从频谱分析和幅度估计，到卷积、递推和注意力](../public/diagrams/ch01-03-information-processing-bridge.svg)
+
+*左侧是本章的信号分析；右侧三格预览第 3、4 章怎样从输入取信息。*
+
+<a id="最低实践任务" name="最低实践任务"></a>
+
+<a id="改一个音调-找移动的谱峰" name="改一个音调-找移动的谱峰"></a>
+
+**动手入口：** [改一个音调，看看哪个谱峰会移动](02_fourier.md#move-one-spectral-peak)。
 
 ## 小节目录
 
@@ -25,35 +33,17 @@
 
 编码—解码的信号处理入口见 [1.1](01_signals.md#从信号变换到编码与解码)，可学习组件与任务头见 [3.1](../03_deep_learning_fast/01_why_deep_learning.md#编码器、解码器与任务头)；卷积与 CNN 的对照见 [3.2](../03_deep_learning_fast/02_cnn_essence.md)，正弦位置编码见 [4.3](../04_transformer/03_positional_encoding.md)。
 
-## 最低实践任务
+<a id="代码实验" name="代码实验"></a>
 
-先运行频谱和检测实验：
+[脚本与 Notebook](../appendix/C_code_guide.md#第1章-dsp基础)
 
-```bash
-python code/ch01_dsp/fft_spectrum.py
-python code/ch01_dsp/signal_detection.py
-```
+<a id="专题阅读" name="专题阅读"></a>
 
-构造或修改包含两个频率成分与噪声的输入，改变一次噪声强度，保存修改前后的频谱与检测结果。记录频谱峰值、阈值、误报或漏报的变化，解释噪声怎样影响观察与判决。
-
-完成后可进入[信号检测项目](../../projects/signal_detection/README.md)，在固定虚警率下比较能量检测与匹配滤波，再检查模板失配。
-
-## 代码实验
-
-| 推荐实验 | 入口 | 观察内容 |
-|---|---|---|
-| 频率分解 | [`fft_spectrum.py`](../../code/ch01_dsp/fft_spectrum.py) | 频谱峰、幅度与相位 |
-| 时频定位 | [`time_freq_analysis.py`](../../code/ch01_dsp/time_freq_analysis.py) | 窗长与时间／频率分辨率 |
-| 检测判决 | [`signal_detection.py`](../../code/ch01_dsp/signal_detection.py) | 阈值、检测率与虚警率 |
-| 参数估计 | [`parameter_estimation.py`](../../code/ch01_dsp/parameter_estimation.py) | 噪声与样本量怎样改变估计误差 |
-
-完整脚本、依赖和图片清单见[代码运行指南](../appendix/C_code_guide.md)。实验图与结果解释位于对应小节。
-
-## 专题阅读
+## 按需选读
 
 | 遇到的问题 | 阅读入口 | 保存什么结果 |
 |---|---|---|
-| 峰变宽、弱信号被掩盖，或需要选滤波参数 | [窗函数与滤波器参数](extensions/advanced_topics.md) | 窗长、主瓣与旁瓣、滤波输出变化 |
+| 峰变宽、弱信号被掩盖，或需要选滤波参数 | [窗函数与滤波器参数](extensions/window_and_filter_design.md) | 窗长、主瓣与旁瓣、滤波输出变化 |
 | 音频或传感器需要统一采样率 | [重采样与抗混叠](extensions/multirate_sampling.md) | 原采样率、目标采样率与混叠峰 |
 | 递推怎样保存历史，反馈为何衰减或振荡 | [状态递推、稳定性与反馈](extensions/linear_systems.md) | 时间索引与冲激响应 |
 | 怎样结合历史和含噪观测估计状态 | [时间序列与递推估计](extensions/stochastic_processes.md) | ACF、预测残差与状态估计误差 |

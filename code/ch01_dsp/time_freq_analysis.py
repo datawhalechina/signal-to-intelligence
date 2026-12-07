@@ -12,6 +12,7 @@ Demonstrates:
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import signal as scipy_signal
+from time_frequency_core import ricker_cwt, ricker_peak_frequency
 
 plt.rcParams["font.family"] = "sans-serif"
 plt.rcParams["axes.unicode_minus"] = False
@@ -148,43 +149,46 @@ for col, (nperseg, title_note) in enumerate([
 # Row 1: Continuous Wavelet Transform (CWT)
 ax = axes[1, 0]
 widths = np.geomspace(2, 200, 80)
-cwt_matrix = scipy_signal.cwt(test_sig[::4], scipy_signal.ricker, widths)
-t_cwt = t[::4]
-pseudo_freq = FS / (4 * widths * 4)
+cwt_matrix = ricker_cwt(test_sig, widths)
+t_cwt = t
+pseudo_freq = ricker_peak_frequency(widths, FS)
 im = ax.pcolormesh(t_cwt, pseudo_freq, np.abs(cwt_matrix),
                    shading='gouraud', cmap='plasma')
 ax.set_xlabel('Time (s)')
 ax.set_ylabel('Pseudo-frequency (Hz)')
-ax.set_title('Wavelet Transform (CWT)\nAdaptive resolution: wide at low freq, narrow at high freq',
+ax.set_title('Ricker CWT\nScale-dependent resolution: wide at low freq, narrow at high freq',
              fontweight='bold')
-ax.set_ylim(0, 600)
+ax.set_ylim(pseudo_freq.min(), pseudo_freq.max())
 plt.colorbar(im, ax=ax, label='Magnitude')
 
 # Row 1 right: Resolution comparison diagram
 ax = axes[1, 1]
 ax.set_xlim(0, 10)
 ax.set_ylim(0, 10)
-ax.set_aspect('equal')
 ax.set_title('Time-Frequency Resolution Tradeoff', fontweight='bold')
-ax.set_xlabel('Time resolution →')
-ax.set_ylabel('Frequency resolution →')
+ax.set_xlabel('Time (schematic; two separate panels)')
+ax.set_ylabel('Frequency (schematic)')
 
 # STFT tiles (fixed size)
 for i in range(5):
     for j in range(5):
-        rect = plt.Rectangle((i * 2, j * 2), 1.8, 1.8,
+        rect = plt.Rectangle((0.2 + i * 0.88, 0.2 + j * 1.72), 0.8, 1.6,
                               linewidth=1, edgecolor='steelblue',
                               facecolor='lightblue', alpha=0.5)
         ax.add_patch(rect)
-ax.text(5, 9.5, 'STFT: fixed tiles', color='steelblue', fontsize=9, ha='center')
+ax.text(2.4, 9.5, 'STFT: fixed tiles', color='steelblue', fontsize=9, ha='center')
 
 # Wavelet tiles (variable size)
-for j, (h, w) in enumerate([(0.4, 3.5), (0.8, 2.5), (1.5, 1.5), (2.5, 0.8), (3.5, 0.4)]):
-    rect = plt.Rectangle((6, j * 2), w, h * 2,
-                          linewidth=1, edgecolor='tomato',
-                          facecolor='mistyrose', alpha=0.6)
-    ax.add_patch(rect)
-ax.text(8, 9.5, 'Wavelet: adaptive tiles', color='tomato', fontsize=9, ha='center')
+bottom = 0.2
+for height in (0.5, 0.8, 1.3, 2.1, 3.5):
+    width = 1.6 / height
+    for column in range(int(4.5 / width)):
+        rect = plt.Rectangle((5.2 + column * width, bottom), width - 0.04, height - 0.07,
+                             linewidth=1, edgecolor='tomato',
+                             facecolor='mistyrose', alpha=0.6)
+        ax.add_patch(rect)
+    bottom += height
+ax.text(7.5, 9.5, 'Wavelet: scale-dependent tiles', color='tomato', fontsize=8, ha='center')
 ax.grid(False)
 ax.set_xticks([])
 ax.set_yticks([])
@@ -198,8 +202,8 @@ nonstationary = np.concatenate([
 ]) + 0.1 * np.random.randn(len(t))
 
 for col, (sig, label) in enumerate([
-    (stationary, 'Stationary Signal (constant 150 Hz)'),
-    (nonstationary, 'Non-stationary Signal (80→200→350 Hz)'),
+    (stationary, 'Constant-frequency example (150 Hz + noise)'),
+    (nonstationary, 'Changing-frequency example (80→200→350 Hz)'),
 ]):
     ax = axes[2, col]
     f_s, t_s, Sxx = scipy_signal.spectrogram(
