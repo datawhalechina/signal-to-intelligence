@@ -1,24 +1,32 @@
 # 从信号到智能：写给工程师的大模型教程
 
-从信号表示、参数学习到语言生成与多模态应用。
+本教程面向有信号处理、通信、控制等相关背景的工程师和学生。学过相关课程就可以从熟悉的问题入手，用信号表示、观测匹配和历史预测理解大模型，再看图像、音频怎样与文字匹配、参与生成。
 
-本教程面向有信号处理、通信或控制背景的工程师，连接DSP、统计、优化、深度学习、Transformer、LLM和多模态，学习输入表示、参数更新与预测生成。
-
-多模态是重点，思想迁移是特色：用已有的变换、估计和条件预测知识理解可学习表示与语言模型。每章结合机制讲解和CPU轻量实验，项目进一步比较任务效果与运行开销。
+例如，相关检测和注意力都可以用内积打分；前者用分数来做判决，后者把分数变成权重，用来汇总各来源的信息。
 
 ## 从哪里开始
 
-| 目标 | 建议入口 |
-|---|---|
-| 阅读教程 | 初次阅读先看[如何使用本教程](/00_introduction/05_how_to_use_this_tutorial)，再按[学习路径](/00_introduction/02_learning_paths)选择起点 |
-| 运行第一个实验 | 见下方[运行第一个实验](#运行第一个实验)；更多脚本见[代码运行指南](/appendix/C_code_guide) |
-| 选择项目实践 | 查看[项目实践](#项目实践)，按任务选择项目 |
+只读正文和看现成结果，不用配置本地环境。从你现在想弄懂的问题开始：
 
-章节最低实践以各章说明为准；同一实验已有 Notebook 时可选择交互入口，覆盖范围见[Notebook指南](../notebooks/README.md)。需要更多推导时再查专题与数学附录。
+| 我想了解 | 直接进入 |
+|---|---|
+| 想从熟悉的信号入手 | [第 1 章频谱练习](/01_dsp/#最低实践任务)：改一个音调，看哪条谱峰移动 |
+| 熟悉信号检测，想看它和注意力有什么联系 | [4.1 相关检测与注意力对照](/04_transformer/01_attention#correlation-and-qk)：分清用什么打分、打完分做什么 |
+| 想看大模型怎样训练和生成 | [5.1 训练与生成实验](/05_llm_basics/01_pretraining#tiny-attention-lm)：用教学模型 `TinyAttentionLM` 复算一项损失，跟踪一步生成 |
+| 想看图像或音频怎样匹配文字 | 选 [7.1 图文检索](/07_multimodal_llm/01_vision_language#图文检索实践-先看排名-再选择是否训练)或 [7.2 音频匹配](/07_multimodal_llm/02_signal_language_alignment#最低实践任务)，找一个匹配错例 |
+| 想看模型怎样根据图像生成文字 | [7.5：对照同一张图的两条生成描述](/07_multimodal_llm/05_applications#caption-replay) |
+
+想系统阅读，见[学习路径与练习](/00_introduction/02_learning_plan)；想马上动手，跳到[运行第一个实验](#运行第一个实验)。同一实验已有 Notebook 时，可按 [Notebook 指南](../notebooks/README.md)选择入口。
+
+![从信号表示、时空对应与历史预测，比较可学习表示、跨模态匹配与语言生成](public/diagrams/readme-thought-transfer.svg)
+
+三条虚线分别对照表示、对应关系和基于历史的条件预测，不表示算法等价。
 
 ## 运行第一个实验
 
 使用 Python 3.10 或更高版本。以下命令适用于 Linux、macOS 或 WSL2，安装阶段需要网络：
+
+已有仓库时，直接进入根目录，从创建虚拟环境开始。
 
 ```bash
 git clone https://github.com/datawhalechina/signal-to-intelligence.git
@@ -27,23 +35,20 @@ cd signal-to-intelligence
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
-make run-exp-ch04
-make test
+python code/ch04_transformer/self_attention.py --output data/generated/quickstart/self_attention.png
 ```
 
-实验使用 CPU、合成输入和预设投影，输出 `(8, 32)` 的上下文表示与注意力权重统计，并生成 `assets/ch04_self_attention.png`。本例不训练模型。
+**运行成功时，**终端显示 `(8, 32)` 的输出形状，本次图写到 `data/generated/quickstart/self_attention.png`。图的下排是前两个注意力头；对照两张图的同一行，看它们怎样给各来源分配权重。实验使用 CPU、合成输入和预设投影，不下载模型或数据，也不训练模型。
 
-`make test` 会先同步文档图片；未安装可选依赖时，相关测试显示为跳过。
-
-可选练习：[改变输入，比较注意力权重与输出](/04_transformer/#最低实践任务)。完整Quickstart见[根目录README](https://github.com/datawhalechina/signal-to-intelligence/blob/main/README.md#本地运行)，其他环境见[环境配置](/appendix/B_environment_setup)。
+可选练习：[对照改输入与移除因果掩码的影响](/04_transformer/#最低实践任务)。完整 Quickstart 见[根目录 README](https://github.com/datawhalechina/signal-to-intelligence/blob/main/README.md#本地运行)，其他环境见[环境配置](/appendix/B_environment_setup)。
 
 ## 学习主线
 
-![从信号处理到智能系统的教程主线](/diagrams/tutorial-roadmap.svg)
+第 1—5 章建立基础，再按任务选路线：文本应用走 **6 → 8**，多模态走 **7 → 8**。已有基础可[按目标跳读](/00_introduction/02_learning_plan#按目标选择)。
 
-*章节主图：按上排从左到右、下排从右到左阅读。虚线表示根据评估错误回查数据和模型配置。*
+![从信号处理到智能系统的教程主线](public/diagrams/tutorial-roadmap.svg)
 
-各章的概念联系见[跨章节概念对应图](/00_introduction/03_overview#四条跨章节连接)，正文、代码和项目的使用顺序见[学习与实践路径图](/00_introduction/05_how_to_use_this_tutorial#按什么顺序阅读和实践)。
+窄屏可打开[竖版路线图](public/diagrams/tutorial-roadmap-mobile.svg)。各章的概念联系见[跨章节概念对应图](/00_introduction/01_overview#四条跨章节连接)，正文、代码和项目的使用顺序见[学习与实践路径图](/00_introduction/03_how_to_use_this_tutorial#按什么顺序阅读和实践)。
 
 ## 章节目录
 
@@ -66,13 +71,13 @@ make test
 | 项目 | 实践内容 | 默认入口与额外条件 |
 |---|---|---|
 | [信号检测](../projects/signal_detection/README.md) | 检测方法、噪声与误报漏报 | 默认 CPU 离线 |
-| [视觉检测](../projects/vision_detection_comparison/README.md) | YOLO/DETR 的质量与延迟 | 需权重、标注图片与额外依赖 |
+| [视觉检测](../projects/vision_detection_comparison/README.md) | 比较 YOLO/DETR 的查准率、召回率和延迟 | 需权重、标注图片与额外依赖 |
 | [空间感知](../projects/spatial_perception/README.md) | 合成相机的位姿、三角化与深度误差 | 默认 CPU 离线 |
-| [日志分类](../projects/prompt_comparison/README.md) | 零样本、示例提示与LoRA更新的分类结果 | 默认离线回看记录；真实推理与训练需权重及额外依赖 |
-| [图文检索与生成](../projects/image_text_retrieval/README.md) | 图文匹配、视觉条件生成与质量—资源对照 | 默认 CPU 离线基线；真实模型需数据、权重及对应环境 |
+| [日志分类](../projects/prompt_comparison/README.md) | 不提供示例、提供示例与 LoRA 更新后的分类结果 | 默认离线回放；重新推理与训练需权重及额外依赖 |
+| [图文检索与生成](../projects/image_text_retrieval/README.md) | 正确描述排第几；两档视觉预算下的描述、耗时和显存 | 默认跑合成检索；[回放描述](/07_multimodal_llm/05_applications#caption-replay)读取旧结果；重新生成需图片和权重 |
 | [音频事件](../projects/audio_event_detection/README.md) | 时频表示、事件识别与文本匹配 | 默认 CPU 离线基线；公开录音与 CLAP 需额外准备 |
 
-项目步骤、结果及验证范围见各项目README，完整路线见[项目说明](../projects/README.md)。
+项目步骤、结果及验证范围见各项目首页，完整路线见[项目索引](../projects/README.md)。
 
 ## 理论、实验与项目的关系
 
@@ -84,14 +89,14 @@ make test
 | `notebooks/` | 用于交互式讲解和参数探索，不复制核心算法 |
 | `tests/` | 验证核心行为、项目结构和文档约束 |
 
-章节最低实践可复用 `code/` 脚本或项目基础入口；项目再按任务增加方法、数据与错误分析。按章首页选择路线，项目层次见[章节项目说明](../projects/README.md)。
+从章首页选一项练习，可运行 `code/` 脚本或直接打开项目的基础示例。想比较更多方法、换数据或分析错例，再看[章节项目说明](../projects/README.md)。
 
 ## 附录入口
 
-- [附录 A：数学与符号参考](/appendix/A_math_reference)
-- [附录 B：环境配置](/appendix/B_environment_setup)
-- [附录 C：代码运行指南](/appendix/C_code_guide)
-- [附录 D：数学前置导航](/appendix/D_math_quick_reference)
-- [附录 E：项目维护说明](/appendix/E_project_maintenance)
-- [附录 F：图像与可视化规范](/appendix/F_visual_guide)
-- [附录 G：术语表](/appendix/G_glossary)
+| 需要解决的问题 | 入口 |
+|---|---|
+| 查公式、补数学前置、辨析术语 | [数学与符号参考](/appendix/A_math_reference)、[数学前置](/appendix/A_math_reference#各章需要哪些数学基础)、[术语表](/appendix/G_glossary) |
+| 安装环境或运行章节实验 | [环境配置](/appendix/B_environment_setup)、[代码运行指南](/appendix/C_code_guide) |
+| 配置 API、本地模型、数据或远程环境 | [附录首页：按问题查找](/appendix/) |
+
+参与内容贡献、图片制作或发布维护时，再查[贡献与维护入口](/appendix/#参与贡献与查看审核记录)。修改代码或文档后可运行 `make test` 验证仓库；该命令会先同步站点图片。

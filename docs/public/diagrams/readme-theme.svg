@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" role="img" aria-labelledby="title desc">
+  <title id="title">从信号处理到多模态</title>
+  <desc id="desc">教程从信号表示与预测讲起，用已有的工程思路理解大模型的特征学习与生成，再讨论图像、音频与文字怎样一起处理。</desc>
+  <style>
+    text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+    .heading{font-size:39px;font-weight:700;fill:#f8fafc}
+    .subtitle{font-size:24px;fill:#bfdbfe}
+    .name{font-size:31px;font-weight:700;fill:#172033;text-anchor:middle}
+    .detail{font-size:21px;fill:#334155;text-anchor:middle}
+    .connector{stroke:#93c5fd;stroke-width:3;stroke-linecap:round;fill:none}
+    .arrowhead{fill:#93c5fd}
+  </style>
+
+  <rect width="720" height="260" rx="24" fill="#14213d"/>
+  <text x="32" y="61" class="heading">从信号处理到多模态</text>
+  <text x="34" y="96" class="subtitle">用熟悉的工程问题理解大模型</text>
+
+  <rect x="22" y="124" width="200" height="108" rx="16" fill="#dbeafe"/>
+  <text x="122" y="168" class="name">信号处理</text>
+  <text x="122" y="205" class="detail">信号表示与预测</text>
+
+  <path d="M230 178 H243" class="connector"/>
+  <polygon points="243,171 253,178 243,185" class="arrowhead"/>
+
+  <rect x="260" y="124" width="200" height="108" rx="16" fill="#ede9fe"/>
+  <text x="360" y="168" class="name">大模型</text>
+  <text x="360" y="205" class="detail">特征学习与生成</text>
+
+  <path d="M468 178 H481" class="connector"/>
+  <polygon points="481,171 491,178 481,185" class="arrowhead"/>
+
+  <rect x="498" y="124" width="200" height="108" rx="16" fill="#dcfce7"/>
+  <text x="598" y="168" class="name">多模态</text>
+  <text x="598" y="205" class="detail">图像、音频与文字</text>
+</svg>

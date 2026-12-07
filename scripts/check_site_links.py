@@ -3,6 +3,7 @@
 import argparse
 from html.parser import HTMLParser
 from pathlib import Path
+import re
 from urllib.parse import unquote, urlsplit
 
 
@@ -58,18 +59,48 @@ def check_site(root, base="/"):
             if not target.is_file():
                 findings.append((str(path.relative_to(root)), ref, "missing file"))
                 continue
-            # Repository chapter README links are compatibility redirects to index.
-            if target.name == "README.html" and "location.replace(" in texts.get(target, ""):
+            # Chapter README aliases and retired appendix navigation point to index.
+            page_html = texts.get(target, "")
+            fragment = unquote(url.fragment)
+            fixed_section_redirect = re.search(
+                r'<script>location\.replace\("\./([\w-]+\.html)" \+ location\.search \+ "#([^"]+)"\)</script>',
+                page_html,
+            )
+            if fixed_section_redirect:
+                target = target.with_name(fixed_section_redirect[1])
+                fragment = unquote(fixed_section_redirect[2])
+                if target not in pages:
+                    findings.append((str(path.relative_to(root)), ref, "missing redirect target"))
+                    continue
+            if (
+                (target.name == "README.html" and "location.replace(" in page_html)
+                or (target.name in {"INDEX.html", "legacy-navigation.html"}
+                    and 'location.replace("./"' in page_html)
+            ):
                 target = target.with_name("index.html")
                 if target not in pages:
                     findings.append((str(path.relative_to(root)), ref, "missing redirect target"))
                     continue
-            if target.name == "INDEX.html" and 'location.replace("./legacy-navigation.html"' in texts.get(target, ""):
-                target = target.with_name("legacy-navigation.html")
+            renamed_page = {
+                "D_math_quick_reference.html": "A_math_reference.html",
+                "advanced_topics.html": "window_and_filter_design.html",
+                "01_why_llm_era.html": "01_overview.html",
+                "03_overview.html": "01_overview.html",
+                "05_how_to_use_this_tutorial.html": "03_how_to_use_this_tutorial.html",
+                "02_learning_paths.html": "02_learning_plan.html",
+                "task_learning_plan.html": "02_learning_plan.html",
+                "04_tools_and_infrastructure.html": "03_how_to_use_this_tutorial.html",
+                "02_qwen_vl.html": "03_multimodal_architecture.html",
+                "03_high_resolution.html": "04_high_resolution.html",
+                "04_applications.html": "05_applications.html",
+                "05_case_studies.html": "06_case_studies.html",
+            }.get(target.name)
+            if renamed_page and f'location.replace("./{renamed_page}"' in texts.get(target, ""):
+                target = target.with_name(renamed_page)
                 if target not in pages:
                     findings.append((str(path.relative_to(root)), ref, "missing redirect target"))
                     continue
-            if url.fragment and target in pages and unquote(url.fragment) not in pages[target].ids:
+            if fragment and target in pages and fragment not in pages[target].ids:
                 findings.append((str(path.relative_to(root)), ref, "missing anchor"))
     return checks, findings
 

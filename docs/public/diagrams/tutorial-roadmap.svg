@@ -1,69 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 650" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 730" role="img" aria-labelledby="title desc">
   <title id="title">从信号表示到智能系统部署的八章学习主线</title>
-  <desc id="desc">教程从第1章信号表示出发，依次经过优化、可学习表示、注意力、预测生成、应用选型、多模态对齐和系统部署，并根据部署结果回查数据、表示和模型配置。</desc>
+  <desc id="desc">第 1 至 5 章建立基础。第 6 章学文本应用，第 7 章学多模态，两条路线都进入第 8 章。实线表示学习顺序，绿色虚线表示回查输入、数据或配置。</desc>
   <style>
     text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
-    .title{font-size:28px;font-weight:700}.subtitle{font-size:17px;fill:#526076}
-    .chapter{font-size:16px;font-weight:700;fill:#526076}.name{font-size:21px;font-weight:700}.detail{font-size:16px;fill:#526076}
+    .title{font-size:40px;font-weight:700}.legend{font-size:24px;fill:#526076}
+    .chapter{font-size:24px;font-weight:700;fill:#526076}.name{font-size:29px;font-weight:700}
     .arrow{stroke:#475569;stroke-width:4;fill:none;stroke-linecap:round}.arrowhead{fill:#475569}
     .feedback{stroke:#0f766e;stroke-width:4;fill:none;stroke-linecap:round;stroke-dasharray:9 8}.feedback-head{fill:#0f766e}
   </style>
 
-  <rect width="1360" height="650" rx="26" fill="#f8fafc"/>
-  <text x="60" y="58" class="title">从信号到智能：八章学习顺序</text>
-  <text x="60" y="90" class="subtitle">第 1—4 章比较表示与聚合，第 5—8 章继续学习训练、应用、对齐和部署</text>
+  <rect width="1360" height="730" rx="26" fill="#f8fafc"/>
+  <text x="60" y="82" class="title">学习路线</text>
 
   <g transform="translate(60 135)">
     <rect width="280" height="150" rx="18" fill="#dbeafe"/>
-    <text x="22" y="36" class="chapter">第 1 章</text><text x="22" y="72" class="name">信号表示与变换</text>
-    <text x="22" y="105" class="detail">波形 · 频谱 · 检测与估计</text><text x="22" y="130" class="detail">分析观测并估计未知参数</text>
+    <text x="22" y="50" class="chapter">第 1 章</text><text x="22" y="103" class="name">分析信号</text>
   </g>
   <g transform="translate(380 135)">
     <rect width="280" height="150" rx="18" fill="#e0e7ff"/>
-    <text x="22" y="36" class="chapter">第 2 章</text><text x="22" y="72" class="name">估计、损失与优化</text>
-    <text x="22" y="105" class="detail">统计估计 · 迭代更新</text><text x="22" y="130" class="detail">定义误差，按梯度更新参数</text>
+    <text x="22" y="50" class="chapter">第 2 章</text><text x="22" y="103" class="name">用误差更新参数</text>
   </g>
   <g transform="translate(700 135)">
     <rect width="280" height="150" rx="18" fill="#ede9fe"/>
-    <text x="22" y="36" class="chapter">第 3 章</text><text x="22" y="72" class="name">从数据学习特征</text>
-    <text x="22" y="105" class="detail">MLP · CNN · 序列模型</text><text x="22" y="130" class="detail">学习卷积核与递推状态</text>
+    <text x="22" y="50" class="chapter">第 3 章</text><text x="22" y="103" class="name">从数据学习特征</text>
   </g>
   <g transform="translate(1020 135)">
     <rect width="280" height="150" rx="18" fill="#fae8ff"/>
-    <text x="22" y="36" class="chapter">第 4 章</text><text x="22" y="72" class="name">注意力与 Transformer</text>
-    <text x="22" y="105" class="detail">Q/K/V · 位置 · 掩码</text><text x="22" y="130" class="detail">按内容计算聚合权重</text>
+    <text x="22" y="50" class="chapter">第 4 章</text><text x="22" y="103" class="name">用注意力汇总信息</text>
   </g>
 
   <path d="M344 210 H360" class="arrow"/><polygon points="360,203 374,210 360,217" class="arrowhead"/>
   <path d="M664 210 H680" class="arrow"/><polygon points="680,203 694,210 680,217" class="arrowhead"/>
   <path d="M984 210 H1000" class="arrow"/><polygon points="1000,203 1014,210 1000,217" class="arrowhead"/>
-  <path d="M1160 291 V320" class="arrow"/><polygon points="1153,320 1167,320 1160,334" class="arrowhead"/>
+  <path d="M1160 291 V390" class="arrow"/><polygon points="1153,390 1167,390 1160,404" class="arrowhead"/>
 
-  <g transform="translate(1020 340)">
+  <g transform="translate(1020 410)">
     <rect width="280" height="150" rx="18" fill="#ffedd5"/>
-    <text x="22" y="36" class="chapter">第 5 章</text><text x="22" y="72" class="name">预测与生成</text>
-    <text x="22" y="105" class="detail">预训练 · 微调 · 偏好优化</text><text x="22" y="130" class="detail">用预测目标训练，逐步生成</text>
+    <text x="22" y="50" class="chapter">第 5 章</text><text x="22" y="103" class="name">预测与生成</text>
   </g>
-  <g transform="translate(700 340)">
-    <rect width="280" height="150" rx="18" fill="#fef3c7"/>
-    <text x="22" y="36" class="chapter">第 6 章</text><text x="22" y="72" class="name">LLM 应用选型</text>
-    <text x="22" y="105" class="detail">Prompt · 微调 · RAG · Agent</text><text x="22" y="130" class="detail">修改输入、参数或工具流程</text>
+  <g transform="translate(700 328)">
+    <rect width="280" height="128" rx="18" fill="#fef3c7"/>
+    <text x="22" y="44" class="chapter">第 6 章</text><text x="22" y="90" class="name">选择文本应用方案</text>
   </g>
-  <g transform="translate(380 340)">
-    <rect width="280" height="150" rx="18" fill="#dcfce7"/>
-    <text x="22" y="36" class="chapter">第 7 章</text><text x="22" y="72" class="name">图像、音频与语言</text>
-    <text x="22" y="105" class="detail">图文检索 · 音文匹配</text><text x="22" y="130" class="detail">学习或检验跨模态对应关系</text>
+  <g transform="translate(700 520)">
+    <rect width="280" height="128" rx="18" fill="#dcfce7"/>
+    <text x="22" y="44" class="chapter">第 7 章</text><text x="22" y="90" class="name">图像、音频与文字</text>
   </g>
-  <g transform="translate(60 340)">
+  <g transform="translate(380 410)">
     <rect width="280" height="150" rx="18" fill="#ccfbf1"/>
-    <text x="22" y="36" class="chapter">第 8 章</text><text x="22" y="72" class="name">系统评估与部署</text>
-    <text x="22" y="105" class="detail">质量 · 延迟 · 资源 · 成本</text><text x="22" y="130" class="detail">测量质量、内存、延迟和费用</text>
+    <text x="22" y="50" class="chapter">第 8 章</text><text x="22" y="103" class="name">测量与部署</text>
   </g>
 
-  <path d="M1016 415 H1000" class="arrow"/><polygon points="1000,408 986,415 1000,422" class="arrowhead"/>
-  <path d="M696 415 H680" class="arrow"/><polygon points="680,408 666,415 680,422" class="arrowhead"/>
-  <path d="M376 415 H360" class="arrow"/><polygon points="360,408 346,415 360,422" class="arrowhead"/>
-  <path d="M200 500 V540 H25 V210 H40" class="feedback"/>
+  <g id="route-5-to-6"><path d="M1016 485 H1000 V392" class="arrow"/><polygon points="1000,385 986,392 1000,399" class="arrowhead"/></g>
+  <g id="route-5-to-7"><path d="M1000 485 V584" class="arrow"/><polygon points="1000,577 986,584 1000,591" class="arrowhead"/></g>
+  <g id="route-6-to-8"><path d="M696 392 H680 V452" class="arrow"/><polygon points="680,445 666,452 680,459" class="arrowhead"/></g>
+  <g id="route-7-to-8"><path d="M696 584 H680 V518" class="arrow"/><polygon points="680,511 666,518 680,525" class="arrowhead"/></g>
+  <path d="M374 485 H25 V210 H40" class="feedback"/>
   <polygon points="40,203 54,210 40,217" class="feedback-head"/>
-  <text x="300" y="555" class="subtitle">根据检测、检索或生成错误，回查输入表示、训练数据与模型配置</text>
+  <text x="60" y="691" class="legend">实线：学习顺序　　绿色虚线：遇到问题时回查输入、数据或配置</text>
 </svg>

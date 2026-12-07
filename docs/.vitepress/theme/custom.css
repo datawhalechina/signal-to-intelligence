@@ -103,32 +103,6 @@
   outline-offset: 4px;
 }
 
-/* 维护清单只在自身区域滚动，保留专题名和状态的可读宽度。 */
-.vp-doc .topic-review-table {
-  overflow-x: auto;
-  margin: 24px 0;
-}
-
-.vp-doc .topic-review-table table {
-  display: table;
-  width: 100%;
-  min-width: 800px;
-  margin: 0;
-}
-
-.vp-doc .topic-review-table :is(th, td):nth-child(1) {
-  min-width: 140px;
-}
-
-.vp-doc .topic-review-table :is(th, td):nth-child(2) {
-  white-space: nowrap;
-}
-
-.vp-doc .topic-review-table:focus-visible {
-  outline: 2px solid var(--vp-c-brand-1);
-  outline-offset: 4px;
-}
-
 /* 图片说明文字样式 */
 .vp-doc img+em {
   display: block;

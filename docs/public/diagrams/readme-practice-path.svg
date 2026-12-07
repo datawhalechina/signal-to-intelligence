@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 570" role="img" aria-labelledby="title desc">
   <title id="title">从阅读正文到章节实践与项目扩展</title>
-  <desc id="desc">先阅读当前章节，选择 code/ 脚本、projects/ 基础入口或已有 Notebook。最低实践以各章说明为准，改变参数或比较已有配置后，再按目标继续项目扩展。</desc>
+  <desc id="desc">先阅读当前章节，选择 code/ 脚本、projects/ 基础入口或已有 Notebook。动手入口见各章首页，改变参数或比较已有配置后，再按目标继续项目扩展。</desc>
   <style>
     text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#172033}
     .title{font-size:26px;font-weight:700}.body{font-size:24px;font-weight:600}.note{font-size:20px;fill:#526076}.foot{font-size:18px;fill:#526076}
@@ -31,5 +31,5 @@
   <rect x="40" y="444" width="560" height="80" rx="12" fill="#dcfce7"/>
   <text x="60" y="475" class="body">4. 按目标继续项目扩展</text>
   <text x="60" y="510" class="note">比较基线、指标与失败样本</text>
-  <text x="24" y="550" class="foot">扩展按需选择；已有 Notebook 可选，最低实践以章节说明为准。</text>
+  <text x="24" y="550" class="foot">扩展按需选择；已有 Notebook 可选，动手入口见各章首页。</text>
 </svg>
