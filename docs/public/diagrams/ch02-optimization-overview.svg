@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-labelledby="title desc">
+  <title id="title">从观测到预测与结构</title>
+  <desc id="desc">从一批观测出发。有标签时，选择模型和求解方法来预测数值或类别，再用未参与训练和选型的样本检查预测误差。无标签时，选定特征、尺度和距离来找群组或异常，再检查结果是否稳定，并回看原始信号。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="638" height="478" rx="20" fill="#f8fafc" stroke="#cbd5e1"/>
+  <g fill="none" stroke="#475569" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M320 135V156"/>
+    <path d="M320 156H168V181" marker-end="url(#arrow)"/>
+    <path d="M320 156H472V181" marker-end="url(#arrow)"/>
+    <path d="M168 312V340" marker-end="url(#arrow)"/>
+    <path d="M472 312V340" marker-end="url(#arrow)"/>
+  </g>
+  <rect x="160" y="79" width="320" height="56" rx="12" fill="#fff" stroke="#94a3b8"/>
+  <rect x="32" y="187" width="272" height="125" rx="12" fill="#eff6ff" stroke="#93b8e3"/>
+  <rect x="336" y="187" width="272" height="125" rx="12" fill="#f5f0ff" stroke="#b9a3dc"/>
+  <rect x="32" y="346" width="272" height="105" rx="12" fill="#fff" stroke="#93b8e3"/>
+  <rect x="336" y="346" width="272" height="105" rx="12" fill="#fff" stroke="#b9a3dc"/>
+  <g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif" fill="#17243b">
+    <text x="320" y="54" text-anchor="middle" font-size="32" font-weight="700">从观测到预测与结构</text>
+    <text x="320" y="115" text-anchor="middle" font-size="25" font-weight="650">手里的观测有标签吗？</text>
+    <g font-size="26" font-weight="700">
+      <text x="52" y="224" fill="#173f72">有标签：做预测</text>
+      <text x="356" y="224" fill="#51357c">无标签：找结构</text>
+    </g>
+    <g font-size="22">
+      <text x="52" y="259">选择模型和求解方法</text>
+      <text x="52" y="290">预测数值或类别</text>
+      <text x="356" y="259">选定特征、尺度和距离</text>
+      <text x="356" y="290">找群组或异常</text>
+      <text x="52" y="394">用新样本检查</text>
+      <text x="52" y="424">预测误差</text>
+      <text x="356" y="394">看结果是否稳定</text>
+      <text x="356" y="424">回看原始信号</text>
+    </g>
+  </g>
+</svg>
