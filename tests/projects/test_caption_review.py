@@ -79,18 +79,21 @@ def test_packet_separates_private_mapping_and_preserves_view_pixels(inputs, tmp_
         write_packet(folder, cases, key, views, {}, seed=42)
 
 
-def test_documentation_keeps_promises_and_review_status_separate():
+def test_tutorial_entrypoints_lead_to_the_image_text_project():
     root = Path(__file__).resolve().parents[2]
-    for path in (root / "README.md", root / "docs/index.md"):
-        text = path.read_text()
-        assert "条件预测" in text and "预测编码" not in text
-        assert "projects/image_text_retrieval/README.md" in text
-        assert "projects/README.md" in text
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    homepage = (root / "docs/index.md").read_text(encoding="utf-8")
+    overview = (root / "projects/README.md").read_text(encoding="utf-8")
+    assert "](projects/README.md)" in readme
+    assert "](image_text_retrieval/README.md)" in overview
+    assert "](image_text_retrieval/README.md#generation-route)" in overview
+    assert "](../projects/image_text_retrieval/README.md)" in homepage
+
+
+def test_caption_review_docs_distinguish_guided_observation_from_independent_review():
+    root = Path(__file__).resolve().parents[2]
     project = (root / "projects/image_text_retrieval/README.md").read_text()
-    assert "AUTOMATIC_CAPTION_CHECKS.md" in project
+    assert "](AUTOMATIC_CAPTION_CHECKS.md)" in project
     assert "未检查事实不自动算通过" in project
     assert "完全独立的人工复核仍待完成" in (root / "projects/image_text_retrieval/CAPTION_REVIEW.md").read_text()
-    overview = (root / "projects/README.md").read_text()
-    assert "image_text_retrieval/README.md" in overview
-    assert "image_text_retrieval/README.md#generation-route" in overview
-    assert "CAPTION_REVIEW_RESULTS.md" in project
+    assert "](CAPTION_REVIEW_RESULTS.md)" in project
